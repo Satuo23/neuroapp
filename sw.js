@@ -1,5 +1,5 @@
 const PREFIX = "neuroforge-arcade-" + self.registration.scope + "-";
-const CACHE = PREFIX + "8ff97b5cdf53";
+const CACHE = PREFIX + "6430aef2e72e";
 const FILES = [
   "./index.html",
   "./manifest.webmanifest",
@@ -20,6 +20,7 @@ const FILES = [
   "./assets/arcade/wave.png",
   "./assets/arcade.css",
   "./assets/attention-next.css",
+  "./assets/attention-season.css",
   "./assets/holo-field.svg",
   "./assets/holo-mesh.svg",
   "./assets/holographic.css",

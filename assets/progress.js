@@ -43,6 +43,67 @@ globalThis.NeuroforgeProgress = (() => {
     const improved=previous && compare(value,previous)>0;
     return `<div class="record-panel"><strong>${!previous?"First personal record":improved?"New best!":"Personal best"} </strong><b>${label(!previous||improved?value:previous)}</b><p>${comparison(s,all)}</p></div>`;
   }
+  function chain(trials){
+    let current=0,best=0;
+    for(const t of trials){
+      if(typeof t.correct!=="boolean")continue;
+      current=t.correct?current+1:0;
+      best=Math.max(best,current);
+    }
+    return {current,best};
+  }
+  const focusMeasures = {
+    1:["Conflict accuracy",t=>t.condition==="Incongruent"],
+    2:["Opposing-arrow accuracy",t=>t.condition==="Incongruent"],
+    3:["Signals detected",t=>t.target===true],
+    4:["Locked packets blocked",t=>t.target===false],
+    5:["Diamond locations found",()=>true],
+    6:["Hidden targets found",t=>t.target===true],
+    7:["Complete sets tracked",()=>true],
+    8:["Accuracy after interruptions",t=>t.condition==="Resumption"],
+    9:["Signals detected",t=>t.target===true],
+    10:["Conflicting letters resolved",t=>t.condition?.endsWith?.("Incongruent")]
+  };
+  function focus(s,filter){
+    const trials=s.trials.filter(t=>typeof t.correct==="boolean"&&filter(t));
+    return trials.length?Math.round(100*trials.filter(t=>t.correct).length/trials.length):null;
+  }
+  function difference(value,previous,unit,lowerIsBetter=false){
+    if(value===null||previous===null)return "Waiting for comparable runs";
+    const delta=value-previous;
+    if(delta===0)return "Matched your last run";
+    const better=lowerIsBetter?delta<0:delta>0;
+    return Math.abs(delta)+" "+unit+" "+(better?"better":"behind")+" your last run";
+  }
+  function runReview(s,all){
+    if(s.game>10||!eligible(s))return "";
+    const result=score(s);
+    if(!result)return "";
+    const [title,filter]=focusMeasures[s.game];
+    const last=prior(s,all).at(-1);
+    const previous=last?score(last):null;
+    const precision=focus(s,filter), previousPrecision=last?focus(last,filter):null;
+    const currentChain=chain(s.trials).best;
+    const previousChain=last?chain(last.trials).best:null;
+    const hits=focus(s,t=>t.target===true), holds=focus(s,t=>t.target===false);
+    const balanced=[3,4,6,9].includes(s.game)&&hits!==null&&holds!==null;
+    const medalScore=balanced?(hits+holds)/2:result.accuracy;
+    const crest=medalScore>=95?"Gold":medalScore>=85?"Silver":medalScore>=70?"Bronze":"Run complete";
+    const stat=(name,value,detail)=>'<div><small>'+name+'</small><strong>'+value+'</strong><p>'+detail+'</p></div>';
+    const peak=Math.max(1,...s.trials.map(t=>Number.isInteger(t.level)?t.level:1));
+    const points=s.game===4&&s.variant==="Packet waves"?s.trials.reduce((total,t,i,trials)=>{
+      if(!t.correct)return total;
+      let bonus=0;
+      for(let j=i-1;j>=0&&trials[j].correct&&bonus<50;j--)bonus+=10;
+      return total+100+bonus;
+    },0):null;
+    return '<section class="run-review panel article"><div class="run-review-heading"><div><h2>Your run</h2><p>Peak difficulty '+peak+' / 7'+
+      (points===null?"":" · "+points+" points")+'</p></div><strong class="run-medal '+crest.toLowerCase()+'">'+crest+'</strong></div>'+
+      '<div class="run-review-stats">'+stat(title,precision===null?"—":precision+"%",difference(precision,previousPrecision,"pp"))+
+      stat("Longest chain",currentChain,difference(currentChain,previousChain,"correct answers"))+
+      stat("Median correct response",result.ms===null?"—":result.ms+" ms",difference(result.ms,previous?.ms??null,"ms",true))+
+      '</div><p class="note">'+(balanced?"Medals weigh detections and correct holds equally. ":"Medals are based on accuracy. ")+'Gold at 95%, silver at 85%, bronze at 70%. Comparisons use your previous completed run in this mode. Difficulty may vary between runs.</p></section>';
+  }
   function spark(points,caption,large=false,percentage=false){
     if(!points.length)return '<span class="chart-empty">Play to start your trend</span>';
     const w=large?310:116,h=large?62:26;
@@ -104,5 +165,5 @@ globalThis.NeuroforgeProgress = (() => {
     try{if(sessionStorage.getItem(key)===dayKey(new Date()))return;sessionStorage.setItem(key,dayKey(new Date()));}catch{}
     el.classList.add("celebrate");
   }
-  return {card,best,abilities,programme,celebrate,dayKey,sessionDay};
+  return {chain,runReview,card,best,abilities,programme,celebrate,dayKey,sessionDay};
 })();
