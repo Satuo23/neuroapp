@@ -1,0 +1,43 @@
+.studio-home .arc-grid { perspective:1000px; gap:18px; }
+#main .studio-home .arc-game {
+  --tilt-x:0deg; --tilt-y:0deg;
+  position:relative; isolation:isolate; overflow:hidden; min-height:250px;
+  border:1px solid color-mix(in srgb,var(--category) 47%,#233345);
+  border-radius:15px; background:linear-gradient(145deg,color-mix(in srgb,var(--category) 15%,#131a31),#0a101f 74%);
+  box-shadow:inset 0 1px #ffffff24,0 10px 26px #020813a8,0 0 12px color-mix(in srgb,var(--category) 16%,transparent);
+  transform:perspective(850px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease;
+}
+#main .studio-home .arc-game::after {content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at var(--shine-x,50%) var(--shine-y,50%),#ffffff3b,transparent 47%);
+  transition:opacity .25s;}
+#main .studio-home .arc-game:is(:hover,:focus-within) {transform:perspective(850px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(-4px);
+ box-shadow:inset 0 1px #ffffff40,0 15px 35px #0009,0 0 28px color-mix(in srgb,var(--category) 37%,transparent);}
+#main .studio-home .arc-game:hover::after {opacity:.8}
+.studio-home .arc-game .arc-cover {aspect-ratio:2/1;overflow:hidden;color:var(--category);background:
+ radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--category) 25%,transparent),transparent 65%),
+ repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 30px),linear-gradient(140deg,#111d35,#090e1c);}
+.studio-home .card-type-1 .arc-cover {background-color:#251c10}
+.studio-home .card-type-2 .arc-cover {background-color:#20132e}
+.studio-home .card-type-3 .arc-cover {background-color:#10291e}
+.studio-home .card-type-4 .arc-cover {background-color:#151c32}
+.studio-home .card-illustration {display:block;width:100%;height:100%;filter:drop-shadow(0 0 8px currentColor);transition:transform .45s ease}
+.studio-home .arc-game:hover .card-illustration {transform:scale(1.09) rotate(-2deg)}
+.studio-home .arc-game-info {padding:14px 14px 10px}
+.studio-home .arc-game-info h3 {font-size:clamp(16px,1.35vw,21px);color:#f2f6ff}
+.studio-home .arc-game-info p {color:#b9c9d8}
+.studio-home .arc-game .card-trend {margin-bottom:44px}
+.studio-home .arc-save {z-index:5;width:36px;height:36px;border-radius:9px}
+.card-flip {position:absolute;z-index:6;right:10px;bottom:9px;border:1px solid color-mix(in srgb,var(--category) 50%,#384956);border-radius:7px;padding:7px 10px;background:#0b1725;color:#e4f5f4;cursor:pointer;font:600 11px inherit}
+.card-back {position:absolute;inset:0;z-index:4;padding:24px 18px 54px;background:radial-gradient(circle at 80% 20%,color-mix(in srgb,var(--category) 27%,transparent),transparent 52%),linear-gradient(150deg,#16283c,#090f1c);transform-origin:center;animation:card-flip-in .42s ease both}
+.card-back[hidden] {display:none}
+.card-back h3 {font-size:22px;color:#f2f8ff;margin:15px 0 8px}
+.card-back p {color:#ccdae2;font-size:14px}
+.card-back-time {display:block;color:var(--category);margin:12px 0}
+.card-back a {color:#f4ffff;text-decoration:underline;text-underline-offset:4px}
+@keyframes card-flip-in {from {transform:perspective(700px) rotateY(-90deg);opacity:0}to{transform:perspective(700px) rotateY(0);opacity:1}}
+@media(max-width:660px){.studio-home .arc-grid{gap:10px}#main .studio-home .arc-game{min-height:235px}.studio-home .arc-game-info{padding:10px}.studio-home .arc-game-info h3{font-size:15px}.card-back{padding:14px 12px 50px}.card-back h3{font-size:17px}}
+@media(prefers-reduced-motion:reduce){#main .studio-home .arc-game,#main .studio-home .arc-game:hover{transform:none;transition:none}.card-back{animation:none}.studio-home .card-illustration{transition:none}}
+body.reduced-motion .studio-home .arc-game,body.reduced-motion .studio-home .arc-game:hover {transform:none!important;transition:none}
+body.reduced-motion .card-back {animation:none}
+@media(forced-colors:active){.studio-home .arc-game,.card-flip{border:1px solid CanvasText}.card-illustration{filter:none}}

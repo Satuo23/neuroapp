@@ -11,6 +11,26 @@ globalThis.NeuroforgeWorkspace = (() => {
   const thumbnail = (game, art, width) => covers[game.id]
     ? `./assets/thumbnails/${game.id}-${width}.webp`
     : cover(game, art);
+  function cardArt(game) {
+    const motifs = [
+      '<circle r="29"/><circle r="15"/><path d="M-42 0H42M0-42V42"/>',
+      '<path d="M-48 0h20l12-20L0 0 16-20 28 0h20M-48 0l16 16M48 0L32 16"/><circle r="10"/>',
+      '<path d="M-40 24L0-35 40 24zM-25 24L0-14 25 24z"/><circle cy="8" r="5"/>',
+      '<rect x="-32" y="-32" width="64" height="64" rx="10" transform="rotate(45)"/><path d="M-20 0H20M0-20V20"/><circle r="28"/>',
+      '<path d="M-40 12Q-20-35 0 12T40 12M-40-10Q-20 37 0-10T40-10"/><circle r="7"/>',
+      '<path d="M-36-22H36V22H-36zM-22-9H22M-22 3H12M-22 15H2"/><circle cx="25" cy="12" r="5"/>',
+      '<path d="M0-39L34-20V20L0 39-34 20V-20zM0-39V39M-34-20L34 20M34-20L-34 20"/>',
+      '<circle r="30"/><path d="M-45 0h90M0-45v90M-26-26l52 52M26-26l-52 52"/><circle r="9"/>'
+    ];
+    const motif = motifs[(game.id - 1) % motifs.length];
+    const angle = (game.id * 37) % 180;
+    return `<svg class="card-illustration" viewBox="0 0 300 150" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="card-grad-${game.id}" x2="1" y2="1"><stop stop-color="var(--category)" stop-opacity=".48"/><stop offset="1" stop-color="var(--category)" stop-opacity="0"/></linearGradient></defs>
+      <circle cx="150" cy="75" r="70" fill="url(#card-grad-${game.id})" opacity=".35"/>
+      <g transform="translate(150 75)" fill="none" stroke="currentColor"><circle r="64" opacity=".18" stroke-dasharray="2 7"/><ellipse rx="88" ry="34" transform="rotate(${angle})" opacity=".34"/><g class="card-motif" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${motif}</g></g>
+      <path d="M16 20h36M16 20v18M284 130h-36M284 130v-18" fill="none" stroke="currentColor" opacity=".45"/>
+    </svg>`;
+  }
   const features = [
     [16, "Launch on the signal. Race from the cloud deck to orbit in ten reactions."],
     [32, "Work the night desk. Find the meaning, check the evidence, and send your story to print."],
@@ -69,9 +89,11 @@ globalThis.NeuroforgeWorkspace = (() => {
     function update(focusIndex) {
       const words=input.value.trim().toLowerCase().split(/\s+/);
       const matches=ordered.filter(g=>(lab===-1 || (lab===5 ? saved.has(g.id) : g.lab===lab)) && words.every(w=>(g.name+" "+g.ability+" "+labs[g.lab].name).toLowerCase().includes(w)));
-      grid.innerHTML=matches.slice(0,limit).map(g=>`<article class="arc-game" style="--category:${color[g.lab]}">
-        <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover"><img src="${thumbnail(g,art,384)}" loading="lazy" decoding="async" alt=""><span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
+      grid.innerHTML=matches.slice(0,limit).map(g=>`<article class="arc-game card-type-${g.lab}" style="--category:${color[g.lab]}">
+        <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover">${cardArt(g)}<span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
         <div class="arc-game-info"><span class="arc-category"><i></i>${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p><span class="arc-launch">${icon("play",13)}</span></div>${progress.card(g,all)}</a>
+        <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p><span class="card-back-time">${g.minutes} min</span><a href="#/exercise/${g.id}">Play game →</a></div>
+        <button class="card-flip" type="button" data-flip aria-expanded="false" aria-label="Show details for ${esc(g.name)}">Details ↻</button>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`).join("");
       $("[data-more]").hidden=matches.length<=limit;
       $(".arc-empty").hidden=!!matches.length;
@@ -86,6 +108,16 @@ globalThis.NeuroforgeWorkspace = (() => {
     }
     $(".arc-filters").onclick=e=>{const btn=e.target.closest("button");if(btn)selectLab(Number(btn.dataset.filterLab));};
     grid.onclick=e=>{
+      const flip=e.target.closest("[data-flip]");
+      if(flip){
+        const card=flip.closest(".arc-game"), back=card.querySelector(".card-back");
+        const open=flip.getAttribute("aria-expanded") !== "true";
+        back.hidden=!open;card.classList.toggle("is-flipped",open);
+        flip.setAttribute("aria-expanded",String(open));
+        flip.textContent=open?"Back ↺":"Details ↻";
+        flip.setAttribute("aria-label",(open?"Hide":"Show")+" details for "+card.querySelector("h3").textContent);
+        return;
+      }
       const b=e.target.closest("[data-save]");if(!b)return;
       const id=Number(b.dataset.save);saved.has(id)?saved.delete(id):saved.add(id);
       const stored=write("savedGames",[...saved]);
@@ -94,6 +126,23 @@ globalThis.NeuroforgeWorkspace = (() => {
       (grid.querySelector(`[data-save="${id}"]`) || grid.querySelector(`[data-save="${next}"]`) || $('.arc-filters [aria-pressed="true"]')).focus();
       $("[data-arc-status]").textContent=stored ? (saved.has(id)?"Game saved.":"Game removed from saved games.") : "Saved collection updated for this visit.";
     };
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    function clearTilt(card) {
+      card.style.removeProperty("--tilt-x");card.style.removeProperty("--tilt-y");
+      card.style.removeProperty("--shine-x");card.style.removeProperty("--shine-y");
+    }
+    grid.addEventListener("pointermove",e=>{
+      const card=e.target.closest(".arc-game");
+      if(!card || motion.matches || document.body.classList.contains("reduced-motion")) return;
+      const rect=card.getBoundingClientRect(), x=(e.clientX-rect.left)/rect.width, y=(e.clientY-rect.top)/rect.height;
+      card.style.setProperty("--tilt-x", ((.5-y)*8).toFixed(2)+"deg");
+      card.style.setProperty("--tilt-y", ((x-.5)*8).toFixed(2)+"deg");
+      card.style.setProperty("--shine-x",(x*100).toFixed(1)+"%");
+      card.style.setProperty("--shine-y",(y*100).toFixed(1)+"%");
+    });
+    grid.addEventListener("pointerout",e=>{const card=e.target.closest(".arc-game");if(card&&!card.contains(e.relatedTarget))clearTilt(card);});
+    grid.addEventListener("pointerup",e=>{const card=e.target.closest(".arc-game");if(card&&e.pointerType==="touch")clearTilt(card);});
+    grid.addEventListener("pointercancel",e=>{const card=e.target.closest(".arc-game");if(card)clearTilt(card);});
     input.oninput=()=>{limit=6;update();};
     $("[data-reset]").onclick=()=>{input.value="";selectLab(-1);input.focus();};
     $("[data-more]").onclick=()=>{const start=limit;limit+=6;update(start);};
