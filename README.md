@@ -43,6 +43,12 @@ The server checks the incoming Host against `PUBLIC_ORIGIN` and checks the Origi
 - **Training History → Export CSV** downloads trial measurements. The **Install app** button uses the supported browser’s install prompt or displays device instructions.
 - Account access uses usernames and passwords. The application currently has no email-based password recovery or subscription billing.
 
+## Offline play and release size
+
+The first visit saves the home screen. Games and recordings are cached as players use them. To take the full arcade offline, open **Settings → Save games offline** while connected and wait for confirmation. Installing the app also requests the full library.
+
+After changing a public asset, run `node scripts/update-offline.mjs` to refresh the versioned offline file list. Run `node scripts/update-offline.mjs --check` before packaging a release. The regression tests include a 1 MB budget for the first-visit offline cache.
+
 ## Run the regression tests
 
 ```sh

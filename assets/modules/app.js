@@ -1,0 +1,1232 @@
+import { artFamily, firewallGuide } from "./game-art.js";
+import {
+  labs,
+  games,
+  refs,
+  domainScience,
+  networkNotes,
+  settings,
+  read,
+  write,
+  esc,
+  history,
+  activePlan,
+  todaySessions,
+  gameType,
+} from "./data.js";
+import { icon } from "./icons.js";
+import { metrics, renderChart } from "./metrics.js";
+import { tone, unlock, stopAudio } from "./sound.js";
+const accounts = globalThis.NeuroforgeAccounts, progress = globalThis.NeuroforgeProgress;
+const root = document.querySelector("#app");
+const navGroups = [
+  [
+    "Workspace",
+    [
+      ["home", "Cognitive Lab", "gamepad"],
+      ["programme", "Daily programme", "calendar"],
+      ["analytics", "Performance", "analytics"],
+    ],
+  ],
+  ["Training labs", labs.map((x) => ["lab/" + x.id, x.name, x.icon, x.color])],
+  [
+    "Resources",
+    [
+      ["assessment", "Assessment Centre", "assessment"],
+      ["library", "Knowledge Library", "book"],
+      ["history", "Training History", "history"],
+    ],
+  ],
+];
+let route = "",
+  result = null,
+  assessment = read("assessment", null),
+  query = "",
+  filter = "all";
+const href = (r) => "#/" + r;
+const link = (r, label, cls = "secondary") =>
+  '<a class="btn ' + cls + '" href="' + href(r) + '">' + label + "</a>";
+const smallLabel = (name, ic = "") =>
+  '<div class="eyebrow">' + (ic ? icon(ic, 13) : "") + name + "</div>";
+const count = (n) => games.filter((g) => g.lab === n).length;
+const duration = (id) => games[id - 1].minutes;
+const settingsSave = () => {
+  write("settings", settings);
+  document.body.classList.toggle("reduced-motion", settings.motion);
+  document.body.classList.toggle("high-contrast", settings.contrast);
+  document.body.classList.toggle("alt-colours", settings.colours);
+};
+settingsSave();
+export function toast(msg) {
+  const el = document.querySelector("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+function dateText() {
+  return new Date()
+    .toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+    })
+    .toUpperCase();
+}
+function shell(content, title, active = route) {
+  const nav = navGroups
+    .map(
+      ([group, items]) =>
+        '<div class="navgroup"><div class="navtitle">' +
+        group +
+        "</div>" +
+        items
+          .map(
+            ([r, t, i, col]) =>
+              '<a class="navitem ' +
+              (active === r ? "active" : "") +
+              '" href="' +
+              href(r) +
+              '" ' +
+              (active === r ? 'aria-current="page"' : "") +
+              '><span style="color:' +
+              (col || "inherit") +
+              '">' +
+              icon(i, 17) +
+              "</span>" +
+              t +
+              "</a>",
+          )
+          .join("") +
+        "</div>",
+    )
+    .join("");
+  root.innerHTML =
+    '<a class="skiplink" href="#main">Skip to content</a><div class="overlay" data-action="menu"></div><aside><a class="brand" href="#/home"><img src="./assets/arcade/icon-192.png" alt=""><span><b>NeuroForge</b><small>COGNITIVE ARCADE</small></span></a><nav aria-label="Main navigation">' +
+    nav +
+    '</nav><div class="sidefoot"><a href="#/settings" class="navitem ' +
+    (active === "settings" ? "active" : "") +
+    '">' +
+    icon("settings", 17) +
+    'Settings</a><a href="#/account" class="profile"><span class="avatar">' +
+    icon("user", 17) +
+    "</span><span><strong>" +
+    esc(accounts.user?.name || settings.name) +
+    "</strong><small>Training account</small></span>" +
+    icon("chev", 14) +
+    '</a></div></aside><div class="mainwrap"><header><div class="crumb"><button class="iconbutton" data-action="menu" aria-label="Toggle navigation">' +
+    icon("panel", 18) +
+    '</button><a class="mobile-brand" href="#/home"><img src="./assets/arcade/icon-192.png" alt="">NeuroForge</a><i></i><span>Workspace</span>' +
+    icon("chev", 12) +
+    "<b>" +
+    esc(title) +
+    '</b></div><div class="header-status"><span class="date">' + dateText() + '</span><a class="account-link" aria-label="Training account" href="#/account">' + icon("user",14) + '<span>' + esc(accounts.user?.name || "Sign in") + '</span></a><button type="button" class="arc-install" data-install>' + icon("download",15) + '<span>Install app</span></button></div></header><main id="main" tabindex="-1">' +
+    content +
+    "</main></div>";
+  globalThis.NeuroforgeInstall?.sync();
+  document.body.classList.toggle("workspace-home", active === "home");
+  document.title = title + " · NEUROFORGE";
+  document.body.classList.remove("menu-open");
+}
+function labCard(l, i) {
+  return (
+    '<a class="labcard" href="#/lab/' +
+    l.id +
+    '" style="--accent:' +
+    l.color +
+    '"><div class="lab-art"><span class="labcode">LAB / 0' +
+    (i + 1) +
+    '</span><img src="' + NFassets['lab'+i+'.webp'] + '" alt=""></div><div class="labinfo"><h3>' +
+    l.name.replace(" ", "<br>") +
+    "</h3><div><span>" +
+    (i === 4 ? "Guided practice" : count(i) + " exercises") +
+    "</span>" +
+    icon("arrow", 16) +
+    "</div></div></a>"
+  );
+}
+function programmeRows(ids, full = false) {
+  const done = todaySessions().map((s) => s.game);
+  return ids
+    .map((id, i) => {
+      const g = games[id - 1],
+        l = labs[g.lab];
+      return (
+        '<a class="planrow" href="#/exercise/' +
+        id +
+        '"><span class="tileicon" style="--accent:' +
+        l.color +
+        '">' +
+        icon(l.icon, 19) +
+        "</span><div><strong>" +
+        g.name +
+        "</strong><small>" +
+        l.name +
+        "<em>·</em>" +
+        duration(id) +
+        ' min</small></div><span class="rowend ' +
+        (done.includes(id) ? "completed" : "") +
+        '">' +
+        icon(done.includes(id) ? "check" : full ? "arrow" : "chev", 15) +
+        "</span></a>"
+      );
+    })
+    .join("");
+}
+function dashboard() {
+  const workspace = globalThis.NeuroforgeWorkspace;
+  const context = { read, write, games, labs, plan: activePlan(), sessions: todaySessions(), all:history(), progress, icon, esc, art: NFassets };
+  shell(workspace.render(context), "Cognitive Lab", "home");
+  workspace.connect(root, context);
+}
+function lead(k, title, desc) {
+  return (
+    '<div class="pagelead">' +
+    smallLabel(k) +
+    "<h1>" +
+    title +
+    "</h1><p>" +
+    desc +
+    "</p></div>"
+  );
+}
+function exerciseLink(g) {
+  const l = labs[g.lab];
+  return (
+    '<a class="exerciseitem panel" href="#/exercise/' +
+    g.id +
+    '" style="--accent:' +
+    l.color +
+    '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '"><div class="exercise-cover">' +
+    '<span class="cover-duration">' + icon("clock", 12) +
+    g.minutes + ' min</span></div><div class="exercise-copy"><h3>' +
+    g.name +
+    "</h3><p>" +
+    g.ability +
+    '</p><div class="ex-foot">' +
+    gameType(g.id) +
+    icon("arrow", 15) +
+    "</div></div>" + progress.card(g,history()) + "</a>"
+  );
+}
+function labPage(id) {
+  const i = labs.findIndex((l) => l.id === id);
+  if (i < 0) return missing();
+  const l = labs[i],
+    gs = games.filter((g) => g.lab === i);
+  shell(
+    '<div class="lab-banner illustrated-lab" data-art="' + (filter === "audio" && i === 0 ? "sonic" : artFamily(gs[0])) + '" data-lab="' + i + '" style="--lab-art:url(./assets/ultra/lab-' + i + '.svg);--accent:' +
+      l.color +
+      '"><div>' +
+      smallLabel("TRAINING LABORATORY / 0" + (i + 1), l.icon) +
+      "<h1>" +
+      l.name +
+      "</h1><p>" +
+      l.desc +
+      '</p></div></div><div class="section-title"><h2>' +
+      (i === 4 ? "Guided practice" : "Exercise library") +
+      '</h2><span class="section-meta">' +
+      gs.length +
+      " " +
+      (gs.length === 1 ? "EXERCISE" : "EXERCISES") +
+      "</span></div>" +
+      (i === 0
+        ? '<div class="tabs"><button class="tab ' +
+          (filter === "all" ? "selected" : "") +
+          '" data-filter="all">All exercises</button><button class="tab ' +
+          (filter === "visual" ? "selected" : "") +
+          '" data-filter="visual">Visual attention</button><button class="tab ' +
+          (filter === "audio" ? "selected" : "") +
+          '" data-filter="audio">Auditory attention</button></div>'
+        : "") +
+      '<div class="exercisegrid">' +
+      gs
+        .filter(
+          (g) =>
+            i !== 0 ||
+            filter === "all" ||
+            (filter === "audio" ? g.id >= 11 : g.id < 11),
+        )
+        .map(exerciseLink)
+        .join("") +
+      "</div>",
+    l.name,
+    "lab/" + l.id,
+  );
+}
+function metricDescription(id) {
+  if ([11, 28, 35, 37, 39, 40].includes(id))
+    return "Completion time, recorded probes and your own reflection or recall rating, where applicable.";
+  if ([3, 4, 6, 9].includes(id))
+    return "Hits, false alarms, misses, correct-response time and change across trials.";
+  if ([1, 2, 10, 24].includes(id))
+    return "Accuracy, correct-response time and condition-specific interference or switching costs.";
+  if ([23, 33, 36].includes(id))
+    return "Comprehension accuracy by question and independent reading or listening time.";
+  return "Task accuracy, response time and trial-by-trial changes in performance.";
+}
+let engine;
+function loadEngine() {
+  return import("./engine.js").then(module => (engine = module));
+}
+function intro(id) {
+  const g = games[id - 1];
+  if (!g) return missing();
+  if (!engine) void loadEngine().catch(() => {});
+  const l = labs[g.lab],
+    d = domainScience[g.lab],
+    ref = refs[g.ref];
+  const limits =
+    {
+      5: "Browsers cannot verify eye fixation. This exercise cannot measure a clinical visual field.",
+      9: "Fatigue can change response times. Pause for a break or end a session whenever continuing would be uncomfortable.",
+      8: "Only introduced interruptions are observed. Naturally occurring distraction is private.",
+      11: "This original listening exercise draws on Wells’ clinical technique. Sound identification is observable. Your experience of focusing is self-reported.",
+      13: "Headphones, playback hardware and individual hearing affect perceived position.",
+      16: "Display refresh, input devices and audio latency affect timing.",
+      22: "Prior mathematical knowledge contributes to performance.",
+      35: "Reference translations are examples. Several formulations can preserve the same meaning.",
+      41: "These generated puzzles have no age norms or validated IQ conversion. Results describe accuracy and time on these puzzles.",
+      42: "This exercise has original rules and scoring. Its results cannot be interpreted as a WAIS score or IQ estimate.",
+      40: "This is a reflective practice. Observations have no objective accuracy score.",
+    }[id] ||
+    "Practice effects are specific to the task. Everyday transfer is uncertain, and results are descriptive.";
+  const opts =
+    '<label class="field">Training mode<select id="mode">' +
+    g.modes.map((x) => "<option>" + x + "</option>").join("") +
+    "</select></label>";
+  shell(
+    '<a class="backlink" href="#/lab/' +
+      l.id +
+      '">' +
+      icon("back", 15) +
+      l.name +
+      '</a><div class="introhead" style="--accent:' +
+      l.color +
+      '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '">' +
+      smallLabel(gameType(id), l.icon) +
+      "<h1>" +
+      g.name +
+      "</h1><p>" +
+      g.ability +
+      " <em>·</em> " +
+      g.minutes +
+      " min" +
+      (g.audio ? " <em>·</em> Audio enabled" : "") +
+      '</p><div class="entry-play"><button class="btn primary" data-quick data-start="' + id + '">' + icon("play",18) + 'Play</button><button class="btn secondary" data-start="' + id + '">Tutorial &amp; practice</button></div></div><div class="game-details"><details class="panel article game-science"><summary>About this game</summary><h2>The science</h2><p>' +
+      g.science +
+      "</p><h3>Brain networks</h3><p>" +
+      (networkNotes[id] || d[0]) +
+      "</p><h3>Everyday relevance</h3><p>" +
+      d[1] +
+      "</p><h3>What we measure</h3><p>" +
+      metricDescription(id) +
+      "</p><h3>Evidence limits</h3><p>" +
+      limits +
+      '</p><a class="reference" href="' +
+      ref[1] +
+      '" target="_blank" rel="noreferrer">' +
+      ref[0] +
+      icon("up", 13) +
+      '</a></details><section class="panel setup"><div class="eyebrow mint">' +
+      icon("sliders", 14) +
+      "SESSION SETUP</div><h2>How to play</h2><p>" +
+      g.how +
+      "</p>" +
+      opts +
+      (id === 4 ? '<div id="firewall-guide">'+firewallGuide(g.modes[0])+'</div>' : "") +
+      (id === 33
+        ? '<label class="field">Reading topic<select id="topic">' +
+          topics.map((x) => "<option>" + x + "</option>").join("") +
+          "</select></label>"
+        : "") +
+      (id === 22
+        ? '<label class="field">Number difficulty<select id="number-level"><option value="1">Foundation</option><option value="3">Intermediate</option><option value="6">Advanced</option></select></label><label class="field">Response deadline<select id="deadline"><option value="0">Self-paced</option><option value="8">8 seconds</option><option value="4">4 seconds</option></select></label>'
+        : "") +
+      '<p class="note">Scored training adjusts to your responses. Practice is unscored.</p></section></div>',
+    g.name,
+    "lab/" + l.id,
+  );
+  if(id === 4){
+    const mode = root.querySelector("#mode");
+    mode.addEventListener("change", () => {
+      root.querySelector("#firewall-guide").innerHTML = firewallGuide(mode.value);
+    });
+  }
+}
+export const topics = [
+  "Neuroscience",
+  "Psychology",
+  "Philosophy",
+  "Economics",
+  "Financial markets",
+  "Systems thinking",
+  "Technology",
+  "History",
+  "Consciousness studies",
+  "Science",
+];
+function programme() {
+  const plan = activePlan();
+  const done = plan.filter((id) => todaySessions().some((s) => s.game === id));
+  shell(
+    lead(
+      "TRAINING PLAN",
+      "Daily Programme",
+      "Build a sequence of short sessions across the abilities you want to practise.",
+    ) +
+      progress.programme(history(),plan,games,icon) +
+      '<div class="split"><section class="panel article"><div class="panel-heading"><h2>Today’s sequence</h2><span class="mono">' +
+      done.length +
+      " / " +
+      plan.length +
+      ' COMPLETE</span></div><div class="progressline"><i style="width:' +
+      (100 * done.length) / Math.max(1,plan.length) +
+      '%"></i></div>' +
+      programmeRows(plan, true) +
+      '<div class="row-actions">' +
+      link(
+        "exercise/" + (plan.find((id) => !done.includes(id)) || plan[0]),
+        icon("play", 15) + "Start training",
+        "primary",
+      ) +
+      '<button class="btn secondary" data-action="edit-plan">' +
+      icon("sliders", 15) +
+      'Edit sequence</button></div></section><section class="panel article"><div class="eyebrow mint">' +
+      icon("clock", 14) +
+      "SESSION PLAN</div><h2>" +
+      plan.reduce((n, id) => n + duration(id), 0) +
+      " minutes</h2><p>Estimated training time for " +
+      plan.length +
+      ' exercises. Choose Play for scored training or open a tutorial for guided practice.</p><h3>Domains in this sequence</h3><div class="tagstack">' +
+      [...new Set(plan.map((id) => games[id - 1].lab))]
+        .map(
+          (i) =>
+            '<span class="tag" style="--accent:' +
+            labs[i].color +
+            '">' +
+            icon(labs[i].icon, 13) +
+            labs[i].name +
+            "</span>",
+        )
+        .join("") +
+      "</div></section></div>",
+    "Daily Programme",
+  );
+  progress.celebrate(root);
+}
+function modal(title, body) {
+  document.querySelector("dialog")?.remove();
+  const el = document.createElement("dialog");
+  el.innerHTML =
+    '<div class="panel-heading"><h2>' +
+    title +
+    '</h2><button class="iconbutton" data-action="close-modal" aria-label="Close dialog">' +
+    icon("close") +
+    "</button></div>" +
+    body;
+  document.body.append(el);
+  el.showModal();
+  el.addEventListener("close", () => el.remove(), { once: true });
+}
+function editPlan() {
+  modal(
+    "Edit daily sequence",
+    '<p>Select up to six exercises. Choose the games you want to train today.</p><div class="checklist">' +
+      games
+        .map(
+          (g) =>
+            '<label><input type="checkbox" value="' +
+            g.id +
+            '" ' +
+            (activePlan().includes(g.id) ? "checked" : "") +
+            ">" +
+            g.name +
+            "</label>",
+        )
+        .join("") +
+      '</div><button class="btn primary wide" data-action="save-plan">Save sequence</button>',
+  );
+}
+function stats(sessions) {
+  const all = sessions.flatMap((s) => s.trials),
+    m = metrics(all);
+  return (
+    '<div class="statsgrid">' +
+    [
+      ["flask", sessions.length, "Sessions recorded"],
+      [
+        "target",
+        m.accuracy === null ? "—" : m.accuracy + "%",
+        "Response accuracy",
+      ],
+      [
+        "activity",
+        m.median === null ? "—" : m.median + " ms",
+        "Median response",
+      ],
+      [
+        "clock",
+        Math.round(sessions.reduce((a, s) => a + s.seconds, 0) / 60) + " min",
+        "Training time",
+      ],
+    ]
+      .map(
+        ([ic, n, t]) =>
+          '<div class="stat panel">' +
+          (ic === "target" && m.accuracy !== null
+            ? '<svg class="accuracy-ring" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="#2b3c3b" stroke-width="2.5"/><circle cx="16" cy="16" r="12" fill="none" stroke="#79dec0" stroke-width="2.5" pathLength="100" stroke-dasharray="' +
+              m.accuracy +
+              ' 100" transform="rotate(-90 16 16)"/></svg>'
+            : icon(ic, 17)) +
+          "<strong>" +
+          n +
+          "</strong><span>" +
+          t +
+          "</span></div>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function empty(title, desc) {
+  return (
+    '<div class="empty"><span class="emptyicon">' +
+    icon("activity", 26) +
+    "</span><h3>" +
+    title +
+    "</h3><p>" +
+    desc +
+    "</p>" +
+    link("programme", "Open daily programme " + icon("arrow", 14), "outline") +
+    "</div>"
+  );
+}
+function analytics() {
+  const ss = history().filter(
+    (s) => filter === "all" || s.game === Number(filter),
+  );
+  shell(
+    lead(
+      "PERFORMANCE DATA",
+      "Performance Analytics",
+      "Explore your recorded training performance and compare like-for-like sessions.",
+    ) +
+      '<label class="inlinefield">Exercise<select id="analytics-filter"><option value="all">All exercises</option>' +
+      [...new Set(history().map((s) => s.game))]
+        .map(
+          (id) =>
+            '<option value="' +
+            id +
+            '" ' +
+            (filter == id ? "selected" : "") +
+            ">" +
+            games[id - 1].name +
+            "</option>",
+        )
+        .join("") +
+      "</select></label>" +
+      stats(ss) + progress.abilities(ss,games,labs) +
+      '<section class="panel article"><div class="panel-heading"><h2>Response time over trials</h2><span class="section-meta">MILLISECONDS</span></div>' +
+      (ss.length
+        ? renderChart(
+            ss
+              .slice()
+              .reverse()
+              .flatMap((s) => s.trials),
+          ) +
+          '<p class="note">Correct, timed responses in chronological order. Device latency and task difficulty affect comparisons.</p>'
+        : empty(
+            "Your first session starts the chart",
+            "Complete a scored exercise to see your response times here.",
+          )) +
+      '</section><section class="panel article"><h2>Domain activity</h2>' +
+      labs
+        .map((l, i) => {
+          const n = ss.filter((s) => games[s.game - 1].lab === i).length;
+          return (
+            '<div class="domainrow"><span style="color:' +
+            l.color +
+            '">' +
+            icon(l.icon, 16) +
+            "</span><b>" +
+            l.name +
+            '</b><div class="progressline"><i style="background:' +
+            l.color +
+            ";width:" +
+            (n / Math.max(1, ss.length)) * 100 +
+            '%"></i></div><span>' +
+            n +
+            " sessions</span></div>"
+          );
+        })
+        .join("") +
+      "</section>",
+    "Performance Analytics",
+  );
+}
+function historyPage() {
+  const ss = history();
+  shell(
+    lead(
+      "SESSION RECORD",
+      "Training History",
+      "Review your completed sessions and the measurements behind each result.",
+    ) +
+      '<section class="panel article"><div class="panel-heading"><h2>Saved sessions</h2><button class="btn secondary compact" data-action="export" ' +
+      (!ss.length ? "disabled" : "") +
+      ">" +
+      icon("download", 13) +
+      "Export CSV</button></div>" +
+      (ss.length
+        ? ss
+            .map(
+              (s) =>
+                '<button class="historyrow" data-result="' +
+                esc(s.id) +
+                '"><span class="tileicon" style="--accent:' +
+                labs[games[s.game - 1].lab].color +
+                '">' +
+                icon(labs[games[s.game - 1].lab].icon) +
+                "</span><span><strong>" +
+                games[s.game - 1].name +
+                "</strong><small>" +
+                new Date(s.date).toLocaleString() +
+                "</small></span><b>" +
+                s.trials.length +
+                " trials</b>" +
+                icon("chev", 15) +
+                "</button>",
+            )
+            .join("")
+        : empty(
+            "No sessions recorded yet",
+            "Your scored sessions appear here after training.",
+          )) +
+      "</section>",
+    "Training History",
+  );
+}
+function assessmentPage() {
+  const ids = [16, 2, 24];
+  shell(
+    lead(
+      "PERSONAL BASELINE",
+      "Cognitive Assessment Centre",
+      "Establish a descriptive baseline across reaction time, selective attention and rule switching.",
+    ) +
+      '<div class="split"><section class="panel article"><h2>Baseline sequence</h2><p>Three standardised runs use fixed starting difficulty. Compare your own results under similar conditions.</p>' +
+      programmeRows(ids, true) +
+      '<button class="btn primary" data-action="assessment">' +
+      icon("play", 14) +
+      'Begin assessment</button></section><section class="panel article"><h2>Interpreting your baseline</h2><p>Your report lists accuracy and median correct-response time for each task. Keep your device, input method and listening conditions consistent between runs.</p><p>These browser measurements have no clinical norms. They do not provide a diagnosis or an intelligence score.</p></section></div>',
+    "Assessment Centre",
+  );
+}
+function library() {
+  shell(
+    lead(
+      "RESEARCH & FOUNDATIONS",
+      "Knowledge Library",
+      "Explore the experimental paradigms, mechanisms and evidence behind your training.",
+    ) +
+      '<label class="searchbox">' +
+      icon("search") +
+      '<input id="library-search" type="search" placeholder="Search abilities, exercises or research…" value="' +
+      esc(query) +
+      '"></label><div id="library-items" class="librarylist"></div>',
+    "Knowledge Library",
+  );
+  libraryList();
+}
+function libraryList() {
+  const list = games.filter((g) =>
+    [g.name, g.science, g.ability, refs[g.ref][0], labs[g.lab].name, ...g.modes]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.toLowerCase()),
+  );
+  document.querySelector("#library-items").innerHTML =
+    list
+      .map(
+        (g) =>
+          '<details class="panel"><summary><span class="tileicon" style="--accent:' +
+          labs[g.lab].color +
+          '">' +
+          icon(labs[g.lab].icon) +
+          "</span><span><b>" +
+          g.ability +
+          "</b><small>" +
+          g.name +
+          "</small></span>" +
+          icon("chev", 15) +
+          '</summary><div class="detailsbody"><p>' +
+          g.science +
+          "</p><p>" +
+          (networkNotes[g.id] || domainScience[g.lab][0]) +
+          '</p><a class="reference" href="' +
+          refs[g.ref][1] +
+          '" target="_blank" rel="noreferrer">' +
+          refs[g.ref][0] +
+          " ↗</a>" +
+          link(
+            "exercise/" + g.id,
+            "Explore exercise " + icon("arrow", 13),
+            "outline compact",
+          ) +
+          "</div></details>",
+      )
+      .join("") || '<p class="muted">No articles match your search.</p>';
+}
+function settingsPage() {
+  const toggle = (key, t, d) =>
+    '<label class="setrow"><span><b>' +
+    t +
+    "</b><small>" +
+    d +
+    '</small></span><input role="switch" type="checkbox" data-setting="' +
+    key +
+    '" ' +
+    (settings[key] ? "checked" : "") +
+    "></label>";
+  shell(
+    lead(
+      "PERSONAL PREFERENCES",
+      "Settings",
+      "Control your workspace, display and listening preferences.",
+    ) +
+      '<div class="split"><div class="panel article"><h2>Workspace & accessibility</h2><label class="field">Display name<input id="display-name" maxlength="32" value="' +
+      esc(settings.name) +
+      '"></label>' +
+      toggle(
+        "motion",
+        "Reduced motion",
+        "Limit ambient and decorative animation.",
+      ) +
+      toggle(
+        "contrast",
+        "High contrast",
+        "Increase text contrast and panel outlines.",
+      ) +
+      toggle(
+        "colours",
+        "Colour-friendly cues",
+        "Add letter cues to colour-based exercises.",
+      ) +
+      '<p class="note">'+(accounts.user ? "Your account saves your training sessions and preferences." : "Guest sessions and preferences are saved in this browser.")+'</p></div><div class="panel article"><h2>Audio & speech</h2><label class="field">Master volume <output id="vol-out">' +
+      settings.volume +
+      '%</output><input type="range" min="0" max="100" value="' +
+      settings.volume +
+      '" data-setting="volume"></label>' +
+      toggle(
+        "stereo",
+        "Stereo spatialisation",
+        "Pan sounds between the left and right channels.",
+      ) +
+      '<div class="row-actions"><button class="btn secondary compact" data-test="-1">' +
+      icon("volume", 14) +
+      'Test left</button><button class="btn secondary compact" data-test="1">' +
+      icon("volume", 14) +
+      "Test right</button></div>" +
+      toggle(
+        "spoken",
+        "Spoken guidance",
+        "Read listening cues when a session is active.",
+      ) +
+      toggle(
+        "transcript",
+        "Show listening transcript",
+        "Display the current spoken passage.",
+      ) +
+      '<label class="field">Speaking speed<select data-setting="voiceRate">' +
+      [0.75, 1, 1.25, 1.5]
+        .map(
+          (v) =>
+            '<option value="' +
+            v +
+            '" ' +
+            (settings.voiceRate == v ? "selected" : "") +
+            ">" +
+            v +
+            "×</option>",
+        )
+        .join("") +
+      '</select></label><label class="field">Preferred accent<select data-setting="accent">' +
+      [
+        ["en-US", "English (US)"],
+        ["en-GB", "English (UK)"],
+        ["en-AU", "English (Australia)"],
+      ]
+        .map(
+          ([v, t]) =>
+            '<option value="' +
+            v +
+            '" ' +
+            (settings.accent === v ? "selected" : "") +
+            ">" +
+            t +
+            "</option>",
+        )
+        .join("") +
+      '</select></label><a href="' + NFassets['audio-credits.txt'] + '" target="_blank" rel="noreferrer" class="reference">Environmental audio credits ' +
+      icon("up", 13) +
+      "</a></div></div>" +
+      (globalThis.NeuroforgeInstall.offlineSupported
+        ? '<section class="panel article"><h2>Offline games</h2><p>Save all 42 games, artwork, and listening clips on this device.</p><button type="button" class="btn secondary compact" data-save-library>Save games offline</button><p role="status" class="note" data-offline-status></p></section>'
+        : ""),
+    "Settings",
+  );
+  globalThis.NeuroforgeInstall.connectOffline();
+}
+function missing() {
+  shell(
+    lead(
+      "WORKSPACE",
+      "Page unavailable",
+      "This workspace route could not be found.",
+    ) + link("home", "Return to Cognitive Workspace"),
+    "Page unavailable",
+  );
+}
+function render() {
+  const next = location.hash.replace(/^#\/?/, "") || "home";
+  if (engine?.sessionActive()) engine.stopSession();
+  document.body.classList.remove("in-session", "menu-open");
+  if (next !== route) {
+    filter = "all";
+    query = "";
+    window.scrollTo(0, 0);
+  }
+  route = next;
+  const [page, part] = route.split("/");
+  if (page === "home") dashboard();
+  else if (page === "lab") labPage(part);
+  else if (page === "exercise") intro(Number(part));
+  else if (page === "programme") programme();
+  else if (page === "analytics") analytics();
+  else if (page === "history") historyPage();
+  else if (page === "assessment") assessmentPage();
+  else if (page === "library") library();
+  else if (page === "account") {
+    shell(accounts.view(esc),"Training account");accounts.connect(root);
+  }
+  else if (page === "settings") settingsPage();
+  else if (page === "result") {
+    const s = history().find((x) => x.id === part) || (result?.id === part ? result : null);
+    if (s) resultsPage(s);
+    else historyPage();
+  } else missing();
+}
+function streakSummary(trials) {
+  let run = 0, best = 0;
+  for (const trial of trials) {
+    if (typeof trial.correct !== "boolean") continue;
+    run = trial.correct ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return '<div class="arc-run">' + icon("bolt",23) + '<div><small>Best streak this session</small><strong>' + best + ' correct in a row</strong></div></div>';
+}
+function flightReport(session) {
+  const trials = session.trials;
+  const clean = trials.filter(t => t.correct && Number.isFinite(t.rt));
+  const early = trials.filter(t => !t.correct && t.note === "Anticipation").length;
+  const missed = trials.filter(t => !t.correct && (t.note === "Missed signal" || t.choice === "Time expired")).length;
+  const best = clean.length ? Math.min(...clean.map(t=>t.rt))+" ms" : "—";
+  const status = session.assessment ? "Assessment result" : session.completed === false ? "Partial run" : "Run complete";
+  return `<header class="flight-report"><small>${status} · ${esc(session.mode)}</small><h1>Lightspeed</h1>
+    <div class="flight-stats"><div><b>${best}</b><span>Fastest clean launch</span></div><div><b>${clean.length} / ${trials.length}</b><span>Clean launches</span></div><div><b>${early}</b><span>Early starts</span></div><div><b>${missed}</b><span>Missed gates</span></div></div></header>`;
+}
+async function resultsPage(s) {
+  const requestedRoute = route;
+  let report = "";
+  try {
+    const {extraReport} = await import("./reports.js");
+    report = extraReport(games[s.game - 1], s);
+  } catch {
+    report = '<p class="note">The detailed breakdown is unavailable. Reopen this result when connected.</p>';
+  }
+  if (route !== requestedRoute) return;
+  const g = games[s.game - 1],
+    m = metrics(s.trials);
+  const getRow = (t) =>
+    '<div class="trialrow"><span>' +
+    esc(t.condition || t.label || "Standard") +
+    "</span><b>" +
+    esc(
+      t.note ||
+        (t.correct === null
+          ? "Reflection"
+          : t.correct
+            ? "Correct"
+            : "Incorrect"),
+    ) +
+    "</b><span>" +
+    ((t.rt ?? null) === null ? "—" : Math.round(t.rt) + " ms") +
+    "</span>" +
+    (t.response
+      ? '<p class="savedreflection">' + esc(t.response) + "</p>"
+      : "") +
+    "</div>";
+  const assessmentDone =
+    s.assessment &&
+    history().filter(
+      (x) => x.assessment === s.assessment && x.completed !== false,
+    );
+  const nextAssess =
+    assessmentDone &&
+    [16, 2, 24].find((id) => !assessmentDone.some((s) => s.game === id));
+  const nextPlan = activePlan().find(
+    (id) => !todaySessions().some((s) => s.game === id),
+  );
+  const edition = s.game === 32 && s.variant === "Night Edition";
+  const editionHeading = edition ? '<header class="edition-result"><small>Context Decoder · ' +
+    (s.completed === false ? 'Partial edition' : 'Edition complete') +
+    '</small><h1>The Night Edition</h1><p>' + s.trials.filter(t => t.correct).length + ' of ' + s.trials.length +
+    ' dispatches published on the first try.</p></header>' : "";
+  const fieldHeading = g.id===16 ? flightReport(s) : [6,17,18].includes(g.id)
+    ? '<header class="field-result" data-cover="' + g.id + '"><small>' +
+      (s.assessment ? "Assessment result" : s.completed === false ? "Partial session" : "Session complete") +
+      "</small><h1>" + esc(g.name) + "</h1><p>" + s.trials.filter(t => t.correct).length +
+      " of " + s.trials.length + " correct" + (m.median == null ? "" : " · " + m.median + " ms median correct response") +
+      "</p></header>" : "";
+  shell(
+    (fieldHeading || editionHeading || lead(
+      s.assessment
+        ? "ASSESSMENT RESULT"
+        : s.completed === false
+          ? "PARTIAL SESSION"
+          : "SESSION COMPLETE",
+      g.name,
+      "Your recorded performance for " + esc(s.mode.toLowerCase()) + ".",
+    )) +
+      ((!s.assessment && s.trials.some(t => typeof t.correct === "boolean")) ? streakSummary(s.trials) : "") +
+      progress.best(s,history()) + progress.runReview(s,history()) +
+      (todaySessions().some(x=>x.id===s.id) && activePlan().every(id=>todaySessions().some(x=>x.game===id)) ? progress.programme(history(),activePlan(),games,icon) : "") +
+      (accounts.user ? '<p class="note" role="status" data-sync-status>'+esc(accounts.status)+'</p>' : "") +
+      stats([s]) +
+      '<section class="panel article"><h2>Session measurements</h2>' +
+      metricDetails(g, s, m) +
+      report +
+      renderChart(s.trials) +
+      '<p class="note">Correct response times across this session. Practice responses are excluded.</p></section>' +
+      (assessmentDone && !nextAssess
+        ? '<section class="panel article"><h2>Baseline report</h2>' +
+          assessmentDone
+            .map(
+              (s) =>
+                "<p>" +
+                games[s.game - 1].name +
+                " · " +
+                (metrics(s.trials).median ?? "—") +
+                " ms · " +
+                (metrics(s.trials).accuracy ?? "—") +
+                "% accuracy</p>",
+            )
+            .join("") +
+          "</section>"
+        : "") +
+      '<section class="panel article"><details><summary>Trial record · ' +
+      s.trials.length +
+      " responses</summary>" +
+      s.trials.map(getRow).join("") +
+      '</details></section><div class="row-actions">' +
+      (nextAssess
+        ? link(
+            "exercise/" + nextAssess,
+            "Next assessment " + icon("arrow", 14),
+            "primary",
+          )
+        : nextPlan
+          ? link(
+              "exercise/" + nextPlan,
+              "Next daily exercise " + icon("arrow", 14),
+              "primary",
+            )
+          : "") +
+      link("exercise/" + g.id, "Train again", "outline") +
+      link("history", "Training history", "secondary") +
+      link("home", "Return home", "secondary") +
+      "</div>",
+    g.name,
+    "history",
+  );
+  progress.celebrate(root);
+}
+function metricDetails(g, s, m) {
+  let rows = [
+    ["Scored responses", m.n],
+    ["Time in session", Math.round(s.seconds) + " s"],
+  ];
+  if (m.sd !== null) rows.push(["Response variability (SD)", m.sd + " ms"]);
+  const ts = s.trials;
+  const avg = (a) =>
+    a.length ? a.reduce((v, t) => v + t.rt, 0) / a.length : null;
+  const group = (key) => [...new Set(ts.map((t) => t[key]).filter(Boolean))];
+  ["condition", "ruleType", "location", "size", "question"].forEach((key) =>
+    group(key).forEach((k) => {
+      const list = ts.filter((t) => t[key] === k),
+        met = metrics(list);
+      rows.push([
+        k,
+        (met.accuracy === null ? "" : met.accuracy + "%") +
+          (met.median === null ? "" : " · " + met.median + " ms"),
+      ]);
+    }),
+  );
+  [
+    ["condition", "Incongruent", "Congruent", "Interference cost"],
+    ["ruleType", "Switch", "Repeat", "Switch cost"],
+    ["condition", "Combined", "Visual only", "Dual-task RT cost"],
+    ["condition", "Resumption", "Ongoing", "Resumption cost"],
+    ["ruleType", "Repeat", "Single rule", "Mixing cost"],
+  ].forEach(([key, a, b, title]) => {
+    const x = avg(ts.filter((t) => t[key] === a && t.correct && t.rt != null)),
+      y = avg(ts.filter((t) => t[key] === b && t.correct && t.rt != null));
+    if (x !== null && y !== null) rows.push([title, Math.round(x - y) + " ms"]);
+  });
+  if (ts.some((t) => t.target !== undefined)) {
+    const a = ts.filter((t) => t.target),
+      b = ts.filter((t) => t.target === false);
+    const hits = a.filter((t) => t.correct).length,
+      fa = b.filter((t) => !t.correct).length;
+    rows.push(
+      ["Hits / misses", hits + " / " + (a.length - hits)],
+      ["False alarms", fa],
+    );
+    if (a.length && b.length) {
+      const z = (p) => {
+        const sign = p < 0.5 ? -1 : 1,
+          t = Math.sqrt(-2 * Math.log(Math.min(p, 1 - p)));
+        return (
+          sign *
+          (t -
+            (2.515517 + 0.802853 * t + 0.010328 * t * t) /
+              (1 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t))
+        );
+      };
+      rows.push([
+        "Sensitivity (corrected d′)",
+        (
+          z((hits + 0.5) / (a.length + 1)) - z((fa + 0.5) / (b.length + 1))
+        ).toFixed(2),
+      ]);
+    }
+  }
+  if (g.id === 5 && ts.some((t) => t.location))
+    rows.push(["View condition", "Fixation unverified"]);
+  if (g.id === 18)
+    rows.push([
+      "Correct substitutions / min",
+      (
+        (ts.filter((t) => t.correct).length * 60) /
+        Math.max(1, s.seconds)
+      ).toFixed(1),
+    ]);
+  if (ts.some((t) => t.readMs))
+    rows.push([
+      "Reading time",
+      (ts.reduce((a, t) => a + (t.readMs || 0), 0) / 1000).toFixed(1) + " s",
+    ]);
+  return (
+    '<div class="measurements">' +
+    rows
+      .map(
+        ([k, v]) =>
+          "<div><small>" + esc(k) + "</small><b>" + esc(v) + "</b></div>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function exportCsv() {
+  const rows = [
+    [
+      "date",
+      "exercise",
+      "mode",
+      "trial",
+      "condition",
+      "correct",
+      "response_ms",
+    ],
+    ...history().flatMap((s) =>
+      s.trials.map((t, i) => [
+        s.date,
+        games[s.game - 1].name,
+        s.mode,
+        i + 1,
+        t.condition || "",
+        t.correct ?? "",
+        t.rt ?? "",
+      ]),
+    ),
+  ];
+  const content = rows
+    .map((row) =>
+      row.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(","),
+    )
+    .join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
+  a.download = "neuroforge-training.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.addEventListener("click", async (e) => {
+  if (e.target.closest(".skiplink")) {
+    e.preventDefault();
+    document.querySelector("main")?.focus();
+    return;
+  }
+  const a = e.target.closest(
+    "[data-action],[data-filter],[data-start],[data-test],[data-result]",
+  );
+  if (!a) return;
+  const ac = a.dataset.action;
+  if (ac === "menu") {
+    document.body.classList.toggle(
+      innerWidth < 900 ? "menu-open" : "sidebar-hidden",
+    );
+    return;
+  }
+  if (ac === "close-modal") {
+    a.closest("dialog").close();
+    return;
+  }
+  if (ac === "edit-plan") editPlan();
+  if (ac === "save-plan") {
+    const ids = [...document.querySelectorAll("dialog input:checked")].map(
+      (el) => Number(el.value),
+    );
+    if (!ids.length || ids.length > 6) {
+      toast("Choose between one and six exercises.");
+      return;
+    }
+    write("plan", ids);
+    a.closest("dialog").close();
+    programme();
+    toast("Daily sequence saved.");
+  }
+  if (ac === "export") exportCsv();
+  if (ac === "assessment") {
+    assessment = globalThis.crypto.randomUUID?.() || String(Date.now());
+    write("assessment", assessment);
+    location.hash = "/exercise/16";
+  }
+  if (a.dataset.filter) {
+    filter = a.dataset.filter;
+    labPage("attention");
+  }
+  if (a.dataset.result) location.hash = "/result/" + a.dataset.result;
+  if (a.dataset.test) {
+    if (!settings.volume) {toast("Game volume is muted.");return;}
+    if (!(await unlock())) {toast("Audio could not start. Tap again to retry.");return;}
+    tone(380, 0.6, Number(a.dataset.test));
+    toast(
+      "Playing " +
+        (Number(a.dataset.test) < 0 ? "left" : "right") +
+        " calibration tone.",
+    );
+  }
+  if (a.dataset.start) {
+    const id = Number(a.dataset.start);
+    const opt = {
+      mode: document.querySelector("#mode").value,
+      topic: document.querySelector("#topic")?.value,
+      numberLevel: Number(document.querySelector("#number-level")?.value || 1),
+      deadline: Number(document.querySelector("#deadline")?.value || 0),
+    };
+    opt.quick = a.hasAttribute("data-quick");
+    opt.variant = id===22 ? [opt.numberLevel,opt.deadline].join("/") : id===33 ? opt.topic : id===4 ? "Packet waves" : id===29 ? "Fusion chamber" : id===32 ? "Night Edition" : "";
+    const inAssessment =
+      assessment &&
+      id ===
+        [16, 2, 24].find(
+          (g) =>
+            !history().some(
+              (s) =>
+                s.assessment === assessment &&
+                s.game === g &&
+                s.completed !== false,
+            ),
+        );
+    if (inAssessment) {
+      opt.mode = games[id - 1].modes[0];
+      opt.assessment = assessment;
+    }
+    if (!games[id - 1]) return;
+    if (!engine) {
+      const buttons = [...root.querySelectorAll("[data-start]")];
+      buttons.forEach(button => { button.disabled = true; });
+      if (games[id - 1].audio && settings.volume) void unlock();
+      try {
+        await loadEngine();
+      } catch {
+        toast("Game files could not load. Check your connection and try again.");
+        return;
+      } finally {
+        buttons.forEach(button => { button.disabled = false; });
+      }
+      if (!a.isConnected || location.hash !== "#/exercise/" + id) return;
+    }
+    engine.launch(
+      games[id - 1],
+      opt,
+      document.querySelector("main"),
+      (s) => {
+        if (s.assessment && s.game === 24 && s.completed !== false) {
+          assessment = null;
+          write("assessment", null);
+        }
+        result = s;
+        const ok = write("sessions", [s, ...history()]);
+        location.hash = "/result/" + s.id;
+        if (!ok)
+          toast(
+            "Browser storage is full. This result is available for this visit.",
+          );
+      },
+      () => intro(id),
+    );
+  }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id === "library-search") {
+    query = e.target.value;
+    libraryList();
+  }
+  if (e.target.dataset.setting === "volume") {
+    settings.volume = Number(e.target.value);
+    document.querySelector("#vol-out").textContent = settings.volume + "%";
+    settingsSave();
+  }
+});
+document.addEventListener("change", (e) => {
+  const k = e.target.dataset.setting;
+  if (k) {
+    settings[k] =
+      e.target.type === "checkbox"
+        ? e.target.checked
+        : ["volume", "voiceRate"].includes(k)
+          ? Number(e.target.value)
+          : e.target.value;
+    settingsSave();
+  }
+  if (e.target.id === "display-name") {
+    settings.name = e.target.value.trim() || "Researcher";
+    settingsSave();
+    settingsPage();
+    toast("Display name saved.");
+  }
+  if (e.target.id === "analytics-filter") {
+    filter = e.target.value;
+    analytics();
+  }
+});
+window.addEventListener("hashchange", render);
+window.addEventListener("pageshow", (event) => { if (event.persisted) render(); });
+window.addEventListener("pagehide", () => {
+  engine?.stopSession();
+  stopAudio();
+});
+render();

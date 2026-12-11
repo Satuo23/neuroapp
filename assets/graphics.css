@@ -1,0 +1,984 @@
+
+/* ── NEUROFORGE graphics layer ───────────────────────────────────────────
+   Presentation-only polish for the exercise screen. Nothing here changes
+   stimulus timing: onsets stay instant, and continuous motion is kept out
+   of the stimulus stage so attention measures are not contaminated. */
+
+/* Session panel: lit glass edge + accent bloom behind the arena */
+.exercise-screen {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--exercise-accent) 7%, transparent), transparent 60%),
+    linear-gradient(180deg, #111a23, #0d141b);
+  box-shadow: 0 1px 0 #ffffff0a inset, 0 30px 60px -30px #000c, 0 0 0 1px color-mix(in srgb, var(--exercise-accent) 14%, transparent);
+}
+
+/* Progress: accent gradient with a glowing leading edge */
+.exercise-screen .progressline { background: #1b252f; overflow: visible; position: relative; }
+.exercise-screen .progressline i {
+  position: relative;
+  min-width: 6px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--exercise-accent) 35%, transparent), var(--exercise-accent));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--exercise-accent) 55%, transparent);
+}
+.exercise-screen .progressline i::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--exercise-accent), 0 0 14px 3px var(--exercise-accent);
+}
+
+/* Stimulus stage: depth floor, vignette and lit corner brackets (static) */
+.exercise-screen #stim {
+  border-color: color-mix(in srgb, var(--exercise-accent) 24%, #26313b);
+  box-shadow:
+    inset 0 0 0 1px #ffffff05,
+    inset 0 0 80px #000a,
+    inset 0 1px 0 color-mix(in srgb, var(--exercise-accent) 25%, transparent);
+}
+.exercise-screen #stim::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 42%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--exercise-accent) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--exercise-accent) 22%, transparent) 1px, transparent 1px);
+  background-size: 38px 22px, 38px 22px;
+  transform: perspective(320px) rotateX(55deg);
+  transform-origin: 50% 100%;
+  mask-image: linear-gradient(to top, #000 0%, #0009 35%, transparent 90%);
+  opacity: .55;
+}
+
+/* Corner brackets drawn with gradients on the stage */
+.exercise-screen #stim {
+  --br: color-mix(in srgb, var(--exercise-accent) 75%, transparent);
+  background-image:
+    linear-gradient(var(--br), var(--br)), linear-gradient(var(--br), var(--br)),
+    linear-gradient(var(--br), var(--br)), linear-gradient(var(--br), var(--br)),
+    linear-gradient(var(--br), var(--br)), linear-gradient(var(--br), var(--br)),
+    linear-gradient(var(--br), var(--br)), linear-gradient(var(--br), var(--br)),
+    radial-gradient(ellipse 60% 55% at 50% 45%, color-mix(in srgb, var(--exercise-accent) 11%, transparent), transparent 70%),
+    radial-gradient(ellipse at 50% 42%, #121d27, #090f15 82%);
+  background-size:
+    18px 2px, 2px 18px, 18px 2px, 2px 18px,
+    18px 2px, 2px 18px, 18px 2px, 2px 18px,
+    auto, auto;
+  background-position:
+    12px 12px, 12px 12px, calc(100% - 12px) 12px, calc(100% - 12px) 12px,
+    12px calc(100% - 12px), 12px calc(100% - 12px), calc(100% - 12px) calc(100% - 12px), calc(100% - 12px) calc(100% - 12px),
+    0 0, 0 0;
+  background-repeat: no-repeat;
+}
+
+/* Big text stimuli glow in their *own* colour (keeps Stroop ink honest) */
+.exercise-screen .bigstim {
+  text-shadow:
+    0 0 1px color-mix(in srgb, currentColor 60%, transparent),
+    0 0 24px color-mix(in srgb, currentColor 38%, transparent),
+    0 0 64px color-mix(in srgb, currentColor 18%, transparent),
+    0 6px 18px #000a;
+}
+.exercise-screen .bigstim * { text-shadow: inherit; }
+
+/* Visual search field: radar rings and crosshair behind luminous tokens */
+.exercise-screen .radargrid {
+  position: relative;
+  isolation: isolate;
+  border-color: color-mix(in srgb, var(--exercise-accent) 30%, #263e40);
+  background:
+    repeating-radial-gradient(circle, transparent 0 34px, #7fdcee14 34px 35px),
+    radial-gradient(circle, #133539 0%, #0a161b 70%);
+  box-shadow: 0 0 0 6px #72d9eb08, 0 0 40px #72d9eb14, inset 0 0 40px #0008;
+}
+.exercise-screen .radargrid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    linear-gradient(#7fdcee1c, #7fdcee1c) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(#7fdcee1c, #7fdcee1c) 0 50% / 100% 1px no-repeat;
+}
+.exercise-screen .radargrid > span {
+  text-shadow: 0 0 8px color-mix(in srgb, currentColor 70%, transparent), 0 0 18px color-mix(in srgb, currentColor 30%, transparent);
+}
+
+/* Tracking orbs: glossy spheres with specular highlight */
+.exercise-screen .orbits {
+  background:
+    radial-gradient(ellipse at center, #15323a, #0a1118 72%);
+  box-shadow: inset 0 0 50px #0009;
+}
+.exercise-screen .orb {
+  border: 1px solid #c9dbe866;
+  background: radial-gradient(circle at 32% 28%, #f4fbff 0 8%, #a9bccc 26%, #5d7186 62%, #2c3a49 100%);
+  box-shadow: 0 0 14px #b1d6ea40, 0 4px 8px #0008;
+}
+.exercise-screen .orb.lit {
+  border: 2px solid #d8fff1;
+  background: radial-gradient(circle at 32% 28%, #ffffff 0 8%, #9ff3d8 26%, #3cc59d 62%, #126a55 100%);
+  box-shadow: 0 0 0 5px #65d9bb22, 0 0 22px #65d9bbcc, 0 4px 8px #0008;
+}
+.exercise-screen .orb.selected,
+.exercise-screen .orb[aria-pressed="true"] {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--exercise-accent) 35%, transparent), 0 0 20px var(--exercise-accent);
+}
+
+/* Reaction signal: lit core + expanding ring that starts after onset */
+.exercise-screen .rxsignal {
+  position: relative;
+  background: radial-gradient(circle at 35% 30%, #39485a, #1d252f 70%);
+  box-shadow: inset 0 2px 4px #ffffff12, inset 0 -6px 12px #0008, 0 8px 20px #0007;
+}
+.exercise-screen .rxsignal.on {
+  background: radial-gradient(circle at 35% 30%, #ffffff 0 10%, #b9ffe9 30%, #82e4c7 60%, #3eb390 100%);
+  box-shadow: 0 0 0 8px #82e4c71f, 0 0 40px #82e4c7aa, 0 0 90px #82e4c744;
+}
+.exercise-screen .rxsignal.on::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid #a5ffde;
+  animation: nf-ring 0.9s ease-out infinite;
+}
+
+/* Spatial / constellation stages pick up the same depth treatment */
+.exercise-screen .spatial {
+  box-shadow: inset 0 0 50px #0009, 0 0 30px color-mix(in srgb, var(--exercise-accent) 10%, transparent);
+}
+.exercise-screen .spatial i { text-shadow: 0 0 14px color-mix(in srgb, currentColor 60%, transparent); }
+
+/* 3D game pieces get a soft contact shadow and rim light */
+.exercise-screen #stim .game-piece { filter: drop-shadow(0 3px 3px #0009) drop-shadow(0 0 6px #6fe3b440); }
+
+/* Answer cards: glass surface, keycap depth, lift + accent rail on hover */
+.exercise-screen .choice {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, #ffffff08, transparent 45%),
+    linear-gradient(135deg, #1c2b36, #141e28);
+  border-color: #33475299;
+  box-shadow: inset 0 1px 0 #ffffff12, 0 1px 0 #0008, 0 6px 14px -8px #000c;
+  transition: transform .14s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+}
+.exercise-screen .choice::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--exercise-accent);
+  box-shadow: 0 0 12px var(--exercise-accent);
+  transform: scaleY(0);
+  transition: transform .18s ease;
+}
+.exercise-screen .choice:not(:disabled):hover,
+.exercise-screen .choice:not(:disabled):focus-visible {
+  transform: translateY(-1px);
+  background:
+    linear-gradient(180deg, #ffffff0c, transparent 45%),
+    linear-gradient(135deg, color-mix(in srgb, var(--exercise-accent) 14%, #1c2b36), #141e28);
+  box-shadow: inset 0 1px 0 #ffffff1a, 0 10px 22px -10px color-mix(in srgb, var(--exercise-accent) 55%, #000), 0 0 0 1px color-mix(in srgb, var(--exercise-accent) 40%, transparent);
+}
+.exercise-screen .choice:not(:disabled):hover::after,
+.exercise-screen .choice:not(:disabled):focus-visible::after { transform: scaleY(1); }
+.exercise-screen .choice:not(:disabled):active { transform: translateY(1px) scale(.99); }
+.exercise-screen .choice .key {
+  background: linear-gradient(180deg, #1b2a35, #0d161d);
+  border-color: #5a6d7a88;
+  box-shadow: inset 0 1px 0 #ffffff14, 0 2px 0 #05090d;
+  color: #c6d3dc;
+  transition: transform .1s, box-shadow .1s, color .15s;
+}
+.exercise-screen .choice:not(:disabled):hover .key { color: var(--exercise-accent); }
+.exercise-screen .choice:not(:disabled):active .key { transform: translateY(2px); box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 #05090d; }
+.exercise-screen .answer-swatch { box-shadow: 0 0 10px color-mix(in srgb, var(--ink) 55%, transparent), inset 0 1px 1px #fff6; }
+
+/* Instant answer feedback on the card itself */
+.exercise-screen .choice.answer-hit {
+  animation: nf-hit .5s ease-out;
+  box-shadow: inset 3px 0 var(--exercise-accent), 0 0 0 1px var(--exercise-accent), 0 0 26px color-mix(in srgb, var(--exercise-accent) 45%, transparent);
+}
+.exercise-screen .choice.answer-hit::after,
+.exercise-screen .choice.answer-miss::after { transform: scaleY(1); }
+.exercise-screen .choice.answer-miss {
+  animation: nf-shake .38s ease-in-out;
+  background: linear-gradient(135deg, #33261d, #1c1a1a);
+  box-shadow: inset 3px 0 #d7a275, 0 0 0 1px #d7a27588, 0 0 22px #d7a27533;
+}
+.exercise-screen .choice.answer-miss::after { background: #d7a275; box-shadow: 0 0 12px #d7a275; }
+.exercise-screen .trialmessage { font-weight: 600; letter-spacing: .01em; }
+
+/* Feedback screen: animated ring, halo and staged reveal */
+.exercise-screen .feedback { position: relative; }
+.exercise-screen .feedback > * { animation: nf-rise .42s cubic-bezier(.2,.8,.2,1) both; }
+.exercise-screen .feedback > :nth-child(2) { animation-delay: .06s; }
+.exercise-screen .feedback > :nth-child(3) { animation-delay: .12s; }
+.exercise-screen .feedback > :nth-child(4) { animation-delay: .18s; }
+.exercise-screen .feedback > :nth-child(5) { animation-delay: .24s; }
+.exercise-screen .feedback.correct > .icon,
+.exercise-screen .feedback.incorrect > .icon {
+  width: 72px;
+  height: 72px;
+  padding: 19px;
+  border-color: color-mix(in srgb, currentColor 50%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, currentColor 18%, transparent), transparent 70%);
+  box-shadow: 0 0 0 8px color-mix(in srgb, currentColor 6%, transparent), 0 0 40px color-mix(in srgb, currentColor 30%, transparent);
+  animation: nf-pop .5s cubic-bezier(.2,1.6,.4,1) both;
+}
+.exercise-screen .feedback.correct::before,
+.exercise-screen .feedback.incorrect::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  border-radius: 50%;
+  border: 2px solid var(--mint);
+  pointer-events: none;
+  animation: nf-burst .9s ease-out .05s both;
+}
+.exercise-screen .feedback.incorrect::before { border-color: #eac38e; }
+.exercise-screen .arena:has(.feedback.correct) {
+  background: radial-gradient(50% 60% at 50% 30%, #6ae8c112, transparent 70%);
+}
+.exercise-screen .arena:has(.feedback.incorrect) {
+  background: radial-gradient(50% 60% at 50% 30%, #eac38e10, transparent 70%);
+}
+.exercise-screen .answer-review > div { box-shadow: inset 0 1px 0 #ffffff0d, 0 10px 24px -14px #000; }
+.exercise-screen .answer-review > div:last-child { box-shadow: inset 0 1px 0 #ffffff0d, 0 0 24px #6ae8c11c; }
+
+/* Tutorial / ready screens: lab icon gets a lit halo */
+.sessionpanel.tutorial .tutorialicon {
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--accent, #6ae8c1) 35%, transparent));
+}
+
+/* Fixed-position particle layer used by the burst effect */
+#nf-fx { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+
+@keyframes nf-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes nf-hit { 0% { transform: scale(1); } 35% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes nf-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
+@keyframes nf-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes nf-pop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1); } }
+@keyframes nf-burst { from { transform: scale(.9); opacity: .8; } to { transform: scale(2.6); opacity: 0; } }
+
+/* Accessibility: high contrast drops decorative glow, reduced motion stops animation */
+.high-contrast .exercise-screen #stim::after,
+.high-contrast .exercise-screen .feedback::before { display: none; }
+.high-contrast .exercise-screen .bigstim,
+.high-contrast .exercise-screen .radargrid > span { text-shadow: none; }
+.reduced-motion .exercise-screen .choice,
+.reduced-motion .exercise-screen .choice:hover { transform: none !important; }
+.reduced-motion .exercise-screen .feedback::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .exercise-screen .choice, .exercise-screen .choice:hover { transform: none !important; }
+  .exercise-screen .feedback::before { display: none; }
+}
+    
+
+/* ── EXERCISE SCREEN: Base Layout & Mobile Ergonomics ────────────────────── */
+.exercise-screen {
+  border-radius: 12px;
+}
+@media (max-width: 899px) {
+  .exercise-screen .decision-arena {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+  }
+  .exercise-screen .decision-arena #prompt {
+    text-align: center;
+    font-size: clamp(17px, 4.2vw, 24px);
+    margin-bottom: 0;
+  }
+  .exercise-screen .decision-arena #stim {
+    min-height: 190px !important;
+    height: auto !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 16px 10px !important;
+  }
+  .exercise-screen .decision-arena #responses {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  .exercise-screen .choicebar {
+    width: 100% !important;
+  }
+}
+
+/* Touch responsiveness */
+.exercise-screen .choice,
+.exercise-screen button,
+.exercise-screen .orb {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.exercise-screen .choice {
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid #283945;
+  background: linear-gradient(145deg, #15232d, #0d171f);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.07);
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.exercise-screen .choice:not(:disabled):hover {
+  border-color: var(--exercise-accent);
+  background: linear-gradient(145deg, #1c303d, #111f29);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4), 0 0 16px -2px color-mix(in srgb, var(--exercise-accent) 30%, transparent);
+}
+.exercise-screen .choice:not(:disabled):active {
+  transform: translateY(2px) scale(0.985);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+}
+
+/* ── FIRST 20 PROTOCOLS: Dedicated Visual Augmentations ──────────────────── */
+
+/* GAME 1: Chromatic Conflict */
+.exercise-screen[data-game="1"] .bigstim {
+  font-size: clamp(38px, 7vw, 76px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  filter: drop-shadow(0 0 24px currentColor);
+  animation: ink-glow 2.5s infinite alternate ease-in-out;
+}
+@keyframes ink-glow {
+  0% { filter: drop-shadow(0 0 16px currentColor); }
+  100% { filter: drop-shadow(0 0 32px currentColor); }
+}
+.stroop-rule-badge {
+  display: inline-block;
+  font: 11px var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  border-radius: 4px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.stroop-rule-badge.ink {
+  background: rgba(239, 205, 108, 0.15);
+  border: 1px solid #efcd6c;
+  color: #efcd6c;
+}
+.stroop-rule-badge.word {
+  background: rgba(112, 175, 255, 0.15);
+  border: 1px solid #70afff;
+  color: #70afff;
+}
+.exercise-screen[data-game="1"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.exercise-screen[data-game="1"] .choice {
+  justify-content: center;
+  gap: 12px;
+}
+.exercise-screen[data-game="1"] .answer-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--ink), inset 0 1px 2px rgba(255,255,255,0.8);
+  border: 1.5px solid rgba(255,255,255,0.6);
+}
+.swatch-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* GAME 2: Neural Flanker */
+.exercise-screen[data-game="2"] .bigstim {
+  font-size: clamp(32px, 6vw, 68px);
+  letter-spacing: clamp(6px, 1.8vw, 16px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 24px;
+  border-radius: 12px;
+  background: rgba(8, 17, 23, 0.6);
+  border: 1px solid rgba(114, 217, 235, 0.2);
+  box-shadow: 0 0 30px rgba(0,0,0,0.5);
+}
+.exercise-screen[data-game="2"] .flank {
+  opacity: 0.65;
+  filter: blur(0.3px);
+  color: #8aa0b0;
+}
+.flank-center-target {
+  display: inline-block;
+  color: var(--mint);
+  text-shadow: 0 0 20px rgba(106, 232, 193, 0.8), 0 0 40px rgba(106, 232, 193, 0.4);
+  transform: scale(1.18);
+  margin: 0 6px;
+}
+.exercise-screen[data-game="2"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+.flanker-btn-art {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.flank-arrow {
+  font-size: 22px;
+  color: var(--exercise-accent);
+}
+
+/* GAME 3 & 9: Vigilance Protocol & Focus Endurance */
+.exercise-screen:is([data-game="3"],[data-game="9"]) #stim {
+  position: relative;
+}
+.exercise-screen:is([data-game="3"],[data-game="9"]) #stim .bigstim {
+  width: clamp(140px, 30vw, 180px);
+  height: clamp(140px, 30vw, 180px);
+  border-radius: 50%;
+  border: 2px solid rgba(106, 232, 193, 0.35);
+  background: radial-gradient(circle at 50% 50%, #152b34 0%, #0a141b 75%);
+  box-shadow: 0 0 0 8px rgba(10, 20, 27, 0.8), 0 0 0 10px rgba(106, 232, 193, 0.2), 0 0 40px rgba(106, 232, 193, 0.15);
+  font-family: var(--mono);
+  font-size: clamp(38px, 8vw, 64px);
+  font-weight: 800;
+  color: #f0fdf4;
+}
+.tactical-trigger-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font: 16px var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--mint);
+  width: 100%;
+}
+.trigger-spark {
+  font-size: 20px;
+  filter: drop-shadow(0 0 6px var(--mint));
+}
+
+/* GAME 4: Impulse Firewall */
+.exercise-screen[data-game="4"] #stim .bigstim {
+  width: clamp(140px, 30vw, 180px);
+  height: clamp(140px, 30vw, 180px);
+  border-radius: 50%;
+  border: 2px solid rgba(114, 217, 235, 0.35);
+  background: radial-gradient(circle at 50% 50%, #132731 0%, #0a141b 75%);
+  box-shadow: 0 0 0 8px rgba(10, 20, 27, 0.8), 0 0 0 10px rgba(114, 217, 235, 0.2), 0 0 40px rgba(114, 217, 235, 0.15);
+  font-size: clamp(48px, 9vw, 76px);
+}
+
+/* GAME 5: Peripheral Intelligence */
+.exercise-screen[data-game="5"] .spatial {
+  width: min(440px, 94vw);
+  height: clamp(210px, 45vw, 260px);
+  border: 1px solid rgba(106, 232, 193, 0.3);
+  border-radius: 12px;
+  background: radial-gradient(circle at center, #142a32 0%, #091217 75%);
+  box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 0 30px rgba(106, 232, 193, 0.1);
+  margin: 0 auto;
+  position: relative;
+}
+.exercise-screen[data-game="5"] .spatial::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(106, 232, 193, 0.1) 1px, transparent 1px) 0 50% / 100% 1px no-repeat,
+    linear-gradient(90deg, rgba(106, 232, 193, 0.1) 1px, transparent 1px) 50% 0 / 1px 100% no-repeat;
+  pointer-events: none;
+}
+.exercise-screen[data-game="5"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.spatial-quad-art {
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* GAME 6: Signal Hunter */
+.exercise-screen[data-game="6"] .radargrid {
+  width: min(340px, 92vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: clamp(14px, 4vw, 24px);
+  background:
+    repeating-radial-gradient(circle, transparent 0 32px, rgba(114, 217, 235, 0.08) 32px 33px),
+    radial-gradient(circle, #102a31 0%, #071217 72%);
+  border: 2px solid rgba(114, 217, 235, 0.35);
+  box-shadow: 0 0 0 6px rgba(114, 217, 235, 0.05), 0 0 40px rgba(114, 217, 235, 0.15), inset 0 0 30px #000;
+  margin: 0 auto;
+}
+.exercise-screen[data-game="6"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+.search-binary-art {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.search-binary-art.hit { color: #72d9eb; }
+.search-binary-art.miss { color: #f0bc69; }
+
+/* GAME 7: Multi-Object Tracking (MOT) - Enhanced Touch & Visuals */
+.exercise-screen[data-game="7"] .orbits {
+  width: min(460px, 96vw);
+  height: clamp(230px, 50vw, 300px);
+  border: 1px solid rgba(106, 232, 193, 0.28);
+  border-radius: 12px;
+  background: radial-gradient(ellipse at center, #15323a 0%, #081318 75%);
+  box-shadow: inset 0 0 50px rgba(0,0,0,0.8), 0 0 30px rgba(106, 232, 193, 0.12);
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+.exercise-screen[data-game="7"] .orb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #b8dbe6;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #7dbcd1 40%, #224352 100%);
+  box-shadow: 0 0 14px rgba(125, 188, 209, 0.5), 0 4px 8px rgba(0,0,0,0.6);
+  cursor: pointer;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+}
+.exercise-screen[data-game="7"] .orb::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+.exercise-screen[data-game="7"] .orb.lit {
+  border-color: #f0fdf4;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #6ae8c1 40%, #15803d 100%);
+  box-shadow: 0 0 0 4px rgba(106, 232, 193, 0.3), 0 0 28px rgba(106, 232, 193, 0.9), 0 4px 10px rgba(0,0,0,0.6);
+  animation: orb-pulse 1s infinite alternate ease-in-out;
+}
+@keyframes orb-pulse {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  100% { transform: translate(-50%, -50%) scale(1.15); }
+}
+
+/* GAME 8: Attention Recovery */
+.exercise-screen[data-game="8"] .bigstim {
+  font-family: var(--mono);
+  font-size: clamp(48px, 9vw, 84px);
+  font-weight: 800;
+  color: var(--mint);
+  text-shadow: 0 0 24px rgba(106, 232, 193, 0.5);
+}
+.exercise-screen[data-game="8"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+.parity-art {
+  font: 16px var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* GAME 10: Attentional Zoom (Navon) */
+.exercise-screen[data-game="10"] .navon {
+  font-family: var(--mono);
+  font-size: clamp(24px, 5.5vw, 42px);
+  line-height: 1.15;
+  letter-spacing: clamp(6px, 1.4vw, 14px);
+  color: var(--mint);
+  text-shadow: 0 0 20px rgba(106, 232, 193, 0.6), 0 0 40px rgba(106, 232, 193, 0.3);
+  background: rgba(10, 22, 28, 0.65);
+  border: 1px solid rgba(106, 232, 193, 0.25);
+  border-radius: 12px;
+  padding: 16px 24px;
+  box-shadow: inset 0 0 30px rgba(0,0,0,0.6);
+}
+.navon-scope-badge {
+  display: inline-block;
+  font: 11px var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  border-radius: 4px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.navon-scope-badge.global {
+  background: rgba(106, 232, 193, 0.15);
+  border: 1px solid var(--mint);
+  color: var(--mint);
+  box-shadow: 0 0 10px rgba(106, 232, 193, 0.3);
+}
+.navon-scope-badge.local {
+  background: rgba(114, 217, 235, 0.15);
+  border: 1px solid #72d9eb;
+  color: #72d9eb;
+  box-shadow: 0 0 10px rgba(114, 217, 235, 0.3);
+}
+.exercise-screen[data-game="10"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+.navon-key-glyph {
+  font: 24px var(--mono);
+  font-weight: 800;
+  color: #fff;
+}
+
+/* GAME 11: Attention Training Technique (ATT) */
+.exercise-screen[data-game="11"] .soundmix {
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+.exercise-screen[data-game="11"] #att-cue {
+  display: inline-block;
+  font: 20px var(--mono);
+  font-weight: 700;
+  color: #fff;
+  background: rgba(106, 232, 193, 0.14);
+  border: 1px solid var(--mint);
+  border-radius: 20px;
+  padding: 6px 18px;
+  margin: 10px 0 16px;
+  box-shadow: 0 0 20px rgba(106, 232, 193, 0.35);
+  letter-spacing: 0.05em;
+}
+.exercise-screen[data-game="11"] .mixchannels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media (max-width: 640px) {
+  .exercise-screen[data-game="11"] .mixchannels {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+.exercise-screen[data-game="11"] .mixchannels label {
+  background: linear-gradient(145deg, #122129, #0c171e);
+  border: 1px solid #294048;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+}
+.exercise-screen[data-game="11"] input[type="range"] {
+  height: 8px;
+  border-radius: 4px;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
+.exercise-screen[data-game="11"] input[type="range"]::-webkit-slider-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 10px var(--mint);
+  cursor: pointer;
+}
+.exercise-screen[data-game="11"] .countread {
+  font: 14px var(--mono);
+  color: #72d9eb;
+  margin-top: 10px;
+}
+
+/* GAMES 12, 13, 14, 15: Auditory Laboratory Protocols */
+.exercise-screen:is([data-game="12"],[data-game="13"],[data-game="14"],[data-game="15"]) .soundglyph {
+  width: min(380px, 95%);
+  height: 95px;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at center, rgba(16, 44, 52, 0.65), rgba(7, 16, 21, 0.95));
+  border: 1px solid rgba(114, 217, 235, 0.35);
+  box-shadow: inset 0 0 30px rgba(0,0,0,0.8), 0 0 25px rgba(114, 217, 235, 0.15);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0 auto;
+}
+.exercise-screen:is([data-game="12"],[data-game="13"],[data-game="14"],[data-game="15"]) .soundglyph i {
+  width: 5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #cffafe, #38bdf8 45%, #0369a1 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+}
+.exercise-screen[data-game="12"] .choicebar,
+.exercise-screen[data-game="14"] .choicebar,
+.exercise-screen[data-game="15"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+.exercise-screen[data-game="13"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+@media (max-width: 520px) {
+  .exercise-screen[data-game="13"] .choicebar {
+    grid-template-columns: 1fr !important;
+  }
+}
+.pitch-art, .rhythm-art, .stream-art, .azimuth-art {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* GAME 16: Lightspeed (Reaction Velocity) */
+.exercise-screen[data-game="16"] .rxsignal {
+  width: clamp(130px, 30vw, 170px);
+  height: clamp(130px, 30vw, 170px);
+  border-radius: 50%;
+  border: 3px solid #3c4f5e;
+  background: radial-gradient(circle at center, #1b2732 0%, #0c141b 80%);
+  box-shadow: 0 0 0 10px rgba(12, 20, 27, 0.8), 0 0 30px rgba(0,0,0,0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  margin: 0 auto;
+  transition: all 0.06s ease;
+}
+.exercise-screen[data-game="16"] .rxsignal-status {
+  font: 11px var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #7b92a3;
+}
+.exercise-screen[data-game="16"] .rxsignal-inner {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2b3945;
+  box-shadow: 0 0 8px rgba(0,0,0,0.5);
+}
+.exercise-screen[data-game="16"] .rxsignal.on {
+  border-color: #ffffff;
+  background: radial-gradient(circle at center, #ffffff 0%, #6ae8c1 35%, #059669 100%);
+  box-shadow: 0 0 0 12px rgba(106, 232, 193, 0.45), 0 0 60px #6ae8c1, 0 0 120px rgba(106, 232, 193, 0.7);
+  transform: scale(1.08);
+}
+.exercise-screen[data-game="16"] .rxsignal.on .rxsignal-status {
+  color: #04271f;
+  font-weight: 900;
+}
+.exercise-screen[data-game="16"] .rxsignal.on .rxsignal-inner {
+  background: #ffffff;
+  box-shadow: 0 0 16px #ffffff;
+}
+.lightspeed-trigger {
+  font: 16px var(--mono);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--mint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+/* GAME 17: Quantum Decisions */
+.exercise-screen[data-game="17"] #stim .bigstim {
+  width: clamp(110px, 24vw, 140px);
+  height: clamp(110px, 24vw, 140px);
+  border-radius: 20px;
+  border: 2px solid rgba(114, 217, 235, 0.4);
+  background: radial-gradient(circle at 40% 40%, #183a45, #0a161c 80%);
+  box-shadow: 0 0 30px rgba(114, 217, 235, 0.25), inset 0 0 20px rgba(114, 217, 235, 0.15);
+  font-size: clamp(48px, 9vw, 68px);
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+.exercise-screen[data-game="17"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)) !important;
+  gap: 10px !important;
+}
+.quantum-choice-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* GAME 18: Symbol Cipher */
+.exercise-screen[data-game="18"] .cipherkey {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  width: min(460px, 100%);
+  margin: 0 auto 16px;
+}
+.exercise-screen[data-game="18"] .cipherkey span {
+  background: linear-gradient(145deg, #172832, #0d181f);
+  border: 1px solid #2d4554;
+  border-radius: 8px;
+  padding: 8px 4px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+.exercise-screen[data-game="18"] .cipherkey b {
+  font-size: clamp(18px, 4vw, 24px);
+  color: #fff;
+}
+.exercise-screen[data-game="18"] .cipherkey small {
+  font: 11px var(--mono);
+  color: var(--mint);
+  margin-top: 4px;
+  font-weight: 700;
+}
+.exercise-screen[data-game="18"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.cipher-key-art {
+  font: 16px var(--mono);
+  font-weight: 700;
+}
+
+/* GAME 19: Rapid Comparison */
+.exercise-screen[data-game="19"] .compare {
+  display: grid;
+  gap: 12px;
+  width: min(520px, 100%);
+  margin: 0 auto;
+}
+.exercise-screen[data-game="19"] .compare b {
+  font-family: var(--mono);
+  font-size: clamp(16px, 3.5vw, 24px);
+  letter-spacing: clamp(3px, 0.9vw, 8px);
+  padding: 14px 18px;
+  background: rgba(14, 25, 33, 0.85);
+  border: 1px solid rgba(114, 217, 235, 0.3);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+  word-break: break-all;
+  color: #f1f5f9;
+}
+.exercise-screen[data-game="19"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+.compare-art {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* GAME 20: Neural Scanner */
+.exercise-screen[data-game="20"] #stim {
+  position: relative;
+  overflow: hidden;
+}
+.exercise-screen[data-game="20"] #stim::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--mint), transparent);
+  box-shadow: 0 0 14px var(--mint);
+  animation: scanner-sweep 2.2s infinite ease-in-out alternate;
+  z-index: 2;
+  pointer-events: none;
+}
+@keyframes scanner-sweep {
+  0% { top: 8%; opacity: 0.25; }
+  100% { top: 92%; opacity: 0.9; }
+}
+.exercise-screen[data-game="20"] .choicebar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+.scanner-art {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ── Mobile Layout Fine-Tuning ───────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .cognitive-hero {
+    padding: 22px 18px;
+  }
+  .hero-telemetry-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .protocol-matrix-grid {
+    grid-template-columns: 1fr;
+  }
+  .exercise-screen {
+    padding: 12px 10px;
+  }
+  .exercise-screen .sessionmeta {
+    padding: 8px;
+  }
+}

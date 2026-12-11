@@ -8,6 +8,9 @@ globalThis.NeuroforgeWorkspace = (() => {
     29:"reactor-chamber.webp", 32:"night-newsroom.webp", 42:"arcade/orbit.png"
   };
   const cover = (game,art) => covers[game.id] ? "./assets/" + covers[game.id] : art[`game-${game.id}.webp`];
+  const thumbnail = (game, art, width) => covers[game.id]
+    ? `./assets/thumbnails/${game.id}-${width}.webp`
+    : cover(game, art);
   const features = [
     [16, "Launch on the signal. Race from the cloud deck to orbit in ten reactions."],
     [32, "Work the night desk. Find the meaning, check the evidence, and send your story to print."],
@@ -21,7 +24,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     }).join("");
     const selectors = features.map(([id],i) => {
       const game=games[id-1];
-      return `<button type="button" data-feature="${i}" aria-pressed="false"><img alt="" src="${cover(game,art)}"><span>${esc(game.name)}</span></button>`;
+      return `<button type="button" data-feature="${i}" aria-pressed="false"><img alt="" src="${thumbnail(game,art,80)}"><span>${esc(game.name)}</span></button>`;
     }).join("");
     return `<div class="arc-hub studio-home ${all.length?"returning":""}">
       <header class="arc-page-title lab-welcome"><h1>Cognitive Lab</h1><p>Train attention, speed, and language with short daily games.</p></header>
@@ -67,7 +70,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       const words=input.value.trim().toLowerCase().split(/\s+/);
       const matches=ordered.filter(g=>(lab===-1 || (lab===5 ? saved.has(g.id) : g.lab===lab)) && words.every(w=>(g.name+" "+g.ability+" "+labs[g.lab].name).toLowerCase().includes(w)));
       grid.innerHTML=matches.slice(0,limit).map(g=>`<article class="arc-game" style="--category:${color[g.lab]}">
-        <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover"><img src="${cover(g,art)}" loading="lazy" alt=""><span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
+        <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover"><img src="${thumbnail(g,art,384)}" loading="lazy" decoding="async" alt=""><span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
         <div class="arc-game-info"><span class="arc-category"><i></i>${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p><span class="arc-launch">${icon("play",13)}</span></div>${progress.card(g,all)}</a>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`).join("");
       $("[data-more]").hidden=matches.length<=limit;

@@ -145,7 +145,7 @@ async function api(req,res,route){
   json(res,{ok:true});
 }
 setInterval(()=>{for(const table of ['logins','attempts'])db.prepare('DELETE FROM '+table+' WHERE expires<=?').run(Date.now());},900000).unref();
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.webmanifest':'application/manifest+json','.txt':'text/plain'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json','.txt':'text/plain'};
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
   try{
@@ -154,11 +154,16 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname.startsWith('/api/'))return await api(req,res,url.pathname.slice(5));
     if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
     const name=url.pathname==='/'?'index.html':url.pathname.slice(1);
-    if(!['index.html','manifest.webmanifest','sw.js'].includes(name)&&!/^(assets|credits)\/[a-zA-Z0-9_./-]+$/.test(name))reject(404,'Not found.');
+    if(!['index.html','manifest.webmanifest','sw.js','offline-files.js'].includes(name)&&!/^(assets|credits)\/[a-zA-Z0-9_./-]+$/.test(name))reject(404,'Not found.');
     const file=path.join(root,name),type=types[path.extname(file)];
     if(!type || name.includes('..'))reject(404,'Not found.');
     const info=await stat(file);if(!info.isFile())reject(404,'Not found.');
-    res.writeHead(200,{'Content-Type':type,'Content-Length':info.size,'Cache-Control':'no-cache'});
+    const etag='W/"'+info.size.toString(16)+'-'+Math.trunc(info.mtimeMs).toString(16)+'"';
+    res.setHeader('ETag',etag);
+    res.setHeader('Cache-Control','no-cache');
+    const validators=(req.headers['if-none-match']||'').split(',').map(value=>value.trim());
+    if(validators.includes(etag)||validators.includes('*')){res.writeHead(304);return res.end();}
+    res.writeHead(200,{'Content-Type':type,'Content-Length':info.size});
     if(req.method==='HEAD')res.end();else createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch(error){if(!res.headersSent)json(res,{error:error.status?error.message:error.code==='ENOENT'?'Not found.':'Request failed.'},error.status||(error.code==='ENOENT'?404:500));else res.destroy();}
 });

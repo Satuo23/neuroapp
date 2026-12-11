@@ -207,3 +207,10 @@
   .atlas-lab-art img, .atlas-button { transition: none; }
   .atlas-lab:hover img { transform: none; }
 }
+
+.startup-status {
+  margin: min(35vh, 19rem) auto 0;
+  text-align: center;
+  color: #a4e5ec;
+  font: 600 1rem system-ui, sans-serif;
+}

@@ -1,0 +1,39 @@
+import { createHash } from "node:crypto";
+import { readFile, readdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+async function filesUnder(directory) {
+  const files = [];
+  for (const entry of await readdir(path.join(root, directory), { withFileTypes: true })) {
+    const name = path.posix.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...await filesUnder(name));
+    else if (entry.isFile()) files.push(name);
+  }
+  return files;
+}
+
+const files = ["index.html", "manifest.webmanifest", ...await filesUnder("credits"), ...await filesUnder("assets")].sort();
+const homeArt = new Set([
+  "assets/raceway/poster.webp", "assets/holo-field.svg", "assets/holo-mesh.svg",
+  ...[6, 16, 17, 18, 29, 32].map(id => `assets/thumbnails/${id}-384.webp`),
+  ...[16, 29, 32].map(id => `assets/thumbnails/${id}-80.webp`),
+]);
+const homeScripts = new Set([
+  "accounts", "feedback", "install", "media-map", "progress", "start", "workspace",
+  "modules/app", "modules/data", "modules/game-art", "modules/icons", "modules/metrics", "modules/sound",
+].map(name => `assets/${name}.js`));
+const core = files.filter(file => /\.(html|css|woff2|webmanifest)$/.test(file) || homeScripts.has(file) ||
+  /^assets\/arcade\/icon-/.test(file) || homeArt.has(file));
+const digest = createHash("sha256").update(await readFile(path.join(root, "sw.js")));
+for (const file of files) digest.update(file).update(await readFile(path.join(root, file)));
+const coreSet = new Set(core);
+const manifest = { version: digest.digest("hex").slice(0, 16), core, extras: files.filter(file => !coreSet.has(file)) };
+const output = "self.offlineFiles = " + JSON.stringify(manifest, null, 2) + ";\n";
+const target = path.join(root, "offline-files.js");
+if (process.argv.includes("--check")) {
+  if (await readFile(target, "utf8") !== output) throw Error("Refresh the offline manifest with node scripts/update-offline.mjs");
+} else {
+  await writeFile(target, output);
+}

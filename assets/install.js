@@ -11,6 +11,7 @@ globalThis.NeuroforgeInstall = (() => {
   });
   window.addEventListener("appinstalled", () => {
     installed = true;
+    if (offlineSupported) void saveForInstall();
     promptEvent = null;
     document.querySelector("#arc-install-dialog")?.close();
     sync();
@@ -50,8 +51,60 @@ globalThis.NeuroforgeInstall = (() => {
       instructions();
     }
   });
-  if ("serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Offline cache unavailable", error)));
+  const offlineSupported = "serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(location.protocol);
+  const registration = offlineSupported ? new Promise(resolve => {
+    const register = () => resolve(navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"}).catch(() => null));
+    if (document.readyState === "complete") register();
+    else window.addEventListener("load", register, {once:true});
+  }) : Promise.resolve(null);
+
+  async function offlineRequest(message) {
+    const registered = await registration;
+    if (!registered) throw Error("Offline storage unavailable");
+    const worker = (await navigator.serviceWorker.ready).active;
+    const channel = new MessageChannel();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => finish("error"), 180000);
+      function finish(result) {
+        clearTimeout(timer);
+        channel.port1.close();
+        if (result === "error") reject(Error("Download incomplete"));
+        else resolve(result);
+      }
+      channel.port1.onmessage = event => finish(event.data);
+      worker.postMessage(message, [channel.port2]);
+    });
   }
-  return {sync};
+  async function saveForInstall() {
+    try { await offlineRequest("SAVE_LIBRARY"); } catch { /* Retry on the next online launch. */ }
+  }
+  if (offlineSupported && isInstalled()) void saveForInstall();
+  function connectOffline() {
+    const button = document.querySelector("[data-save-library]");
+    if (!button) return;
+    const status = document.querySelector("[data-offline-status]");
+    function showSaved() {
+      status.textContent = "All games are ready to play offline.";
+      button.textContent = "Saved on this device";
+      button.disabled = true;
+    }
+    let requested = false;
+    offlineRequest("LIBRARY_STATUS").then(result => {
+      if (!requested && result === "saved") showSaved();
+    }).catch(() => {});
+    button.onclick = async () => {
+      requested = true;
+      button.disabled = true;
+      status.textContent = "Downloading the game library…";
+      try {
+        await offlineRequest("SAVE_LIBRARY");
+        showSaved();
+      } catch {
+        button.disabled = false;
+        button.textContent = "Retry download";
+        status.textContent = "Check your connection and available storage, then try again.";
+      }
+    };
+  }
+  return {sync, offlineSupported, connectOffline};
 })();
