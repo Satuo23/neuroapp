@@ -1,0 +1,52 @@
+# NeuroForge Cognitive Lab
+
+NeuroForge is an installable web arcade with 42 games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+
+## Run locally
+
+Use Node.js 24 or later. Extract the archive, open a terminal in the folder containing `server.mjs`, and run the following command.
+
+```sh
+node server.mjs
+```
+
+Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
+
+## Host on a public domain
+
+Run one instance of the Node server on a persistent disk. Put an HTTPS reverse proxy in front of it and serve the app at the root of the domain. Set the public origin to the exact address players use. For a reverse proxy on the same host, an example service command is below.
+
+```sh
+PUBLIC_ORIGIN=https://training.example.com \
+DATA_DIR=/var/lib/neuroforge \
+TRUSTED_PROXY_IP=127.0.0.1 \
+PORT=3000 node server.mjs
+```
+
+Give the service user write access to the private data directory. The default database is `private/training.sqlite` beside the server. Use a volume that survives service restarts and redeployments. The data directory holds password hashes, login sessions, training trials and written reflections. Keep its contents and backups private. Use an SQLite-consistent online backup or stop the service before copying the whole directory.
+
+A Caddy configuration for the example domain is below. Replace the domain with yours and point its DNS record at your host.
+
+```
+training.example.com {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+The server checks the incoming Host against `PUBLIC_ORIGIN` and checks the Origin of JSON writes. Keep the original Host when proxying. Set `TRUSTED_PROXY_IP` only to the direct proxy that writes or appends the client address to `X-Forwarded-For`. The default listen address is `127.0.0.1`. Set `BIND_HOST` if the proxy connects over a private container network. Serve the project through the Node handler so private files stay outside the public routes.
+
+## Player data
+
+- Guest training is stored in the current browser. From a signed-in account, **Import guest sessions from this device** copies guest sessions into that account. Repeating an import keeps a single copy of each record. To import history from an earlier edition, use the same browser and web origin where it was recorded.
+- An active signed-in game can queue results during a network interruption. The app retries when connectivity returns. **Training account → Sync now** refreshes the account on demand. A fresh offline launch uses guest training until the server is reachable.
+- Personal records compare completed scored runs of the same game, mode and setup. Higher accuracy wins. Faster median correct response time breaks a tie. Partial sessions still appear in Training History. Baseline assessments stay separate from training records.
+- **Training History → Export CSV** downloads trial measurements. The **Install app** button uses the supported browser’s install prompt or displays device instructions.
+- Account access uses usernames and passwords. The application currently has no email-based password recovery or subscription billing.
+
+## Run the regression tests
+
+```sh
+node --test
+```
+
+The account tests launch a loopback server with a temporary database. They check registration, session ownership, retry behaviour, preference ordering, logout, and persistence across a server restart. The progress tests cover personal bests, assessment exclusions and programme completion.

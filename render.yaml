@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: neuroforge
+    runtime: node
+    plan: starter
+    buildCommand: node --check server.mjs
+    startCommand: 'PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-$RENDER_EXTERNAL_URL}" node server.mjs'
+    envVars:
+      - key: NODE_VERSION
+        value: ">=24.0.0 <25.0.0"
+      - key: BIND_HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /var/data/neuroforge
+    disk:
+      name: training-data
+      mountPath: /var/data
+      sizeGB: 1

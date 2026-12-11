@@ -1,0 +1,5 @@
+private/
+*.sqlite*
+.env
+.env.*
+node_modules/

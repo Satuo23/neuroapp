@@ -1,0 +1,166 @@
+// Node 24+. Run behind an HTTPS reverse proxy for a public deployment.
+import http from 'node:http';
+import {isIP} from 'node:net';
+import {DatabaseSync} from 'node:sqlite';
+import {randomBytes, randomUUID, scrypt, timingSafeEqual, createHash} from 'node:crypto';
+import {promisify} from 'node:util';
+import {mkdirSync, createReadStream} from 'node:fs';
+import {stat} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root = path.dirname(fileURLToPath(import.meta.url));
+const port = Number(process.env.PORT || 3000);
+const origin = new URL(process.env.PUBLIC_ORIGIN || 'http://localhost:'+port);
+const secure = origin.protocol === 'https:';
+const trustedProxy=process.env.TRUSTED_PROXY_IP;
+if(trustedProxy && !isIP(trustedProxy))throw Error('TRUSTED_PROXY_IP must be the IP address of the reverse proxy.');
+if (!secure && !['localhost','127.0.0.1','[::1]'].includes(origin.hostname)) throw Error('Set PUBLIC_ORIGIN to the public HTTPS origin.');
+const dataDir = path.resolve(process.env.DATA_DIR || path.join(root,'private'));
+for(const directory of ['assets','credits']){
+  const publicDirectory=path.join(root,directory);
+  if(dataDir===publicDirectory || dataDir.startsWith(publicDirectory+path.sep))throw Error('Use a private data directory.');
+}
+process.umask(0o077);
+mkdirSync(dataDir,{recursive:true,mode:0o700});
+const db = new DatabaseSync(path.join(dataDir,'training.sqlite'));
+db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
+CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT UNIQUE NOT NULL,salt BLOB NOT NULL,hash BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS logins(token TEXT PRIMARY KEY,owner TEXT NOT NULL REFERENCES users(id),expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(owner TEXT NOT NULL REFERENCES users(id),id TEXT NOT NULL,at TEXT NOT NULL,body TEXT NOT NULL,PRIMARY KEY(owner,id));
+CREATE TABLE IF NOT EXISTS prefs(owner TEXT NOT NULL REFERENCES users(id),key TEXT NOT NULL,body TEXT NOT NULL,revision TEXT NOT NULL DEFAULT '',PRIMARY KEY(owner,key));
+CREATE TABLE IF NOT EXISTS attempts(key TEXT PRIMARY KEY,n INTEGER NOT NULL,expires INTEGER NOT NULL);`);
+if(!db.prepare('PRAGMA table_info(prefs)').all().some(c=>c.name==='revision')){
+  db.exec("ALTER TABLE prefs ADD COLUMN revision TEXT NOT NULL DEFAULT ''");
+}
+const hashPassword = promisify(scrypt);
+const digest = text=>createHash('sha256').update(text).digest('hex');
+const tokenName=secure?'__Host-nf_login':'nf_login';
+function reject(status,message){throw Object.assign(new Error(message),{status});}
+function json(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
+async function body(req){
+  if (req.headers.origin!==origin.origin || req.headers['content-type']?.split(';')[0]!=='application/json') reject(403,'Request origin or format was rejected.');
+  const chunks=[];let length=0;
+  for await (const chunk of req){length+=chunk.length;if(length>2*1024*1024)reject(413,'This training record is too large.');chunks.push(chunk);}
+  try {const data=JSON.parse(Buffer.concat(chunks));if(data && typeof data==='object' && !Array.isArray(data))return data;}catch{}
+  reject(400,'Invalid request.');
+}
+function cookie(req){return (req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith(tokenName+'='))?.slice(tokenName.length+1)||'';}
+function setCookie(res,token,ttl){res.setHeader('Set-Cookie',tokenName+'='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+ttl+(secure?'; Secure':''));}
+function throttle(key,maximum){
+  const t=Date.now(),entry=db.prepare('SELECT * FROM attempts WHERE key=?').get(key);
+  if(entry && entry.expires>t && entry.n>=maximum)reject(429,'Too many attempts. Try again in 15 minutes.');
+  db.prepare('INSERT OR REPLACE INTO attempts VALUES (?,?,?)').run(key,entry?.expires>t?entry.n+1:1,entry?.expires>t?entry.expires:t+900000);
+}
+function clientAddress(req){
+  const peer=req.socket.remoteAddress;
+  if(trustedProxy && peer===trustedProxy){
+    const last=String(req.headers['x-forwarded-for']||'').split(',').at(-1).trim();
+    if(isIP(last))return last;
+  }
+  return peer;
+}
+const prefKeys=new Set(['settings','plan','savedGames','assessment','vocabulary','acceptedWords']);
+const isObject=v=>v!==null && typeof v==='object' && !Array.isArray(v);
+function validSession(s){
+  return isObject(s) && typeof s.id==='string' && /^[\w-]{1,80}$/.test(s.id) && Number.isInteger(s.game) && s.game>=1 && s.game<=42 &&
+    typeof s.mode==='string' && s.mode.length<=150 && typeof s.date==='string' && Number.isFinite(Date.parse(s.date)) &&
+    (s.localDay==null || typeof s.localDay==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s.localDay) && Number.isFinite(Date.parse(s.localDay))) &&
+    (s.level==null || Number.isInteger(s.level) && s.level>=1 && s.level<=7) &&
+    (s.stairStreak==null || Number.isInteger(s.stairStreak) && s.stairStreak>=0 && s.stairStreak<=2) &&
+    (s.variant==null || typeof s.variant==='string' && s.variant.length<=150) &&
+    (s.completed==null || typeof s.completed==='boolean') &&
+    (s.assessment==null || typeof s.assessment==='string' && /^[\w-]{1,80}$/.test(s.assessment)) &&
+    Number.isFinite(s.seconds) && s.seconds>=0 && Array.isArray(s.trials) && s.trials.length<=12000 &&
+    s.trials.every(t=>isObject(t) && (t.correct===null || typeof t.correct==='boolean') && (t.rt==null || Number.isFinite(t.rt) && t.rt>=0) &&
+      ['readMs','words','wordCount','repetitions','clusters','switches'].every(k=>t[k]==null || Number.isFinite(t[k])));
+}
+function validPref(key,v){
+  if(!prefKeys.has(key))return false;
+  if(key==='plan'||key==='savedGames')return Array.isArray(v)&&v.length<=(key==='plan'?6:42)&&v.every(i=>Number.isInteger(i)&&i>=1&&i<=42);
+  if(key==='assessment')return v===null || typeof v==='string' && /^[\w-]{1,80}$/.test(v);
+  if(!isObject(v))return false;
+  if(key==='settings'){
+    return Object.entries(v).every(([k,x])=>['name','accent'].includes(k)?typeof x==='string' && x.length<=100:
+      ['volume','level','deadline','voiceRate'].includes(k)?(typeof x==='number' || typeof x==='string' && /^[0-9.]+$/.test(x)) && Number.isFinite(Number(x)) && String(x).length<=8 :
+      ['stereo','motion','contrast','colours','spoken','transcript'].includes(k) && typeof x==='boolean');
+  }
+  return Object.entries(v).every(([word,entry])=>{
+    if(!word.length || word.length>100 || ['__proto__','constructor','prototype'].includes(word))return false;
+    if(key==='vocabulary')return isObject(entry) && Number.isFinite(entry.due) && Number.isFinite(entry.days) && entry.days>=0;
+    return Array.isArray(entry) && entry.every(w=>typeof w==='string');
+  });
+}
+let authJobs=0;
+async function api(req,res,route){
+  const user=db.prepare('SELECT u.id,u.name FROM logins l JOIN users u ON u.id=l.owner WHERE l.token=? AND l.expires>?').get(digest(cookie(req)),Date.now());
+  if(route==='me' && req.method==='GET'){
+    if(!user)return json(res,{user:null});
+    const saved=db.prepare('SELECT key,body,revision FROM prefs WHERE owner=?').all(user.id);
+    const prefs=Object.fromEntries(saved.map(p=>[p.key,JSON.parse(p.body)]));
+    const lastWrite=saved.reduce((value,p)=>Math.max(value,Number(p.revision.slice(0,16))),0);
+    const sessions=db.prepare('SELECT body FROM sessions WHERE owner=? ORDER BY at DESC,id DESC').all(user.id).map(s=>JSON.parse(s.body));
+    return json(res,{user,prefs,sessions,lastWrite});
+  }
+  if(req.method!=='POST')reject(405,'Unsupported method.');
+  const data=await body(req);
+  if(route==='register'||route==='login'){
+    if(user)reject(409,'Sign out before switching accounts.');
+    const name=String(data.name||'').trim().toLowerCase(),pw=data.password;
+    if(!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(name)||typeof pw!=='string'||pw.length<(route==='register'?12:1)||Buffer.byteLength(pw)>256)reject(400,'Use a 3–32 character username and a password of at least 12 characters (up to 256 bytes).');
+    throttle('ip:'+clientAddress(req),100);throttle('name:'+name,12);
+    if(authJobs>=4)reject(503,'The server is busy. Please retry.');
+    authJobs++;
+    try{
+      const existing=db.prepare('SELECT * FROM users WHERE name=?').get(name);
+      const salt=route==='login'&&existing?existing.salt:randomBytes(16);
+      const hashed=await hashPassword(pw,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
+      let owner;
+      if(route==='register'){
+        owner=randomUUID();
+        const r=db.prepare('INSERT OR IGNORE INTO users VALUES(?,?,?,?)').run(owner,name,salt,hashed);
+        if(!r.changes)reject(409,'That username is unavailable.');
+      }else{
+        if(!existing || !timingSafeEqual(existing.hash,hashed))reject(401,'Incorrect username or password.');
+        owner=existing.id;
+      }
+      db.prepare('DELETE FROM attempts WHERE key=?').run('name:'+name);
+      const token=randomBytes(32).toString('hex'),ttl=30*86400;
+      db.prepare('INSERT INTO logins VALUES(?,?,?)').run(digest(token),owner,Date.now()+ttl*1000);
+      setCookie(res,token,ttl);return json(res,{user:{id:owner,name}});
+    }finally{authJobs--;}
+  }
+  if(!user||data.owner!==user.id)reject(401,'Sign in to the same account to save these changes.');
+  if(route==='logout'){
+    db.prepare('DELETE FROM logins WHERE token=?').run(digest(cookie(req)));setCookie(res,'',0);return json(res,{ok:true});
+  }
+  if(route==='session'){
+    const s=data.value;if(!validSession(s))reject(400,'Invalid session.');
+    db.prepare('INSERT OR IGNORE INTO sessions VALUES(?,?,?,?)').run(user.id,s.id,new Date(s.date).toISOString(),JSON.stringify(s));
+  }else if(route==='preference'){
+    if(!validPref(data.key,data.value) || typeof data.revision!=='string' || !/^\d{16}-[\da-f-]{36}$/.test(data.revision))reject(400,'Invalid preference.');
+    db.prepare(`INSERT INTO prefs(owner,key,body,revision) VALUES(?,?,?,?)
+      ON CONFLICT(owner,key) DO UPDATE SET body=excluded.body,revision=excluded.revision
+      WHERE excluded.revision>prefs.revision`).run(user.id,data.key,JSON.stringify(data.value),data.revision);
+  }else reject(404,'Unknown request.');
+  json(res,{ok:true});
+}
+setInterval(()=>{for(const table of ['logins','attempts'])db.prepare('DELETE FROM '+table+' WHERE expires<=?').run(Date.now());},900000).unref();
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.webmanifest':'application/manifest+json','.txt':'text/plain'};
+const server=http.createServer(async(req,res)=>{
+  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
+  try{
+    if(req.headers.host!==origin.host)reject(400,'Unrecognised host.');
+    const url=new URL(req.url,origin);
+    if(url.pathname.startsWith('/api/'))return await api(req,res,url.pathname.slice(5));
+    if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
+    const name=url.pathname==='/'?'index.html':url.pathname.slice(1);
+    if(!['index.html','manifest.webmanifest','sw.js'].includes(name)&&!/^(assets|credits)\/[a-zA-Z0-9_./-]+$/.test(name))reject(404,'Not found.');
+    const file=path.join(root,name),type=types[path.extname(file)];
+    if(!type || name.includes('..'))reject(404,'Not found.');
+    const info=await stat(file);if(!info.isFile())reject(404,'Not found.');
+    res.writeHead(200,{'Content-Type':type,'Content-Length':info.size,'Cache-Control':'no-cache'});
+    if(req.method==='HEAD')res.end();else createReadStream(file).on('error',()=>res.destroy()).pipe(res);
+  }catch(error){if(!res.headersSent)json(res,{error:error.status?error.message:error.code==='ENOENT'?'Not found.':'Request failed.'},error.status||(error.code==='ENOENT'?404:500));else res.destroy();}
+});
+server.requestTimeout=20000;server.headersTimeout=15000;
+server.listen(port,process.env.BIND_HOST||'127.0.0.1',()=>console.log('NeuroForge running at '+origin.origin));

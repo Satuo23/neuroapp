@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "NeuroForge Cognitive Arcade",
+  "short_name": "NeuroForge",
+  "description": "A pocket arcade for attention, reaction speed and flexible thinking.",
+  "start_url": "./index.html#/home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101115",
+  "theme_color": "#15161b",
+  "icons": [
+    {"src":"./assets/arcade/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./assets/arcade/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./assets/arcade/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
