@@ -2,7 +2,7 @@ globalThis.NeuroforgeWorkspace = (() => {
   const categories = ["Attention", "Speed", "Language", "Flexibility", "Observer"];
   const color = ["#7cd9d7", "#ffc879", "#c5acff", "#a9d78d", "#a5bff5"];
   const covers = {1:"prism", 2:"glyph", 6:"radar", 12:"wave", 14:"wave", 16:"lightspeed", 24:"cube", 42:"orbit"};
-  const cover = (game, art) => game.id === 32 ? "./assets/night-newsroom.webp" : covers[game.id] ? "./assets/arcade/" + covers[game.id] + ".png" : art[`game-${game.id}.webp`];
+  const cover = (game, art) => game.id === 29 ? "./assets/reactor-chamber.webp" : game.id === 32 ? "./assets/night-newsroom.webp" : covers[game.id] ? "./assets/arcade/" + covers[game.id] + ".png" : art[`game-${game.id}.webp`];
   const features = [
     [16, "lightspeed", "Watch for the signal. Hit it the instant it appears."],
     [6, "radar-wide", "Sweep the field and pick out the target hiding in the noise."],

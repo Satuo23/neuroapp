@@ -1,0 +1,17 @@
+[data-cover="29"]{--cover:url("./reactor-chamber.webp")}
+body :is(.introhead,.sessionbar)[data-cover="29"]::before{background:linear-gradient(90deg,#08121bf5,#08121b80 52%,transparent),var(--cover) center/cover!important;opacity:1!important}
+#main .exercise-screen[data-game="29"] .arena #stim{padding:0!important;background:#0b151d;border:1px solid #8c7353;image-rendering:auto;overflow:hidden}
+#main .exercise-screen[data-game="29"] .arena #stim::before,#main .exercise-screen[data-game="29"] .arena #stim::after{display:none}
+.reactor{--fuel:#ffc16a;position:relative;isolation:isolate;width:100%;min-width:0;overflow:hidden;padding:50px 16px 20px;background:linear-gradient(0deg,#051019 1%,#07101852 85%),url("./reactor-chamber.webp") center/cover;text-align:center;color:#fff9ed}
+.reactor.phase-1{--fuel:#83e0ff}.reactor.phase-2{--fuel:#cbb8ff}
+.reactor-ring{position:absolute;z-index:-1;top:15px;left:50%;width:180px;height:180px;border-radius:50%;border:1px solid var(--fuel);background:repeating-conic-gradient(var(--fuel) 0 1deg,transparent 1deg 12deg);mask:radial-gradient(circle,transparent 65%,black 66%);transform:translateX(-50%);animation:lex-orbit 2s ease-out}
+.reactor-core{width:fit-content;max-width:100%;padding:12px clamp(12px,3vw,32px);margin:auto;background:linear-gradient(150deg,#172b36fa,#07121bf5);border:1px solid var(--fuel);border-radius:5px;box-shadow:0 8px 28px #000b}
+.reactor-core small,.reactor-charge span{display:block;font:600 11px/1.5 monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--fuel)}
+.reactor-core strong{display:block;color:#fff;font:650 clamp(25px,4vw,48px)/1.2 system-ui,sans-serif;letter-spacing:-.04em}
+.reactor .reactor-context{position:relative;margin:16px auto 0;padding:8px;max-width:46ch;background:#09151dec;border-radius:5px;color:#fcf1dc;font:1.05rem/1.45 Georgia,serif}
+.reactor-context:empty{display:none}.reactor-context mark{background:#fce4a9;color:#19150e}
+.reactor-charge{margin:36px auto 0;max-width:220px}.reactor-charge div{display:flex;gap:4px;margin-top:6px}.reactor-charge i{flex:1;height:5px;background:#3d505b}.reactor-charge i.on{background:var(--fuel);box-shadow:0 0 9px var(--fuel)}
+.reactor.energized .reactor-core{animation:lex-pulse .7s ease-out}.reactor.vented .reactor-core{border-style:dashed}
+@keyframes lex-orbit{from{transform:translateX(-50%) rotate(-55deg)}}
+@keyframes lex-pulse{45%{box-shadow:0 0 35px var(--fuel)}}
+@media(prefers-reduced-motion:reduce){.reactor *{animation:none!important}}
