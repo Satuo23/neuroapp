@@ -1,7 +1,7 @@
 import "../lexical-reactor.js";
 import "../night-edition.js";
-import "../cargo-inspector.js";
-import "../night-watch.js";
+import { cargoInspection } from "../cargo-inspector.js";
+import { nightWatch } from "../night-watch.js";
 import { firewallCue, seal, pieces, massBoard, launchBay, signalFlight, flightResult, balanceResult } from "./game-art.js";
 import { settings, read, write, esc, dayKey, history } from "./data.js";
 import {
@@ -241,10 +241,10 @@ export function buildTrial(c) {
         rule = mode === "Rule switching" && coin() ? "Word" : "Ink",
         neutral = mode === "Neutral trials" && n % 2 === 0;
       return {
-        prompt:
-          rule === "Ink"
-            ? '<span class="stroop-rule-badge ink">FOCUS: INK COLOUR</span> Identify the ink colour'
-            : '<span class="stroop-rule-badge word">FOCUS: WRITTEN WORD</span> Identify the written word',
+        focusBadge: rule === "Ink"
+          ? {style:"stroop-rule-badge ink", label:"FOCUS: INK COLOUR"}
+          : {style:"stroop-rule-badge word", label:"FOCUS: WRITTEN WORD"},
+        prompt: rule === "Ink" ? "Identify the ink colour" : "Identify the written word",
         stim: big(
           (neutral ? "XXXXX" : colours[w].toUpperCase()) +
             (settings.colours
@@ -328,7 +328,7 @@ export function buildTrial(c) {
       };
     }
     case 3:
-      return globalThis.NightWatch.trial(c, {n, level, practice, pick, ri});
+      return nightWatch(c, {pick, ri});
     case 9: {
       const go = practice ? n===0 : n%5===1 || Math.random()<.1;
       const letter = go ? "X" : pick("ABCEFHJKMNRSTV".split(""));
@@ -546,9 +546,10 @@ export function buildTrial(c) {
         .join("\n")
         .replaceAll("1", local);
       return {
-        prompt: wide
-          ? '<span class="navon-scope-badge global">FOCUS: GLOBAL SHAPE</span> Identify the large letter'
-          : '<span class="navon-scope-badge local">FOCUS: LOCAL ELEMENTS</span> Identify the small letters',
+        focusBadge: wide
+          ? {style:"navon-scope-badge global", label:"Focus · Global shape"}
+          : {style:"navon-scope-badge local", label:"Focus · Local elements"},
+        prompt: wide ? "Identify the large letter" : "Identify the small letters",
         stim: '<div class="scale-board" role="img" aria-label="Letter mosaic">'+
           shape.replaceAll("\n","").split("").map(x=>'<span aria-hidden="true">'+(x===" "?"":x)+'</span>').join("")+'</div>',
         choices: ["H", "S"],
@@ -825,7 +826,7 @@ export function buildTrial(c) {
       };
     }
     case 19:
-      return globalThis.CargoInspector.trial(c, {level, mode, syms, pick, ri, coin});
+      return cargoInspection(c, {syms, pick, ri, coin});
     case 20: {
       const target = "△ ○ □",
         pool = ["△ □ ○", "○ △ □", "□ ○ △", "○ □ △"],

@@ -46,7 +46,7 @@ const examples = [
   ["You are still waiting for the signal.", "Wait", "Respond now"],
   ["The target is ◇. Which symbol matches?", "◇", "△"],
   ["The key maps △ to 3. Decode △.", "3", "2"],
-  ["Compare 4 7 2 and 4 2 7.", "Different", "Same"],
+  ["The manifest reads 4 7 2. The arrival reads 4 2 7. What do you do?", "Hold the cargo", "Pass the cargo"],
   [
     "The target is △ ○ □. The stream contains exactly that pattern.",
     "Present",

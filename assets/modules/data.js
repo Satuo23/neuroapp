@@ -114,7 +114,7 @@ const rows = [
     0,
     "Sustained attention",
     "Rare signals require continued monitoring across a stream of more frequent distractors.",
-    "Respond to X. Let other letters pass.",
+    "Watch the letter in the brass scope. Tap Respond or press Space only for X. Let every other letter pass.",
     "attention",
   ],
   [
@@ -250,7 +250,7 @@ const rows = [
     1,
     "Perceptual discrimination",
     "Matching two patterns requires encoding their details and detecting small differences.",
-    "Compare both patterns and select Same or Different.",
+    "Compare the two freighter codes. Pass matching cargo. Hold the shipment if any symbol differs.",
     "search",
     "Symbols|Letters|Numbers",
   ],

@@ -1,21 +1,57 @@
-#main .exercise-screen[data-game="3"][data-game] .arena #stim {padding:0;background:#0a1430 url("./night-watch.webp") center/cover no-repeat;overflow:hidden;}
-body.high-contrast #main .exercise-screen[data-game="3"][data-game] .arena #stim {background:#10131b;}
-#main .exercise-screen[data-game="3"][data-game] #stim::before,#main .exercise-screen[data-game="3"][data-game] #stim::after {display:none;}
-.night-watch {position:relative;box-sizing:border-box;align-self:stretch;width:100%;min-height:330px;display:grid;place-items:center;}
-.watch-log {position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#dceaff;}
-.watch-log span {padding:5px 9px;border:1px solid #86a9d866;border-radius:6px;background:#06102ae0;}
-.watch-log em {font-style:normal;font-weight:800;color:#ffe08a;}
-.watch-scope {position:relative;width:172px;height:172px;display:grid;place-items:center;border-radius:50%;background:#030b1c;border:6px solid #b98d4b;box-shadow:0 0 0 3px #4b3418,0 0 0 11px #06102acc,0 14px 34px #000a;}
-.watch-scope i {position:absolute;inset:9px;border-radius:50%;border:1px solid #6fd8c455;background:radial-gradient(circle,transparent 48%,#6fd8c433 49%,transparent 51%);}
-.watch-glyph {position:relative;font:800 84px/1 var(--mono);color:#fff;text-shadow:0 0 14px #9fd8ff99;}
-.watch-call {position:absolute;bottom:52px;min-height:30px;font:800 15px/30px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:0 14px;border-radius:6px;}
-.watch-call:empty {display:none;}
-.is-caught .watch-scope {border-color:#c6f36d;box-shadow:0 0 0 3px #35521c,0 0 34px 8px #c6f36d88;}
-.is-caught .watch-call {color:#10200a;background:#c6f36d;}
-.is-missed .watch-scope,.is-alarms .watch-scope {border-color:#ff8196;box-shadow:0 0 0 3px #5b1a2a,0 0 34px 8px #ff4d6a77;}
-.is-missed .watch-call,.is-alarms .watch-call {color:#2b0710;background:#ff9aaa;}
-.is-clear .watch-call {color:#cfe9ff;background:#06102ae0;}
-.watch-night {position:absolute;bottom:12px;left:14px;right:14px;display:flex;align-items:center;gap:9px;font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#cfe0ff;text-shadow:0 1px 3px #000;}
-.watch-night div {position:relative;flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,#6a5acd,#33507c 55%,#ffb36b);}
-.watch-night b {position:absolute;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff5cf;box-shadow:0 0 10px #fff0b0;}
-@media (max-width:600px) {.watch-log {font-size:9px;letter-spacing:.03em;}.watch-log span {padding:5px 6px;}}
+body.in-session #main .exercise-screen[data-game="3"] .arena #stim {
+  display: block; padding: 0 !important; min-height: 0; overflow: hidden; background: #071520; border-color: #847454;
+}
+#main .exercise-screen[data-game="3"] #stim::before,
+#main .exercise-screen[data-game="3"] #stim::after { display: none; }
+.night-watch { width: 100%; min-width: 0; box-sizing: border-box; --brass: #e9ce92; background: #101b24; color: #eff3ef; text-align: left; }
+.watch-water {
+  position: relative; display: grid; place-items: center; min-height: 244px; padding-top: 24px;
+  background: linear-gradient(0deg,#071520a8,transparent 30%),url("./night-watch.webp") center 39%/cover;
+}
+.watch-tallies { position: absolute; top: 9px; left: 10px; right: 10px; display: flex; align-items: flex-start; justify-content: flex-end; gap: 5px; }
+.watch-tallies span { padding: 4px 7px; border: 1px solid #9e956e; border-radius: 3px; color: #eef2ed; background: #091923; font: 11px/1.3 var(--mono); }
+.watch-tallies b { color: var(--brass); }
+.watch-scope {
+  display: grid; place-items: center; position: relative; width: 150px; aspect-ratio: 1; border-radius: 50%;
+  border: 4px solid #aa804c; background:
+    radial-gradient(circle,#102937 0 58%,transparent 59%),
+    repeating-conic-gradient(from -1deg,#c4a36b 0 1deg,#28303a 1deg 15deg);
+  box-shadow: inset 0 0 0 2px #49391f,0 0 0 2px #deb97b,0 0 0 7px #19252d,0 6px 18px #000a;
+}
+.watch-scope i { position: absolute; inset: 13px; border: 1px solid #82968c; border-radius: 50%; box-shadow: inset 0 0 0 4px #0b1c28; }
+.watch-glyph { position: relative; display: grid; place-items: center; width: 1.45em; height: 1.45em; color: #fff; font: 700 67px/1 var(--mono); }
+.watch-station { position: relative; padding: 8px 14px; border-top: 2px solid #9b8157; background: #0a1923; }
+.watch-ledger { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 12px; min-height: 22px; }
+.watch-ledger small, .watch-night > span { color: var(--brass); font: 700 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.watch-ledger ol { list-style: none; display: flex; flex-wrap: wrap; gap: 3px 14px; margin: 0; padding: 0; }
+.watch-ledger li { color: #d6e1e4; font: 12px/1.4 var(--sans); }
+.watch-ledger li span { color: #a5b6c1; font-family: var(--mono); }
+.night-watch[data-outcome="caught"] li:first-child { color: #b7f3b6; }
+.night-watch:is([data-outcome="missed"],[data-outcome="alarms"]) li:first-child { color: #ffbfae; }
+.watch-night { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.watch-night div { position: relative; flex: 1; height: 6px; border: 1px solid #8f9aa7; border-radius: 2px; background: linear-gradient(90deg,#655683,#244061 49%,#f2b97e); }
+.watch-night b { position: absolute; top: -4px; left: clamp(0px,var(--night),calc(100% - 5px)); width: 5px; height: 12px; background: #fff7de; outline: 1px solid #29333a; }
+/* Preserve the silhouettes at both edges of the painting on wide displays. */
+@media (min-width:601px) {
+  .watch-water { --water-height: clamp(244px,20vw,285px); min-height: var(--water-height); isolation: isolate; background: #101f32; }
+  .watch-water::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    border-image: url("./night-watch.webp") 0 480 fill / 0 calc(var(--water-height) * .53333) stretch;
+  }
+}
+@media (max-width:600px) {
+  .watch-water { min-height: 216px; padding-top: 44px; background-size: auto,100% auto; background-position: center,center top; background-repeat: no-repeat; }
+  .watch-scope { width: 119px; } .watch-glyph { font-size: 54px; }
+  .watch-tallies { justify-content: space-between; top: 6px; left: 6px; right: 6px; }
+  .watch-tallies span { font-size: 10px; padding: 3px 6px; }
+  .watch-station { padding: 7px 9px; }
+  .watch-ledger { grid-template-columns: 1fr; gap: 2px; }
+  .watch-ledger ol { min-height: 31px; gap: 0 10px; align-content: start; }
+  .watch-ledger li { font-size: 11px; }
+}
+body.high-contrast .watch-station, body.high-contrast .watch-tallies span { background: #060c10; border-color: #fff; }
+body.high-contrast .watch-scope { background: #000; border-color: #ffe6a6; }
+@media (forced-colors:active) {
+  .watch-scope, .watch-glyph, .watch-station, .watch-night div { border-color: CanvasText; }
+  .watch-night b { background: CanvasText; forced-color-adjust: none; }
+}

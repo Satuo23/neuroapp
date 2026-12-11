@@ -454,10 +454,11 @@ export function launch(game, opt, host, onSave, onExit) {
       '</span><button class="small-link" data-pause><i class="pause-symbol" aria-hidden="true"></i>Pause</button></div><div class="progressline"><i style="width:' +
       progress +
       '%"></i></div><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '"><h2 id="prompt">' +
-      (game.id === 10 && /^<span class="navon-scope-badge (global|local)">FOCUS: (GLOBAL SHAPE|LOCAL ELEMENTS)<\/span> Identify the (large letter|small letters)$/.test(t.prompt) || game.id === 1 && /^<span class="stroop-rule-badge (ink|word)">FOCUS: (INK COLOUR|WRITTEN WORD)<\/span> Identify the (ink colour|written word)$/.test(t.prompt) ? t.prompt : esc(t.prompt)) +
+      (t.focusBadge ? '<span class="' + esc(t.focusBadge.style) + '">' + esc(t.focusBadge.label) + '</span> ' : '') +
+      esc(t.prompt) +
       '</h2><div id="stim">' +
       (t.stim || "") +
-      '</div><div id="responses" hidden>' +
+      '</div><div id="responses"' + (t.showControlsBeforeSignal ? '' : ' hidden') + '>' +
       (t.input
         ? '<textarea id="written-response" aria-label="Your response" rows="4" placeholder="Write your response here…"></textarea><div id="word-count"></div>'
         : "") +
@@ -523,7 +524,7 @@ export function launch(game, opt, host, onSave, onExit) {
         if (!alive() || ready) return;
         ready = true;
         t0 = performance.now();
-        response.hidden = false;
+        if (response.hidden) response.hidden = false;
         if (written) written.focus({ preventScroll: true });
         if (t.windowSeconds) area.querySelector(".trialtime").textContent="Response window · "+t.windowSeconds+" s";
         if (t.auto) later(t.auto, () => choose(-1, true));
@@ -644,12 +645,13 @@ export function launch(game, opt, host, onSave, onExit) {
         const explanation = S.practice && t.explanation ? '<small>' + esc(t.explanation) + '</small>' : '';
         response.innerHTML = '<div class="scene-result" role="status"><b>' +
           esc(outcome) + '</b>' + (milestone ? '<small>' + esc(milestone) + '</small>' : '') + explanation + '</div>';
-        if (S.practice || t.manualContinue) {
+        const practiceDelay = S.practice && auto ? t.practiceTimeoutFeedbackMs : undefined;
+        if ((S.practice && practiceDelay === undefined) || t.manualContinue) {
           response.insertAdjacentHTML("beforeend", '<button class="btn primary" data-next>Continue ' + icon("arrow",14) + '</button>');
           response.querySelector("[data-next]").onclick = next;
           response.querySelector("[data-next]").focus({preventScroll:true});
         } else {
-          later(opt.assessment ? 400 : t.feedbackMs ?? 1050, next);
+          later(practiceDelay ?? (opt.assessment ? 400 : t.feedbackMs ?? 1050), next);
         }
         return;
       }
@@ -910,6 +912,14 @@ export function launch(game, opt, host, onSave, onExit) {
     area
       .querySelectorAll("[data-choice]")
       .forEach((b) => (b.onclick = () => choose(+b.dataset.choice)));
+    if (t.showControlsBeforeSignal) {
+      // A press begun on the fixation mark must not score when released on the letter.
+      let earlyPress = false;
+      response.addEventListener("pointerdown", () => { earlyPress = !ready; });
+      response.addEventListener("click", event => {
+        if (earlyPress && event.detail > 0) event.stopPropagation();
+      }, true);
+    }
     // Horizontal gestures leave vertical scrolling and interactive stimuli alone.
     if (!t.input && !t.check && t.choices.length >= 2) {
       area.classList.add("swipe-enabled");
@@ -950,6 +960,11 @@ export function launch(game, opt, host, onSave, onExit) {
     document.addEventListener(
       "keydown",
       (e) => {
+        if (t.showControlsBeforeSignal && !ready &&
+            ((e.key === " " && e.target === document.body) ||
+             ([" ", "Enter"].includes(e.key) && e.target.closest("[data-choice]")))) {
+          e.preventDefault();
+        }
         if (
           !alive() ||
           !ready ||
