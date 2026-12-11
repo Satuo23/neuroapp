@@ -1,5 +1,7 @@
 import "../lexical-reactor.js";
 import "../night-edition.js";
+import "../cargo-inspector.js";
+import "../night-watch.js";
 import { firewallCue, seal, pieces, massBoard, launchBay, signalFlight, flightResult, balanceResult } from "./game-art.js";
 import { settings, read, write, esc, dayKey, history } from "./data.js";
 import {
@@ -326,10 +328,11 @@ export function buildTrial(c) {
       };
     }
     case 3:
+      return globalThis.NightWatch.trial(c, {n, level, practice, pick, ri});
     case 9: {
       const go = practice ? n===0 : n%5===1 || Math.random()<.1;
       const letter = go ? "X" : pick("ABCEFHJKMNRSTV".split(""));
-      const duration = id===9 ? 1450-(level-1)*65 : 1750-level*75;
+      const duration = 1450-(level-1)*65;
       const panel = (state, glyph) => '<div class="watch-display '+state+'"><i aria-hidden="true"></i><strong>'+glyph+'</strong><i aria-hidden="true"></i></div>';
       return {
         prompt:"Respond only to X", stim:panel("idle","+"), choices:["Respond"],
@@ -821,32 +824,8 @@ export function buildTrial(c) {
         }
       };
     }
-    case 19: {
-      const n = Math.min(9, 3 + level),
-        list =
-          mode === "Letters"
-            ? "ABCEFHJK"
-            : mode === "Numbers"
-              ? "12346789"
-              : syms,
-        one = Array.from({ length: n }, () => pick(list)),
-        two = [...one],
-        same = coin(),
-        p = ri(0, n - 1);
-      if (!same) two[p] = pick([...list].filter((x) => x !== one[p]));
-      return binary(
-        "Compare the two patterns",
-        '<div class="compare"><b>' +
-          one.join(" ") +
-          "</b><b>" +
-          two.join(" ") +
-          "</b></div>",
-        same,
-        "Same",
-        "Different",
-        { size: n + " characters" },
-      );
-    }
+    case 19:
+      return globalThis.CargoInspector.trial(c, {level, mode, syms, pick, ri, coin});
     case 20: {
       const target = "△ ○ □",
         pool = ["△ □ ○", "○ △ □", "□ ○ △", "○ □ △"],

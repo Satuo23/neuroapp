@@ -1,0 +1,21 @@
+#main .exercise-screen[data-game="3"][data-game] .arena #stim {padding:0;background:#0a1430 url("./night-watch.webp") center/cover no-repeat;overflow:hidden;}
+body.high-contrast #main .exercise-screen[data-game="3"][data-game] .arena #stim {background:#10131b;}
+#main .exercise-screen[data-game="3"][data-game] #stim::before,#main .exercise-screen[data-game="3"][data-game] #stim::after {display:none;}
+.night-watch {position:relative;box-sizing:border-box;align-self:stretch;width:100%;min-height:330px;display:grid;place-items:center;}
+.watch-log {position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#dceaff;}
+.watch-log span {padding:5px 9px;border:1px solid #86a9d866;border-radius:6px;background:#06102ae0;}
+.watch-log em {font-style:normal;font-weight:800;color:#ffe08a;}
+.watch-scope {position:relative;width:172px;height:172px;display:grid;place-items:center;border-radius:50%;background:#030b1c;border:6px solid #b98d4b;box-shadow:0 0 0 3px #4b3418,0 0 0 11px #06102acc,0 14px 34px #000a;}
+.watch-scope i {position:absolute;inset:9px;border-radius:50%;border:1px solid #6fd8c455;background:radial-gradient(circle,transparent 48%,#6fd8c433 49%,transparent 51%);}
+.watch-glyph {position:relative;font:800 84px/1 var(--mono);color:#fff;text-shadow:0 0 14px #9fd8ff99;}
+.watch-call {position:absolute;bottom:52px;min-height:30px;font:800 15px/30px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:0 14px;border-radius:6px;}
+.watch-call:empty {display:none;}
+.is-caught .watch-scope {border-color:#c6f36d;box-shadow:0 0 0 3px #35521c,0 0 34px 8px #c6f36d88;}
+.is-caught .watch-call {color:#10200a;background:#c6f36d;}
+.is-missed .watch-scope,.is-alarms .watch-scope {border-color:#ff8196;box-shadow:0 0 0 3px #5b1a2a,0 0 34px 8px #ff4d6a77;}
+.is-missed .watch-call,.is-alarms .watch-call {color:#2b0710;background:#ff9aaa;}
+.is-clear .watch-call {color:#cfe9ff;background:#06102ae0;}
+.watch-night {position:absolute;bottom:12px;left:14px;right:14px;display:flex;align-items:center;gap:9px;font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#cfe0ff;text-shadow:0 1px 3px #000;}
+.watch-night div {position:relative;flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,#6a5acd,#33507c 55%,#ffb36b);}
+.watch-night b {position:absolute;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff5cf;box-shadow:0 0 10px #fff0b0;}
+@media (max-width:600px) {.watch-log {font-size:9px;letter-spacing:.03em;}.watch-log span {padding:5px 6px;}}

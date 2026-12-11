@@ -454,7 +454,7 @@ export function launch(game, opt, host, onSave, onExit) {
       '</span><button class="small-link" data-pause><i class="pause-symbol" aria-hidden="true"></i>Pause</button></div><div class="progressline"><i style="width:' +
       progress +
       '%"></i></div><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '"><h2 id="prompt">' +
-      (game.id === 1 && /^<span class="stroop-rule-badge (ink|word)">FOCUS: (INK COLOUR|WRITTEN WORD)<\/span> Identify the (ink colour|written word)$/.test(t.prompt) ? t.prompt : esc(t.prompt)) +
+      (game.id === 10 && /^<span class="navon-scope-badge (global|local)">FOCUS: (GLOBAL SHAPE|LOCAL ELEMENTS)<\/span> Identify the (large letter|small letters)$/.test(t.prompt) || game.id === 1 && /^<span class="stroop-rule-badge (ink|word)">FOCUS: (INK COLOUR|WRITTEN WORD)<\/span> Identify the (ink colour|written word)$/.test(t.prompt) ? t.prompt : esc(t.prompt)) +
       '</h2><div id="stim">' +
       (t.stim || "") +
       '</div><div id="responses" hidden>' +

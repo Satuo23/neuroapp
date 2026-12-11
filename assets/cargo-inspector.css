@@ -1,0 +1,44 @@
+#main .exercise-screen[data-game="19"][data-game] .arena #stim {padding:0;background:#0b1022 url("./cargo-dock.webp") center/cover no-repeat;overflow:hidden;}
+body.high-contrast #main .exercise-screen[data-game="19"][data-game] .arena #stim {background:#10131b;}
+#main .exercise-screen[data-game="19"] #stim::before,#main .exercise-screen[data-game="19"] #stim::after {display:none;}
+.cargo {position:relative;box-sizing:border-box;align-self:stretch;width:100%;min-height:330px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:42px 8px 30px;isolation:isolate;}
+.cargo-hud {position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#cfe9ff;}
+.cargo-hud>span {padding:5px 9px;border:1px solid #6fa8d466;border-radius:6px;background:#081126d9;}
+.cargo-hud em {font-style:normal;font-weight:800;color:#c6f36d;}
+.cargo-ship {--glow:#5fe3ff;position:relative;width:min(600px,100%);height:112px;display:grid;place-items:center;animation:cargo-bob 4s ease-in-out infinite;}
+.cargo-ship.arrival {--glow:#ffc46b;animation-delay:-2s;}
+.cargo-ship svg {position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;filter:drop-shadow(0 10px 12px #0009);}
+.cargo-ship .hull {fill:#1d2a48;stroke:var(--glow);stroke-width:2;vector-effect:non-scaling-stroke;}
+.cargo-ship .trim {fill:none;stroke:#8ea6d6;stroke-opacity:.45;stroke-width:2;vector-effect:non-scaling-stroke;}
+.cargo-ship .glass,.cargo-ship .flame {fill:var(--glow);}
+.cargo-ship .flame {opacity:.75;transform-origin:46px 55px;animation:cargo-burn .35s ease-in-out infinite alternate;}
+.cargo-ship .engine rect {fill:#52648f;}
+.cargo-ship small {position:absolute;top:11px;font:9px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--glow);}
+/* Codes are static and fully opaque from the first frame so timing is unaffected. */
+.cargo-code {display:flex;gap:clamp(2px,.6vw,5px);margin-top:12px;}
+#main .exercise-screen .cargo-code b {width:min(42px,calc((100vw - 120px)/var(--n)));height:46px;display:grid;place-items:center;padding:0;border:1px solid #8fb4e066;border-radius:6px;background:#050a18;color:#fff;font:700 clamp(19px,4.6vw,28px)/1 var(--mono);box-shadow:inset 0 -3px 0 var(--glow);}
+#main .exercise-screen .cargo-code b.fault {background:#5a1426;border-color:#ff7b8f;box-shadow:0 0 0 2px #ff7b8f,0 0 18px #ff4d6a;}
+.cargo-stamp {position:absolute;z-index:2;right:12px;bottom:30px;padding:6px 16px;border:3px solid;border-radius:8px;font:800 22px var(--mono);letter-spacing:.14em;text-transform:uppercase;background:#071021e6;transform:rotate(-7deg);animation:cargo-slam .22s ease-out;}
+.cargo-stamp[hidden] {display:none;}
+.cargo.passed .cargo-stamp {color:#c6f36d;}
+.cargo.held .cargo-stamp {color:#ff8da0;}
+.cargo.right {box-shadow:inset 0 0 60px #7dff9c55;}
+.cargo.wrong {box-shadow:inset 0 0 60px #ff4d6a66;}
+.cargo.passed .arrival {animation:cargo-leave .6s .4s ease-in forwards;}
+.cargo-pips {position:absolute;bottom:10px;display:flex;gap:5px;}
+.cargo-pips i {width:18px;height:5px;border-radius:3px;background:#ffffff30;}
+.cargo-pips i.done {background:#5fe3ff;}
+.cargo-pips i.now {background:#fff;}
+.cargo.rush::before {content:"";position:absolute;inset:0;z-index:-1;border:2px solid #ffb04d;background:linear-gradient(#ff7a3d22,transparent 35%,transparent 70%,#ff7a3d33);}
+.cargo.rush .cargo-hud>span:first-child {color:#1b1005;background:#ffb04d;font-weight:800;}
+@keyframes cargo-bob {50% {transform:translateY(-4px);}}
+@keyframes cargo-burn {to {transform:scaleX(.6);}}
+@keyframes cargo-slam {from {transform:rotate(-7deg) scale(1.8);opacity:0;}}
+@keyframes cargo-leave {to {transform:translateX(120%);opacity:0;}}
+@media (max-width:600px) {
+  .cargo-ship {height:100px;}
+  .cargo-ship svg {left:-2%;width:104%;}
+  .cargo-hud {font-size:9px;letter-spacing:.05em;}
+}
+@media (prefers-reduced-motion:reduce) {.cargo *,.cargo.passed .arrival {animation:none!important;}}
+body.reduced-motion .cargo * {animation:none!important;}
