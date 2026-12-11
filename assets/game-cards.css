@@ -81,33 +81,33 @@ body.reduced-motion .studio-home .arc-game:hover .card-illustration{transform:no
 .studio-home .card-back a {display:inline-block;border:1px solid var(--category);border-radius:6px;padding:9px 14px;text-decoration:none;color:var(--category)}
 @media(max-width:660px){.studio-home .arc-category{font-size:8px;letter-spacing:.07em;padding:3px 5px}}
 
-/* Each game has its own pair of neon inks. The lab label keeps its category color. */
+/* Every game has its own muted foil colors. */
 #main .studio-home .arc-game {
   border-color:color-mix(in srgb,var(--card-primary) 66%,#52617d);
   background:linear-gradient(145deg,color-mix(in srgb,var(--card-primary) 17%,#1b2140),color-mix(in srgb,var(--card-secondary) 13%,#10182c) 54%,#080d1c);
-  box-shadow:inset 0 1px #ffffff65,inset 0 0 0 4px #ffffff08,0 14px 30px #0009,0 0 23px color-mix(in srgb,var(--card-primary) 25%,transparent);
+  box-shadow:inset 0 1px #ffffff65,inset 0 0 0 4px #ffffff08,0 14px 30px #0009,0 0 14px color-mix(in srgb,var(--card-primary) 12%,transparent);
 }
 #main .studio-home .arc-game:is(:hover,:focus-within) {
   border-color:var(--card-primary);
-  box-shadow:inset 0 1px #ffffff80,0 18px 38px #000b,0 0 28px color-mix(in srgb,var(--card-primary) 44%,transparent),0 0 40px color-mix(in srgb,var(--card-secondary) 20%,transparent);
+  box-shadow:inset 0 1px #ffffff80,0 18px 38px #000b,0 0 18px color-mix(in srgb,var(--card-primary) 23%,transparent),0 0 25px color-mix(in srgb,var(--card-secondary) 10%,transparent);
 }
 .studio-home .arc-game .arc-cover {
   color:var(--card-primary);
-  background:radial-gradient(ellipse at 28% 35%,color-mix(in srgb,var(--card-primary) 35%,transparent),transparent 53%),
-    radial-gradient(ellipse at 77% 65%,color-mix(in srgb,var(--card-secondary) 37%,transparent),transparent 52%),
+  background:radial-gradient(ellipse at 28% 35%,color-mix(in srgb,var(--card-primary) 21%,transparent),transparent 53%),
+    radial-gradient(ellipse at 77% 65%,color-mix(in srgb,var(--card-secondary) 22%,transparent),transparent 52%),
     repeating-linear-gradient(0deg,#ffffff0a 0 1px,transparent 1px 21px),
     repeating-linear-gradient(90deg,#ffffff0a 0 1px,transparent 1px 21px),
     linear-gradient(140deg,color-mix(in srgb,var(--card-primary) 19%,#101830),color-mix(in srgb,var(--card-secondary) 18%,#080d1f));
 }
 .studio-home .card-illustration {
-  filter:drop-shadow(0 6px 6px #000a) drop-shadow(0 0 9px color-mix(in srgb,var(--card-primary) 75%,transparent));
+  filter:drop-shadow(0 6px 6px #000a) drop-shadow(0 0 4px color-mix(in srgb,var(--card-primary) 36%,transparent));
 }
 .studio-home .arc-game .arc-cover::after {
   background:linear-gradient(90deg,transparent,var(--card-primary) 25%,#fff 50%,var(--card-secondary) 75%,transparent);
 }
 .studio-home .card-flip {border-color:color-mix(in srgb,var(--card-primary) 55%,#384956)}
 .studio-home .card-back {
-  background:radial-gradient(circle at 75% 20%,color-mix(in srgb,var(--card-secondary) 37%,transparent),transparent 54%),
+  background:radial-gradient(circle at 75% 20%,color-mix(in srgb,var(--card-secondary) 22%,transparent),transparent 54%),
     linear-gradient(150deg,color-mix(in srgb,var(--card-primary) 20%,#162238),#080d19);
 }
 .studio-home .card-back a {border-color:var(--card-primary);color:var(--card-primary)}
@@ -115,4 +115,26 @@ body.reduced-motion .studio-home .arc-game:hover .card-illustration{transform:no
   #main .studio-home .arc-game,.studio-home .card-flip,.studio-home .card-back a {border-color:CanvasText}
   .studio-home .card-illustration {filter:none;color:CanvasText}
   .studio-home .card-back a {color:LinkText}
+}
+
+
+/* A soft prismatic reflection follows the angle of the card. */
+#main .studio-home .arc-game::after {
+  background:
+    radial-gradient(ellipse at var(--shine-x,50%) var(--shine-y,50%),#ffffff24,transparent 48%),
+    linear-gradient(120deg,transparent 17%,#a4d8ed1a 34%,#d5c1ec1c 44%,#d7eec51a 53%,#fff2ca12 61%,transparent 77%);
+  background-size:100% 100%,180% 180%;
+  background-position:center,var(--shine-x,50%) var(--shine-y,50%);
+  mix-blend-mode:screen;
+}
+.studio-home .arc-game .arc-cover::after {
+  height:2px;opacity:.65;
+  background:linear-gradient(90deg,transparent,var(--card-primary),#dfd5f0,var(--card-secondary),transparent);
+}
+@media (prefers-reduced-motion:reduce) {
+  #main .studio-home .arc-game::after {transition:none}
+}
+body.reduced-motion #main .studio-home .arc-game::after {transition:none}
+@media (forced-colors:active) {
+  #main .studio-home .arc-game::after {display:none}
 }

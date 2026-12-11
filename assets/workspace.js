@@ -15,7 +15,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     // Distinct pairs are stable across filtering and sorting.
     const hue = Math.round(((id - 1) * 137.508 + 188) % 360);
     const second = Math.round((hue + 55 + ((id * 37) % 90)) % 360);
-    return {primary:`hsl(${hue} 100% 76%)`, secondary:`hsl(${second} 95% 70%)`};
+    return {primary:`hsl(${hue} 62% 76%)`, secondary:`hsl(${second} 58% 72%)`};
   }
   function cardArt(game) {
 
@@ -166,6 +166,7 @@ globalThis.NeuroforgeWorkspace = (() => {
         const card=flip.closest(".arc-game"), back=card.querySelector(".card-back");
         const open=flip.getAttribute("aria-expanded") !== "true";
         back.hidden=!open;card.classList.toggle("is-flipped",open);
+        card.querySelector(":scope > a").inert=open;
         flip.setAttribute("aria-expanded",String(open));
         flip.textContent=open?"Back ↺":"Details ↻";
         flip.setAttribute("aria-label",(open?"Hide":"Show")+" details for "+card.querySelector("h3").textContent);
