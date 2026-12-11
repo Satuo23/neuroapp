@@ -175,3 +175,21 @@ body.in-session #main .exercise-screen[data-game="2"] .choice::after { content:n
 body.in-session #main .exercise-screen[data-game="2"] .choicebar button.choice { background:linear-gradient(180deg,#25423b,#192e2c); }
 body.reduced-motion .echo-console *::after { animation:none!important; }
 @media (prefers-reduced-motion:reduce) { .echo-console *::after { animation:none!important; } }
+
+.echo-arrow[data-dir="U"] { transform:rotate(-90deg); }
+.echo-arrow[data-dir="D"] { transform:rotate(90deg); }
+.echo-compass .echo-scope {
+  background-image:radial-gradient(circle closest-side at center,#3a928933,transparent 95%),
+    repeating-radial-gradient(circle at center,transparent 0 46px,#8dd8cf33 47px,transparent 48px 63px),
+    repeating-conic-gradient(from 22.5deg at center,#518b872a 0deg .5deg,transparent .6deg 45deg);
+}
+.echo-compass .echo-ruler { position:relative; margin-inline:12px; }
+.echo-compass .echo-ruler::after { content:""; position:absolute; left:50%; top:0; width:8px; height:7px;
+  background:#f8bf8c; clip-path:polygon(0 0,100% 0,50% 100%); transform:translateX(-50%); }
+#main .compass-choices #stim, #main .compass-choices .choicebar { touch-action:pinch-zoom; }
+#main .compass-choices .choicebar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr))!important; grid-template-areas:". up ." "left down right"; }
+#main .compass-choices [data-choice="0"] {grid-area:left}
+#main .compass-choices [data-choice="1"] {grid-area:right}
+#main .compass-choices [data-choice="2"] {grid-area:up}
+#main .compass-choices [data-choice="3"] {grid-area:down}
+#main .compass-choices .swipe-hint {display:none}

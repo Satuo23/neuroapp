@@ -1,12 +1,16 @@
 const widths = [3, 5, 5, 7, 7, 9, 9];
 const exposures = [1450, 1150, 900, 700, 550, 430, 330];
 const choices = ["← Left", "Right →"];
+const directions = ["L","R","U","D"];
+export const directionNames = {L:"Left",R:"Right",U:"Up",D:"Down"};
+const glyphs = {L:"←",R:"→",U:"↑",D:"↓"};
+const compassChoices = [...choices,"↑ Up","↓ Down"];
 const number = value => String(value).padStart(2, "0");
 
 export function flankerArrows(row) {
   const middle = Math.floor(row.length / 2);
-  return `<div class="echo-arrows" style="--count:${row.length}" role="img" aria-label="${[...row].map(d => d === "R" ? "Right" : "Left").join(", ")}">${[...row].map((d,i) =>
-    `<span aria-hidden="true" class="echo-cell${i === middle ? " echo-centre" : ""}"><i class="echo-arrow" data-dir="${d}">${d === "R" ? "→" : "←"}</i></span>`).join("")}</div>`;
+  return `<div class="echo-arrows" style="--count:${row.length}" role="img" aria-label="${[...row].map(d => directionNames[d]).join(", ")}">${[...row].map((d,i) =>
+    `<span aria-hidden="true" class="echo-cell${i === middle ? " echo-centre" : ""}"><i class="echo-arrow" data-dir="${d}">${glyphs[d]}</i></span>`).join("")}</div>`;
 }
 
 function trace(results, total) {
@@ -18,11 +22,21 @@ function trace(results, total) {
 
 export function flankerTrial(c, {coin, shuffle}) {
   const {level, mode, index, memory, total, practice} = c;
-  const right = coin();
+  const compass = mode === "Compass";
+  let target;
+  if (compass) {
+    if (!memory.bearings) {
+      const order = shuffle(directions);
+      memory.bearings = shuffle(Array.from({length:total}, (_,i) => order[i%4]));
+    }
+    target = practice ? ["U","D"][index%2] : memory.bearings[index];
+  } else {
+    target = coin() ? "R" : "L";
+  }
   let aligned;
   if (practice) {
     aligned = index === 0;
-  } else if (mode === "Interference") {
+  } else if (compass || mode === "Interference") {
     // Seven of the ten scored rows oppose the centre. Never signal which ones in advance.
     memory.flankerSchedule ??= shuffle(Array.from({length:total}, (_,i) => i >= Math.round(total * .7)));
     aligned = memory.flankerSchedule[index];
@@ -30,17 +44,20 @@ export function flankerTrial(c, {coin, shuffle}) {
     aligned = coin();
   }
   const width = widths[level-1], middle = (width-1)/2;
+  const opposite = {L:"R",R:"L",U:"D",D:"U"};
+  const decoy = compass ? shuffle(directions.filter(d => d !== target))[0] : opposite[target];
   const row = Array.from({length:width}, (_,i) => {
-    const direction = i === middle || aligned ? right : level >= 4 && Math.abs(i-middle) > 1 ? coin() : !right;
-    return direction ? "R" : "L";
+    if (i === middle || aligned) return target;
+    if (level >= 4 && Math.abs(i-middle) > 1) return compass ? shuffle(directions)[0] : coin() ? "R" : "L";
+    return decoy;
   }).join("");
   const results = memory.flankerTrace ??= [];
   const chain = results.length - results.lastIndexOf(false) - 1;
   return {
     prompt:"Which way does the centre arrow point?",
-    choices, answer:Number(right), condition:aligned ? "Congruent" : "Incongruent", flankerRow:row,
+    compass, choices:compass ? compassChoices : choices, answer:directions.indexOf(target), condition:aligned ? "Congruent" : "Incongruent", flankerRow:row,
     feedbackMs:400,
-    stim:`<div class="echo-console"><div class="echo-readouts"><span>Signal <b>${number(index+1)} / ${number(total)}</b></span>
+    stim:`<div class="echo-console${compass ? " echo-compass" : ""}"><div class="echo-readouts"><span>Signal <b>${number(index+1)} / ${number(total)}</b></span>
       <span>Level <b>${level} / 7</b></span><span>Exposure <b>${exposures[level-1]} ms</b></span></div>
       <div class="echo-scope"><div class="echo-ruler" aria-hidden="true"></div>
       <div class="echo-glass">${flankerArrows(row)}<span class="echo-fix" aria-hidden="true">+</span></div>
@@ -64,7 +81,7 @@ export function flankerTrial(c, {coin, shuffle}) {
       panel.querySelector(".echo-trace").innerHTML = trace(results,total);
       const nextChain = record.correct ? chain + 1 : 0;
       panel.querySelector("[data-echo-score]").textContent = "Chain ×" + nextChain;
-      const direction = right ? "right" : "left";
+      const direction = directionNames[target].toLowerCase();
       if (nextChain > 0 && nextChain % 3 === 0) return `Signal lock ×${nextChain} · ${record.rt} ms`;
       return record.correct ? `Signal read · ${direction} · ${record.rt} ms` : `Missed signal · Centre pointed ${direction}`;
     },

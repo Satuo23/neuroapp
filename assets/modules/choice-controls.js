@@ -1,20 +1,21 @@
 // Two answers are laid out left-to-right. Larger sets keep their swipe-on-card gesture.
-export function bindChoiceControls(area, buttons, isReady, signal, {tapOnRelease = false} = {}) {
+export function bindChoiceControls(area, buttons, isReady, signal, {tapOnRelease = false, compass = false} = {}) {
   const paired = buttons.length === 2;
   const options = {signal};
   area.classList.add("swipe-enabled");
-  if (paired) {
-    area.classList.add("paired-choices");
+  if (paired || compass) {
+    area.classList.add(compass ? "compass-choices" : "paired-choices");
+    const keys = compass ? ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"] : ["ArrowLeft","ArrowRight"];
     buttons.forEach((button, index) => {
-      const key = index === 0 ? "ArrowLeft" : "ArrowRight";
+      const key = keys[index];
       button.setAttribute("aria-keyshortcuts", button.hasAttribute("data-choice") ? key + " " + (index + 1) : key);
     });
     document.addEventListener("keydown", event => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (!keys.includes(event.key)) return;
       if (!isReady() || event.defaultPrevented || event.repeat || event.isComposing ||
           event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           event.target.isContentEditable || event.target.closest?.("input,textarea,select,[role=slider]")) return;
-      const button = buttons[event.key === "ArrowLeft" ? 0 : 1];
+      const button = buttons[keys.indexOf(event.key)];
       if (button.disabled) return;
       event.preventDefault();
       button.click();
@@ -38,14 +39,15 @@ export function bindChoiceControls(area, buttons, isReady, signal, {tapOnRelease
     const button = target.closest("button");
     if (target.isContentEditable || target.closest("input,textarea,select,a,summary,[data-orb],[data-node],[data-word]")) return;
     if (button ? !buttons.includes(button) || button.disabled :
-        !paired || !target.closest("#stim,#responses,#prompt,.cue-check")) return;
+        (!paired && !compass) || !target.closest("#stim,#responses,#prompt,.cue-check")) return;
     gesture = {id:event.pointerId, x:event.clientX, y:event.clientY, button};
   }, options);
 
   function swipedButton(event, threshold) {
     const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+    if (compass && Math.abs(dy) >= threshold && Math.abs(dy) >= 1.4 * Math.abs(dx)) return buttons[dy < 0 ? 2 : 3];
     if (Math.abs(dx) < threshold || Math.abs(dx) < Math.abs(dy) * 1.4) return null;
-    return paired ? buttons[dx < 0 ? 0 : 1] : gesture.button;
+    return paired || compass ? buttons[dx < 0 ? 0 : 1] : gesture.button;
   }
   area.addEventListener("pointermove", event => {
     if (gesture?.id !== event.pointerId) return;

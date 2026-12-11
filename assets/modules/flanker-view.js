@@ -1,6 +1,6 @@
 import { esc } from "./data.js";
 import { metrics } from "./metrics.js";
-import { flankerArrows } from "./flanker.js";
+import { flankerArrows, directionNames } from "./flanker.js";
 
 const number = value => String(value).padStart(2, "0");
 
@@ -9,8 +9,8 @@ export function flankerBriefing(g, backIcon, playIcon) {
     <header class="echo-hero"><div class="echo-hero-copy"><small class="echo-kicker">Echo Array Observatory</small>
     <h1>Neural<br><em>Flanker</em></h1><p>Read the centre arrow before the signal fades. The arrows beside it can point the other way.</p></div></header>
     <section class="echo-launch" aria-label="Launch settings"><div class="echo-mode"><label for="mode">Training mode</label>
-    <select id="mode">${g.modes.map(mode=>`<option>${esc(mode)}</option>`).join("")}</select>
-    <p data-echo-mode>Ten signals with a mix of aligned and opposing arrows.</p></div>
+    <select id="mode">${g.modes.map(mode=>`<option${mode === "Compass" ? " selected" : ""}>${esc(mode)}</option>`).join("")}</select>
+    <p data-echo-mode>Four directions. Press an arrow key, tap a direction, or swipe across the scope.</p></div>
     <div class="entry-play"><button class="btn primary" data-quick data-start="2">${playIcon} Play</button>
     <button class="btn secondary" data-start="2">Tutorial &amp; practice</button></div></section>
     <section class="echo-guide"><div><small class="echo-kicker">How to read a signal</small>
@@ -21,19 +21,19 @@ export function flankerBriefing(g, backIcon, playIcon) {
 export function connectBriefing(root) {
   const mode = root.querySelector("#mode");
   mode.addEventListener("change", () => {
-    root.querySelector("[data-echo-mode]").textContent = mode.value === "Interference"
+    root.querySelector("[data-echo-mode]").textContent = mode.value === "Compass" ? "Four directions. Press an arrow key, tap a direction, or swipe across the scope." : mode.value === "Interference"
       ? "Seven of ten signals have neighbours pointing against the centre."
       : "Ten signals with a mix of aligned and opposing arrows.";
   });
 }
 
 function validRow(row) {
-  return typeof row === "string" && /^(?:[LR]{3}|[LR]{5}|[LR]{7}|[LR]{9})$/.test(row);
+  return typeof row === "string" && /^(?:[LRUD]{3}|[LRUD]{5}|[LRUD]{7}|[LRUD]{9})$/.test(row);
 }
 
 function reading(trial) {
   const row = trial.flankerRow;
-  const direction = row[(row.length-1)/2] === "R" ? "right" : "left";
+  const direction = directionNames[row[(row.length-1)/2]].toLowerCase();
   return `<div class="echo-review-glass">${flankerArrows(row)}</div><p><strong>${trial.correct ? "Signal read" : "Missed signal"}</strong>
     · Centre ${direction} · You chose ${esc(trial.choice || "—")}${Number.isFinite(trial.rt) ? " · " + Math.round(trial.rt) + " ms" : ""}</p>`;
 }

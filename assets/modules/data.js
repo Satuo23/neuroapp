@@ -108,7 +108,7 @@ const rows = [
     "Neighbouring arrows can prime a competing response to the central target.",
     "Read the centre arrow before the signal fades. Use the left or right arrow key, tap an answer, or swipe in that direction.",
     "flanker",
-    "Standard|Interference",
+    "Standard|Interference|Compass",
   ],
   [
     "Vigilance Protocol",

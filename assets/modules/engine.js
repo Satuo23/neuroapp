@@ -467,7 +467,7 @@ export function launch(game, opt, host, onSave, onExit) {
       (t.input
         ? '<textarea id="written-response" aria-label="Your response" rows="4" placeholder="Write your response here…"></textarea><div id="word-count"></div>'
         : "") +
-      '<div class="response-title">' + (t.input ? 'Submit response' : t.choices.length === 1 ? 'Response' : t.choices.length === 2 ? 'Use ← or →, or swipe toward your answer' : 'Choose an answer') + '</div><div class="choicebar">' +
+      '<div class="response-title">' + (t.compass ? 'Press an arrow key, tap a direction, or swipe the scope' : t.input ? 'Submit response' : t.choices.length === 1 ? 'Response' : t.choices.length === 2 ? 'Use ← or →, or swipe toward your answer' : 'Choose an answer') + '</div><div class="choicebar">' +
       t.choices
         .map(
           (s, i) =>
@@ -476,7 +476,7 @@ export function launch(game, opt, host, onSave, onExit) {
             '"><span class="key">' +
             (i + 1) +
             "</span>" +
-            '<span class="answer-content">' + answerArt(game,s) + '</span>' +
+            '<span class="answer-content">' + (t.compass ? esc(s) : answerArt(game,s)) + '</span>' +
             "</button>",
         )
         .join("") +
@@ -925,7 +925,7 @@ export function launch(game, opt, host, onSave, onExit) {
     }
     if (!t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
       const buttons = [...response.querySelectorAll("[data-choice]")];
-      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:game.id === 2});
+      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:game.id === 2, compass:t.compass});
     }
     document.addEventListener(
       "keydown",
