@@ -11,6 +11,12 @@ globalThis.NeuroforgeWorkspace = (() => {
   const thumbnail = (game, art, width) => covers[game.id]
     ? `./assets/thumbnails/${game.id}-${width}.webp`
     : cover(game, art);
+  function cardPalette(id) {
+    // Distinct pairs are stable across filtering and sorting.
+    const hue = Math.round(((id - 1) * 137.508 + 188) % 360);
+    const second = Math.round((hue + 55 + ((id * 37) % 90)) % 360);
+    return {primary:`hsl(${hue} 100% 76%)`, secondary:`hsl(${second} 95% 70%)`};
+  }
   function cardArt(game) {
 
     const scenes = {
@@ -64,9 +70,14 @@ globalThis.NeuroforgeWorkspace = (() => {
     };
     const scene = scenes[game.id] || symbols[game.id] || frame;
     return `<svg class="card-illustration" viewBox="0 0 360 155" aria-hidden="true" focusable="false">
-      <defs><linearGradient id="metal-${game.id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="var(--category)" stop-opacity=".75"/><stop offset=".5" stop-color="#37496a"/><stop offset="1" stop-color="#111c31"/></linearGradient><radialGradient id="atmos-${game.id}"><stop stop-color="var(--category)" stop-opacity=".3"/><stop offset="1" stop-color="var(--category)" stop-opacity="0"/></radialGradient></defs>
+      <defs><linearGradient id="metal-${game.id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="var(--card-primary)" stop-opacity=".75"/><stop offset=".5" stop-color="var(--card-secondary)" stop-opacity=".52"/><stop offset="1" stop-color="#111c31"/></linearGradient><radialGradient id="atmos-${game.id}"><stop stop-color="var(--card-primary)" stop-opacity=".3"/><stop offset="1" stop-color="var(--card-primary)" stop-opacity="0"/></radialGradient></defs>
       <circle cx="180" cy="78" r="100" fill="url(#atmos-${game.id})"/>
       <g fill="none" stroke="currentColor" opacity=".22"><ellipse cx="180" cy="77" rx="125" ry="39" transform="rotate(-12 180 77)"/><circle cx="180" cy="77" r="67" stroke-dasharray="2 6"/><path d="M22 25h55M22 25v16M338 130h-55M338 130v-16"/></g>
+      <g fill="var(--card-secondary)" opacity=".78">
+        <circle cx="${38 + game.id * 17 % 65}" cy="${27 + game.id * 11 % 87}" r="2"/>
+        <circle cx="${260 + game.id * 13 % 58}" cy="${28 + game.id * 19 % 91}" r="2.5"/>
+        <path d="M${57 + game.id % 20} 111h12m-6-6v12M${287 - game.id % 20} 43h12m-6-6v12" stroke="var(--card-secondary)" stroke-width="1.5"/>
+      </g>
       ${scene}
     </svg>`;
   }
@@ -129,12 +140,14 @@ globalThis.NeuroforgeWorkspace = (() => {
     function update(focusIndex) {
       const words=input.value.trim().toLowerCase().split(/\s+/);
       const matches=ordered.filter(g=>(lab===-1 || (lab===5 ? saved.has(g.id) : g.lab===lab)) && words.every(w=>(g.name+" "+g.ability+" "+labs[g.lab].name).toLowerCase().includes(w)));
-      grid.innerHTML=matches.slice(0,limit).map(g=>`<article class="arc-game card-type-${g.lab}" style="--category:${color[g.lab]}">
+      grid.innerHTML=matches.slice(0,limit).map(g=>{
+        const palette = cardPalette(g.id);
+        return `<article class="arc-game card-type-${g.lab}" style="--category:${color[g.lab]};--card-primary:${palette.primary};--card-secondary:${palette.secondary}">
         <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover">${cardArt(g)}<span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
         <div class="arc-game-info"><span class="arc-category"><i></i>${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p><span class="arc-launch">${icon("play",13)}</span></div>${progress.card(g,all)}</a>
         <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p><span class="card-back-time">${g.minutes} min</span><a href="#/exercise/${g.id}">Play game →</a></div>
         <button class="card-flip" type="button" data-flip aria-expanded="false" aria-label="Show details for ${esc(g.name)}">Details ↻</button>
-        <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`).join("");
+        <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`;}).join("");
       $("[data-more]").hidden=matches.length<=limit;
       $(".arc-empty").hidden=!!matches.length;
       $(".arc-empty p").textContent=lab===5 && !saved.size ? "Bookmark a game to add it to your saved collection." : "Try another search or category.";
