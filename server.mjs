@@ -145,7 +145,7 @@ async function api(req,res,route){
   json(res,{ok:true});
 }
 setInterval(()=>{for(const table of ['logins','attempts'])db.prepare('DELETE FROM '+table+' WHERE expires<=?').run(Date.now());},900000).unref();
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.webmanifest':'application/manifest+json','.txt':'text/plain'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.webmanifest':'application/manifest+json','.txt':'text/plain'};
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
   try{

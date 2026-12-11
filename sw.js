@@ -1,9 +1,12 @@
 const PREFIX = "neuroforge-arcade-" + self.registration.scope + "-";
-const CACHE = PREFIX + "538ca36c0f9f";
+const CACHE = PREFIX + "d84dbbdfd177";
 const FILES = [
   "./index.html",
   "./manifest.webmanifest",
   "./assets/accounts.js",
+  "./assets/night-edition.js",
+  "./assets/night-edition.css",
+  "./assets/night-newsroom.webp",
   "./assets/arcade/cube-wide.png",
   "./assets/arcade/cube.png",
   "./assets/arcade/forge-pixel.ttf",
