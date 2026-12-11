@@ -1,0 +1,204 @@
+/* Static scenery stays behind the interactive board and appears immediately on each trial. */
+.exercise-screen[data-world="optic"]{--scenery:url("./playfields/outpost.png");--compact:url("./playfields/outpost-compact.png");--metal:#a7bac3}
+.exercise-screen[data-world="kinetic"]{--scenery:url("./playfields/docks.png");--compact:url("./playfields/docks-compact.png");--metal:#dab299}
+.exercise-screen[data-world="prism"]{--scenery:url("./playfields/quarry.png");--compact:url("./playfields/quarry-compact.png");--metal:#b3afcd}
+.exercise-screen[data-world="sonic"]{--scenery:url("./playfields/studio.png");--compact:url("./playfields/studio-compact.png");--metal:#c9bba7}
+.exercise-screen[data-world="semantic"]{--scenery:url("./playfields/archive.png");--compact:url("./playfields/archive-compact.png");--metal:#cab397}
+.exercise-screen[data-world="still"]{--scenery:url("./playfields/lake.png");--compact:url("./playfields/lake-compact.png");--metal:#a9c5c3}
+.exercise-screen[data-game="16"]{--scenery:url("./arcade/lightspeed.png");--compact:url("./arcade/lightspeed.png")}
+#main .exercise-screen[data-world] .arena #stim{
+  background:linear-gradient(#1417241a,#14172430),var(--scenery) center/cover no-repeat,#242433;
+  isolation:isolate;image-rendering:pixelated;border:1px solid color-mix(in srgb,var(--metal) 54%,#2f3041);
+  box-shadow:inset 0 0 0 3px #15192565,0 3px 0 #0e1018;border-radius:10px;
+}
+#main .exercise-screen[data-world] #stim::before,#main .exercise-screen[data-world] #stim::after{display:none}
+#main .exercise-screen[data-world] #stim>*{image-rendering:auto}
+#main .exercise-screen[data-world] #stim :is(.bigstim,.textstim,.navon){text-shadow:none}
+#main .exercise-screen[data-world] #stim .bigstim{
+  background:linear-gradient(145deg,#212632,#151b27);border:1px solid #9b99a2;
+  border-radius:9px;box-shadow:inset 0 0 0 3px #343946,0 4px 0 #181923;
+  padding:.28em .42em;max-width:100%;line-height:1.22
+}
+#main .exercise-screen[data-world] #stim .bigstim .colourcue{font:12px var(--mono);line-height:1.4;color:#f0f0f1}
+#main .exercise-screen[data-game="1"] #stim .bigstim{font-weight:740;letter-spacing:.035em;width:min(90%,5em);min-width:0}
+#main .exercise-screen[data-game="2"] #stim .bigstim{padding:.25em .15em}
+#main .exercise-screen[data-world] #stim :is(.textstim,.passage,.readprompt){color:#f7f5f1;background:#191d29f5;border:1px solid #a19b9a;border-radius:8px;padding:clamp(12px,2vw,23px);box-shadow:0 3px 0 #14151c;line-height:1.55}
+#main .exercise-screen[data-world] #stim .textstim{font-size:clamp(16px,1.5vw,22px)}
+#main .exercise-screen[data-world] #stim .textstim :is(small,b){color:inherit}
+#main .exercise-screen[data-world] #stim .navon{color:#e5f5f4;background:#152532;padding:14px 20px;border:1px solid #96adbb;border-radius:7px}
+#main .exercise-screen[data-world] .arena .choice:not(.answer-hit):not(.answer-miss){background:linear-gradient(#2a2c36,#1e2028);border:1px solid #555865;box-shadow:inset 0 1px #ffffff10,0 2px 0 #0e1018}
+#main .exercise-screen[data-world] .arena .choice:not(:disabled):is(:hover,:focus-visible){border-color:var(--metal);background:#333744}
+#main .exercise-screen[data-world] .arena .choice.answer-hit{background:#263e32;border-color:#b9ed96}
+#main .exercise-screen[data-world] .arena .choice.answer-miss{background:#49343a;border-color:#e7ac95}
+#main .exercise-screen[data-world] .choice .key{background:#191a21;border-color:#515360;color:#c9cbd3}
+/* Optical instruments. The radar encodes both the shape and the original ink independently. */
+#main .exercise-screen[data-game="6"] #stim .radargrid{
+  width:min(82%,344px);aspect-ratio:auto;grid-auto-rows:minmax(32px,1fr);gap:0;padding:12px;
+  border:4px solid #53676a;border-radius:7px;background:radial-gradient(ellipse at 50% 50%,#25494b,#152b33);
+  box-shadow:0 0 0 2px #18272e,0 4px 0 2px #111c25,inset 0 0 0 1px #adc1b2
+}
+#main .exercise-screen[data-game="6"] .radargrid>span{border:0;border-right:1px solid #83aa9422;border-bottom:1px solid #83aa9422;border-radius:0;background:transparent;min-height:30px}
+#main .exercise-screen[data-game="6"] .radar-return{display:block;font-size:0;width:13px;height:13px;box-sizing:border-box;border:2px solid currentColor}
+.radar-return.is-circle{border-radius:50%}.radar-return.is-diamond{transform:rotate(45deg) scale(.82)}
+#main .exercise-screen[data-game="5"] .spatial,#main .exercise-screen[data-game="7"] .orbits{
+  background-color:#192631;background-image:linear-gradient(#92abac12 1px,transparent 1px),linear-gradient(90deg,#92abac12 1px,transparent 1px);
+  background-size:30px 30px;border:3px solid #657781;border-radius:8px;box-shadow:0 0 0 2px #293341,inset 0 0 30px #101b27
+}
+#main .exercise-screen[data-game="7"] .orbits .orb{width:32px;height:28px;min-height:0;min-width:0;border:0;border-radius:0;
+  background:transparent url("./playfields/orb.png") center/contain no-repeat;
+  opacity:1;box-shadow:none;filter:none;image-rendering:pixelated;animation:none;padding:0}
+#main .exercise-screen[data-game="7"] .orbits .orb.lit{background-image:url("./playfields/orb-selected.png")}
+#main .exercise-screen[data-game="7"] .orb::before,#main .exercise-screen[data-game="7"] .orb::after{display:none}
+#main .exercise-screen[data-game="7"] .orb:focus-visible{outline:2px solid white;outline-offset:1px}
+/* The printed cassette and meter are identical for every audio cue. */
+#main .exercise-screen[data-world] #stim .soundglyph{position:relative;display:flex;align-items:center;justify-content:center;
+  width:min(90%,340px);aspect-ratio:235/122;height:auto;max-width:100%;gap:1px;box-sizing:border-box;padding:0;
+  background:transparent url("./playfields/tape.png") center/contain no-repeat;border:0;border-radius:0;
+  box-shadow:none;image-rendering:pixelated;filter:drop-shadow(0 5px 0 #13152366)}
+#main .exercise-screen[data-world] #stim .soundglyph::before,#main .exercise-screen[data-world] #stim .soundglyph::after{display:none}
+#main .exercise-screen[data-world] #stim .soundglyph i{width:2px;flex:0 1 2px;position:relative;top:-11%;max-height:22px;transform:scaleY(.44);transform-origin:center;background:#c8e1c9;border-radius:0;animation:none;box-shadow:none}
+#main .exercise-screen[data-game="40"] .observerorb{display:none}
+#main .exercise-screen[data-game="40"] #stim .textstim{background:#1c3238ed;border-color:#abc3bc;max-width:85%;text-align:center}
+#main .exercise-screen[data-game="40"] #stim .countread{background:#162b32e8;color:#e3eee6;border-radius:4px;padding:2px 8px}
+/* Physical puzzle pieces use the same four silhouettes on the board and response keys. */
+#main .exercise-screen:is([data-game="41"],[data-game="42"]) .piece-group .game-piece{
+  --size:clamp(17px,1.8vw,25px);width:var(--size);height:var(--size);border:0;border-radius:0;
+  background:transparent var(--token) center/contain no-repeat;box-shadow:none;transform:none;clip-path:none;image-rendering:pixelated
+}
+.piece-circle{--token:url("./playfields/token-circle.png")}.piece-square{--token:url("./playfields/token-square.png")}.piece-diamond{--token:url("./playfields/token-diamond.png")}.piece-triangle{--token:url("./playfields/token-triangle.png")}
+#main .exercise-screen:is([data-game="41"],[data-game="42"]) .game-piece::after{display:none}
+#main .exercise-screen[data-game="41"] .matrix-atlas{
+  width:min(100%,348px);padding:9px;gap:5px;background:#393742;border:2px solid #9d919b;
+  border-radius:9px;box-shadow:inset 0 0 0 2px #54515c,0 4px 0 #282631
+}
+#main .exercise-screen[data-game="41"] .matrix-cell{height:clamp(48px,4.5vw,67px);min-width:0;
+  background:linear-gradient(155deg,#313843,#212633);border:1px solid #565865;box-shadow:inset 0 2px 0 #151c25;border-radius:4px}
+#main .exercise-screen[data-game="41"] .matrix-cell:last-child{border:1px dashed #b4b8b1;background:#282e38;color:#e3d4a8;font:700 23px var(--mono)}
+#main .exercise-screen[data-game="42"] .mass-board{width:min(100%,470px);padding:12px 10px;gap:10px;border-radius:9px;background:#242833eb;border:1px solid #81858a;box-shadow:0 3px 0 #282631}
+#main .exercise-screen[data-game="42"] .mass-legend{flex-wrap:wrap;justify-content:center}
+#main .exercise-screen[data-game="42"] .mass-key{background:#303641;color:#f3e9d4;border:1px solid #696a6c}
+#main .exercise-screen[data-game="42"] .mass-scale{position:relative;display:block;width:min(100%,365px);height:auto;aspect-ratio:264/96;
+  background:url("./playfields/beam.png") center/100% 100% no-repeat;image-rendering:pixelated;padding:0}
+#main .exercise-screen[data-game="42"] .scale-load{position:absolute;bottom:58%;left:2%;width:38%;height:auto;max-height:42%;
+  padding:0;display:flex;justify-content:center;align-items:flex-end;gap:3px;background:transparent;border:0;box-shadow:none;color:#f4ead4}
+#main .exercise-screen[data-game="42"] .scale-load.unknown-mass{left:61%}
+#main .exercise-screen[data-game="42"] .unknown-mass>span{color:#f3dfaa;background:#4a4650;border:1px dashed #dfc69b;border-radius:4px;min-width:26px;font:700 20px var(--mono)}
+#main .exercise-screen[data-game="42"] :is(.scale-pivot,.scale-beam),#main .exercise-screen[data-game="42"] .scale-load::before,#main .exercise-screen[data-game="42"] .scale-load::after{display:none}
+#main .exercise-screen[data-game="30"] .constellation{background:radial-gradient(ellipse,#282339eb,#252437c2);border:1px solid #91829a;border-radius:12px}
+#main .exercise-screen[data-game="30"] .constellation b{background:radial-gradient(circle at 31% 20%,#635879,#332f49 66%);color:#f4ece6;border:2px solid #beacc1;box-shadow:inset 0 0 0 4px #393447}
+#main .exercise-screen[data-game="30"] .constellation button{background:#302d40;border-color:#b5a3b6;color:#f5ecf1}
+#main .exercise-screen[data-game="30"] .constellation button:is(:hover,:focus-visible){background:#51435c;border-color:#efe2ce}
+#main .exercise-screen[data-world] .feedback:is(.correct,.incorrect)>.icon{width:55px;height:58px;stroke:transparent;image-rendering:pixelated;background:var(--medal) center/contain no-repeat;filter:none}
+.feedback.correct{--medal:url("./playfields/hit.png")}.feedback.incorrect{--medal:url("./playfields/retry.png")}
+@media(max-width:650px){
+  #main .exercise-screen[data-world] .arena #stim{background-image:linear-gradient(#1417241a,#14172430),var(--compact);padding-inline:8px}
+  #main .exercise-screen[data-game="6"] #stim .radargrid{width:min(96%,320px);padding:7px}
+  #main .exercise-screen[data-game="41"] .matrix-atlas{padding:6px;gap:3px}
+  #main .exercise-screen[data-world] .matrix-cell .piece-group{gap:2px}
+  #main .exercise-screen[data-world] .mass-board .game-piece{--size:17px}
+  #main .exercise-screen[data-world] #stim .textstim{padding:12px}
+}
+body.high-contrast #main .exercise-screen[data-world] .arena #stim{background:#10131b;border:2px solid #d4d8dc;box-shadow:none}
+body.high-contrast #main .exercise-screen[data-world] #stim :is(.bigstim,.textstim,.radargrid,.matrix-cell,.scale-load,.orbits,.spatial,.constellation button){border-color:#d7e1e2}
+body.high-contrast #main .exercise-screen[data-game="7"] .orb.lit{outline:2px dashed #fff;outline-offset:1px}
+#main .exercise-screen[data-world] .cipher-glyph{display:inline-block;vertical-align:middle;width:1em;height:1em;min-width:1em;
+  font-size:32px;color:transparent;overflow:hidden;background:transparent url("./playfields/cipher.png") var(--glyph-position) center/800% 100% no-repeat;image-rendering:pixelated;line-height:1}
+#main .exercise-screen[data-world] #stim .bigstim .cipher-glyph{font-size:clamp(42px,6vw,68px)}
+#main .exercise-screen[data-world] .cipherkey{display:flex;justify-content:center;max-width:100%;gap:3px;flex-wrap:wrap;background:#262a33;border-radius:7px;padding:4px;box-shadow:0 3px #151720}
+#main .exercise-screen[data-world] .cipherkey>span{border:1px solid #7e7575;background:#31333d;color:#f4dfb6}
+#main .exercise-screen[data-world] .cipherkey .cipher-glyph{font-size:clamp(18px,3vw,27px)}
+#main .exercise-screen[data-world] .cipherkey small{color:#f7e7c6}
+#main .exercise-screen[data-game="24"] #stim .bigstim{min-width:1.85em;min-height:1.85em;display:grid;place-content:center;border:2px solid #b6adc7;
+  background:linear-gradient(140deg,#454052,#2e2d3b 60%);box-shadow:inset 0 0 0 4px #373441,4px 4px #817a90,6px 6px #514d60,8px 8px #292636}
+#main .exercise-screen[data-game="3"] #stim .bigstim{border-radius:50%;box-shadow:inset 0 0 0 6px #2e3d47,0 0 0 4px #182733,0 0 0 5px #9aaeba}
+#main .exercise-screen[data-world] #stim .reading{
+  background:#efe1c6;color:#322c32;border:1px solid #bba88d;border-left:5px solid #9d6b59;border-radius:3px 7px 7px 3px;
+  padding:clamp(14px,2.2vw,30px);box-shadow:2px 2px #9d8976,4px 4px #ddc9a9,6px 6px #514445;max-width:min(100%,68ch)
+}
+#main .exercise-screen[data-world] #stim .reading :is(h3,p){color:#322c32;text-shadow:none}
+#main .exercise-screen[data-world] #stim .reading p{font:clamp(16px,1.35vw,20px)/1.58 Georgia,serif}
+#main .exercise-screen[data-world] #stim .reading .eyebrow{color:#635144}
+#main .exercise-screen[data-world] #stim .reading .btn.primary{background:#303d32;color:#f4efdc;border-color:#304b37;box-shadow:none}
+#main .exercise-screen[data-world] #stim .compare b{color:#ffebcc;background:#292b37;border:1px solid #a2968b}
+#main .exercise-screen[data-world] .soundglyph i{pointer-events:none}
+@media(forced-colors:active){
+  #main .exercise-screen[data-world] .cipher-glyph{background:none;color:CanvasText}
+  #main .exercise-screen[data-world] .feedback:is(.correct,.incorrect)>.icon{stroke:CanvasText}
+}
+#main .exercise-screen[data-world] .cipherkey .cipher-glyph{padding:0;min-height:0;border:0;border-radius:0;box-shadow:none}
+/* Keep the control under the pointer as hover feedback changes. */
+body.in-session #main .btn:hover,body.in-session #main .choice:not(:disabled):hover{transform:none}
+
+/* Signal Hunter tracking display */
+.hunter-console{width:min(100%,410px);margin:0 auto;padding:9px;box-sizing:border-box;border:1px solid #43666c;border-radius:14px;background:linear-gradient(148deg,#19343d,#091820 55%,#183039);box-shadow:inset 0 1px #88bac24a,0 9px 30px #0005}
+.hunter-key{display:flex;align-items:center;gap:10px;text-align:left;padding:2px 5px 9px;color:#edffff}
+.hunter-key small,.hunter-key b{display:block;font:10px/1.5 monospace;letter-spacing:.1em;text-transform:uppercase;color:#a2c4c9}
+.hunter-key strong{font:600 16px/1.3 system-ui;text-transform:capitalize}.hunter-key b{margin-left:auto}
+.hunter-scope{display:grid;grid-template-columns:repeat(var(--cols),1fr);position:relative;overflow:hidden;isolation:isolate;border:1px solid #57878a85;border-radius:8px;padding:8px;gap:2px;background:repeating-radial-gradient(circle at center,transparent 0 36px,#64ccc326 37px,transparent 38px),linear-gradient(#62bbc012 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,#62bbc012 1px,transparent 1px) 0 0/16px 16px,#061c23}
+.hunter-scope:before{content:"";position:absolute;z-index:-1;inset:-70%;background:conic-gradient(transparent 80%,#71d9ca1a 99%,transparent);animation:hunter-sweep 9s linear infinite}
+@keyframes hunter-sweep{to{transform:rotate(360deg)}}
+.hunter-contact{display:grid;place-items:center;min-height:clamp(29px,5vh,38px);border:1px solid transparent;border-radius:5px}
+.hunter-contact.located{border-color:#deffaf;background:#b7ff8330;box-shadow:inset 0 0 9px #a9ff8f45}
+.hunter-glyph{position:relative;display:inline-grid;place-items:center}.hunter-glyph svg{width:20px;height:20px;overflow:visible;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 3px currentColor)}
+.hunter-key .hunter-glyph{width:38px;height:38px;border:1px solid;border-radius:8px;background:#071b22}
+.hunter-glyph sup{position:absolute;left:100%;top:0;font:8px monospace}
+body.reduced-motion .hunter-scope:before{animation:none}@media(prefers-reduced-motion:reduce){.hunter-scope:before{animation:none}}
+
+/* A single visual treatment keeps direction as the only cue in Neural Flanker. */
+.vector-strip{width:min(96%,560px);display:flex;align-items:center;justify-content:center;gap:var(--space);min-height:94px;position:relative;z-index:1;background:linear-gradient(0deg,#111d29,#192735,#111d29);border-block:1px solid #465765}
+.vector-arrow{display:block;flex:1 1 0;min-width:0;max-width:46px;aspect-ratio:1.45;background:#b7c3cc;clip-path:polygon(0 36%,57% 36%,57% 7%,100% 50%,57% 93%,57% 64%,0 64%)}
+.vector-arrow[data-dir=left]{transform:scaleX(-1)}.vector-fix{color:#acbac4;font:26px monospace}
+.orb-map,.relay-deck{position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;width:min(100%,410px);border:1px solid #7184a4;border-radius:13px;box-shadow:inset 0 0 0 4px #091122,0 8px 20px #0006}
+.orb-map{aspect-ratio:1.7;background:radial-gradient(ellipse at 72% 112%,#68629555,transparent 62%),repeating-radial-gradient(ellipse at 50% 50%,transparent 0 18%,#9aabd023 18.5% 19%,transparent 19.5% 22%),linear-gradient(135deg,#0d182e,#202441 65%,#171d35)}
+.orb-map:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#9eb5dc55 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.7%,#9eb5dc55 50%,transparent 50.3%);border:8px solid transparent}
+.orb-reticle,.orb-contact{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);line-height:1}
+.orb-reticle{left:50%;top:50%;width:30px;height:30px;border:1px solid #a5bde388;border-radius:50%;font:20px monospace;color:#ddf1ff}
+.orb-contact{font:600 clamp(16px,4.4vw,25px)/1 system-ui;color:#f3e4c6;font-style:normal}
+.orb-map.resolved [data-echo=diamond]{outline:2px solid #baf3b5;outline-offset:3px;border-radius:2px}
+.orb-horizon{position:absolute;inset:0;background-image:radial-gradient(#d0dfff80 .8px,transparent 1.25px),radial-gradient(#abd5ff55 1px,transparent 1.4px);background-position:9px 4px,18px 11px;background-size:53px 37px,79px 47px}
+.relay-deck{display:grid;place-items:center;align-content:center;gap:6px;min-height:172px;padding:16px;color:#b5fae8;background:linear-gradient(115deg,#293d3b,#112323 45%,#172e30);border-color:#647f79}
+.relay-chassis{display:flex;align-items:center;gap:8px;width:90%;height:19px}
+.relay-chassis i{border:2px dashed currentColor;border-radius:50%;width:16px;height:16px;animation:relay-wheel 7s linear infinite}
+.relay-chassis span{flex:1;height:5px;background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 7px);opacity:.55}
+.relay-deck small,.relay-hint{font:12px/1.4 monospace}.relay-deck small{text-transform:uppercase;letter-spacing:.14em}
+.relay-deck strong{font:bold clamp(35px,7vw,60px)/1.1 monospace;letter-spacing:.08em}
+.relay-deck.reroute{color:#ffdc9b;background:linear-gradient(125deg,#342e22,#28251f);border-color:#ae905c}
+.relay-ports{display:flex;gap:6px}.relay-ports button{font:600 18px monospace;min-width:42px;min-height:44px;border:1px solid #c29e6d;border-radius:7px;background:#393126;color:#fff1db}
+.relay-ports button:disabled{opacity:.45}.relay-deck .relay-route{font-size:25px}.relay-hint{min-height:17px}
+@keyframes relay-wheel{to{transform:rotate(360deg)}}
+body.reduced-motion .relay-chassis i{animation:none}@media(prefers-reduced-motion:reduce){.relay-chassis i{animation:none}}
+.orb-map{background:repeating-radial-gradient(ellipse at 50% 50%,transparent 0 18%,#adc6f12a 18.5% 19%,transparent 19.5% 22%),#132032 url("./playfields/peripheral-sky.png") center/cover}
+.orb-horizon{background:repeating-linear-gradient(90deg,#bdcef15c 0 1px,transparent 1px 13px) top center/85% 3px no-repeat,repeating-linear-gradient(0deg,#bdcef147 0 1px,transparent 1px 13px) left center/3px 80% no-repeat}
+.relay-deck{border:4px ridge #556e69;box-shadow:inset 0 0 0 2px #101b1b,inset 0 0 22px #071211; background:repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 3px),linear-gradient(110deg,#334b45,#102422 56%,#253e38)}
+.relay-deck:before,.relay-deck:after{content:"";position:absolute;top:8px;bottom:8px;width:5px;background:radial-gradient(circle at center,#72817c 0 1px,#071310 2px,transparent 3px) top/5px 5px no-repeat,radial-gradient(circle at center,#72817c 0 1px,#071310 2px,transparent 3px) bottom/5px 5px no-repeat}
+.relay-deck:before{left:7px}.relay-deck:after{right:7px}
+.relay-chassis{padding:5px 9px;height:33px;border-radius:18px;background:#101d1c;border:1px solid #85ab934d;box-sizing:border-box}
+.relay-chassis i{box-sizing:border-box;width:22px;height:22px;border:1px solid #91a6a1;background:radial-gradient(circle,#202c28 13%,transparent 14%),repeating-conic-gradient(#889790 0deg 26deg,#353f3b 26deg 90deg);box-shadow:inset 0 0 0 2px #5f6f68}
+.relay-number{padding:2px 24px;background:repeating-linear-gradient(0deg,#112421 0 2px,#152925 2px 4px);border:1px inset #4d6963;border-radius:5px;color:#bcf9da;text-shadow:0 0 12px #88ebb44f}
+
+/* Enamel index plates and a brass reader for Symbol Cipher. */
+.cipher-machine{width:min(100%,412px);box-sizing:border-box;position:relative;isolation:isolate;padding:7px;border-radius:15px;border:1px solid #bea984;background:linear-gradient(120deg,#685e4d,#25272a 23%,#625646 63%,#222329);box-shadow:inset 0 0 0 2px #272725,0 8px 28px #0008}
+.cipher-vault{display:grid;place-items:center;position:relative;overflow:hidden;border-radius:9px 9px 3px 3px;padding:9px;background:repeating-linear-gradient(130deg,transparent 0 15px,#f2d98e0b 16px 17px,transparent 18px 26px),radial-gradient(ellipse at center,#495651,#193c3f 36%,#09262e 74%,#081d22);border:1px solid #77755a}
+.cipher-vault:before,.cipher-vault:after{content:"";position:absolute;width:48%;height:170%;border:4px double #afab7b50;border-radius:50%;top:-29%;transform:rotate(28deg)}
+.cipher-vault:before{left:-19%}.cipher-vault:after{right:-19%}
+.cipher-dial{position:relative;display:grid;place-items:center;width:clamp(90px,21vw,130px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from -1deg,#57482d 0 1deg,transparent 1deg 10deg),conic-gradient(#b2955d,#f7e3a0,#7d6342,#caaa73,#faf0c5,#846948,#b2955d);border:3px ridge #b7a071;box-shadow:0 3px 8px #000b,0 0 0 4px #052126,inset 0 0 0 2px #d1b682}
+.cipher-face{width:73%;height:73%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 22%,#255b60,#0d303b 65%,#051d24);border:3px double #ccb588}
+.cipher-seal{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:3.6;stroke-linejoin:round;stroke-linecap:round;color:#f6de9e}
+.cipher-face .cipher-seal{width:60%;height:60%;filter:drop-shadow(0 2px 1px #001a19)}
+.cipher-plates{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:5px}
+.cipher-plate{display:flex;justify-content:center;align-items:center;gap:6px;min-height:34px;background:linear-gradient(145deg,#273c40,#182b30);border:1px solid #847b60;border-radius:3px;color:#faf2df;font:600 15px monospace}
+.cipher-plate.decoded{outline:2px solid #ece5ac;outline-offset:-2px;background:#345c50}
+.cipher-dial.decoded{box-shadow:0 0 12px #cfce83}
+#main .exercise-screen[data-game="18"] .choicebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#main .exercise-screen[data-game="18"] .choice{min-height:44px;min-width:0;padding:4px;color:#fff0c8;border-color:#9a845e;background:linear-gradient(#3c3c39,#222a2d)}
+#main .exercise-screen[data-game="18"] .choice .key{display:none}
+.reverse-radio{position:relative;width:min(96%,330px);box-sizing:border-box;overflow:hidden;border-radius:10px;padding:12px;background:linear-gradient(#102b30,#091d23);border:1px solid #507c78;color:#97e2cf;text-align:center}
+.reverse-radio svg{display:block;width:100%;height:76px;background:repeating-linear-gradient(0deg,transparent 0 14px,#94d6d51c 14px 15px),repeating-linear-gradient(90deg,transparent 0 14px,#94d6d51c 14px 15px)}
+.reverse-radio path{stroke:currentColor;stroke-width:2.3;fill:none;vector-effect:non-scaling-stroke}
+.reverse-radio b{display:block;margin-top:7px;font:600 14px/1.4 monospace}
+.reverse-radio.lost{color:#ffbf96}.reverse-radio.stable{color:#adf4b5}
+
+/* Keep the foil inside the same silhouette as the surrounding arrows. */
+.vector-arrow.vector-target {
+  background: linear-gradient(117deg, #afc8ce 16%, #a9becb 36%, #c8d5db 45%, #c2bdd3 56%, #b6c2cf 78%, #acc8ca);
+}

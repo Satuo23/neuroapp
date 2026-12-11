@@ -1,0 +1,88 @@
+/* NeuroForge // Attention: next-generation presentation layer. Scoped to games 1–6. */
+.exercise-screen[data-game="1"]{--nf-tech:#a78bfa;--nf-secondary:#62dff9;--nf-module:"01 / PRISM";}
+.exercise-screen[data-game="2"]{--nf-tech:#55e6f2;--nf-secondary:#3669fa;--nf-module:"02 / VECTOR";}
+.exercise-screen[data-game="3"]{--nf-tech:#6cf4bf;--nf-secondary:#168a84;--nf-module:"03 / SENTINEL";}
+.exercise-screen[data-game="4"]{--nf-tech:#f6bc73;--nf-secondary:#e96e60;--nf-module:"04 / AEGIS";}
+.exercise-screen[data-game="5"]{--nf-tech:#91baff;--nf-secondary:#8e71f5;--nf-module:"05 / PARALLAX";}
+.exercise-screen[data-game="6"]{--nf-tech:#63dce8;--nf-secondary:#eab76b;--nf-module:"06 / SPECTRUM";}
+/* Static instrument graphics: motion is reserved for post-response feedback. */
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) {
+ --nf-line:color-mix(in srgb,var(--nf-tech) 34%,#202c3e);
+ background:linear-gradient(160deg,#182230 0%,#090f19 70%); border:1px solid var(--nf-line); border-radius:19px;
+ box-shadow:0 24px 60px #0007,0 0 28px color-mix(in srgb,var(--nf-tech) 10%,transparent), inset 0 1px 0 #ffffff12;
+}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .sessionmeta {background:linear-gradient(100deg,#15202e,#0b1420);border-bottom:1px solid #ffffff0b;gap:8px;}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .progressline i {background:linear-gradient(90deg,var(--nf-secondary),var(--nf-tech));box-shadow:0 0 14px var(--nf-tech);}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) #prompt {font-weight:650;letter-spacing:-.035em;}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) #stim {
+ min-height:300px; border:1px solid var(--nf-line);border-radius:16px; padding:32px 12px 26px;
+ background:radial-gradient(ellipse at center,#192233 0%,#0a111c 75%);box-shadow:inset 0 0 38px #0006,0 8px 25px #0004;
+}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) #stim::before {
+ content:var(--nf-module);z-index:0;position:absolute;inset:10px 12px auto; height:15px;mask-image:none;background:none;color:var(--nf-tech);opacity:.75;font:10px var(--mono);letter-spacing:.12em;pointer-events:none;text-align:left;
+}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) #stim::after {
+ z-index:-1; inset:7px; height:auto; transform:none;mask-image:none;opacity:.7;border-radius:10px;
+ background:linear-gradient(var(--nf-tech),var(--nf-tech)) left top/14px 1px,linear-gradient(var(--nf-tech),var(--nf-tech)) left top/1px 14px,linear-gradient(var(--nf-tech),var(--nf-tech)) right bottom/14px 1px,linear-gradient(var(--nf-tech),var(--nf-tech)) right bottom/1px 14px;
+ background-repeat:no-repeat;pointer-events:none;
+}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .choice {
+ background:linear-gradient(155deg,#202d3d,#111b29 75%);border:1px solid #3a495c;border-radius:12px;min-height:60px;gap:8px;padding:10px;justify-content:flex-start;box-shadow:0 4px 0 #080e18,inset 0 1px 0 #ffffff13;overflow-wrap:normal;
+}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .choice:not(:disabled):is(:hover,:focus-visible) {border-color:var(--nf-tech);background:#233447;box-shadow:0 4px 0 #080e18,0 0 18px color-mix(in srgb,var(--nf-tech) 25%,transparent);}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .choice.answer-hit {border-color:#6ae8c1;background:#183b33;}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .choice.answer-miss {border-color:#e7af7e;background:#382b28;}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .choice .key {background:#0b1320;border:1px solid #536077;color:#c6d1e1;flex-shrink:0;border-radius:6px;}
+.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .answer-content {flex:1;justify-content:center;text-align:center;line-height:1.3;gap:7px;}
+/* 01 // Prism: static neutral optics, ink stays the original colour. */
+.exercise-screen[data-game="1"] .bigstim {animation:none;filter:none;text-shadow:0 0 18px color-mix(in srgb,currentColor 28%,transparent);position:relative;max-width:100%;padding:22px 5px;font-size:clamp(34px,6vw,70px);font-weight:800;letter-spacing:.025em;}
+.exercise-screen[data-game="1"] #stim {background:radial-gradient(ellipse 70% 45% at 50% 50%,#22283a,#0a111c);}
+.exercise-screen[data-game="1"] #stim:has(.bigstim) .bigstim::before {content:"";position:absolute;inset:0 -6px;border-block:1px solid #b7c0e12b;pointer-events:none;}
+.exercise-screen[data-game="1"] .stroop-rule-badge {display:inline-block;margin:0 8px 4px 0;padding:6px 9px;border-radius:6px;letter-spacing:.06em;}
+.exercise-screen[data-game="1"] .answer-swatch {flex:0 0 22px;width:22px;height:22px;border-radius:7px;background:linear-gradient(145deg,#ffffff40,transparent 50%),var(--ink);box-shadow:0 0 8px color-mix(in srgb,var(--ink) 40%,transparent);}
+/* 02 // Vector: equal-weight glyphs with a restrained centre marker. */
+.exercise-screen[data-game="2"] .bigstim {background:#101b28;border:1px solid #476375;border-radius:10px;box-shadow:0 10px 30px #0006;max-width:100%;padding:18px 6px;letter-spacing:0;font-size:clamp(21px,4.1vw,47px);gap:5px;white-space:nowrap;}
+.exercise-screen[data-game="2"] .flank {opacity:1;filter:none;color:#d2dfe9;}
+.exercise-screen[data-game="2"] .flank-center-target {color:#d2dfe9;transform:none;margin:0 2px;position:relative;text-shadow:none;}
+.exercise-screen[data-game="2"] .flank-center-target::after {content:"";position:absolute;bottom:-10px;left:20%;right:20%;height:2px;background:#91d4e1;border-radius:2px;}
+.exercise-screen[data-game="2"] .flank-arrow {font-size:25px;font-style:normal;color:var(--nf-tech);}
+.exercise-screen[data-game="2"] .flanker-btn-art {font-size:14px;gap:6px;}
+/* 03 // Sentinel: a static instrument dial, no target-dependent lighting. */
+.exercise-screen[data-game="3"] #stim .bigstim,.exercise-screen[data-game="4"] #stim .bigstim {display:grid;place-items:center;position:relative;isolation:isolate;width:clamp(140px,42vw,180px);height:clamp(140px,42vw,180px);border:1px solid #526074;border-radius:50%;background:radial-gradient(circle,#182635,#0a1420 74%);box-shadow:0 0 0 10px #0b1420,0 0 0 11px #344c58,inset 0 0 24px #0006;color:#f0f5ff;text-shadow:none;font-size:clamp(46px,10vw,70px);}
+.exercise-screen[data-game="3"] #stim .bigstim::before {content:"";position:absolute;inset:-22px;border-radius:50%;background:repeating-conic-gradient(from -1deg,#78d8bd70 0deg 1deg,transparent 1deg 15deg);mask-image:radial-gradient(circle,transparent 65%,#000 66% 71%,transparent 72%);pointer-events:none;}
+.exercise-screen[data-game="3"] .tactical-trigger-label,.exercise-screen[data-game="4"] .tactical-trigger-label {font-size:14px;letter-spacing:.025em;color:#e6eff8;gap:8px;}
+.exercise-screen[data-game="3"] .trigger-spark,.exercise-screen[data-game="4"] .trigger-spark {color:var(--nf-tech);font-style:normal;filter:none;}
+/* 04 // Aegis: symmetric gate housing; neither Go nor No-Go receives extra emphasis. */
+.exercise-screen[data-game="4"] #stim .bigstim {border-radius:23px;border:1px solid #937a65;box-shadow:0 0 0 9px #111a25,0 0 0 10px #665646,inset 0 0 22px #0007;}
+.exercise-screen[data-game="4"] #stim .bigstim::after {content:"";position:absolute;inset:-19px;clip-path:polygon(16% 0,84% 0,100% 16%,100% 84%,84% 100%,16% 100%,0 84%,0 16%);border:1px dashed #d8b38255;pointer-events:none;}
+.exercise-screen[data-game="4"] #stim .soundglyph {max-width:100%;overflow:hidden;}
+/* 05 // Parallax: calibrated quadrant display, uncluttered targets and fixation. */
+.exercise-screen[data-game="5"] .spatial {width:min(440px,100%);height:clamp(205px,34vw,260px);border:1px solid #6e82ae70;border-radius:14px;background:#111c2d;box-shadow:inset 0 0 24px #0005;}
+.exercise-screen[data-game="5"] .spatial::before {background:linear-gradient(#92a9d226,#92a9d226) center/100% 1px no-repeat,linear-gradient(#92a9d226,#92a9d226) center/1px 100% no-repeat;}
+.exercise-screen[data-game="5"] .spatial i {color:#e0e8f4;text-shadow:none;font-size:clamp(22px,5vw,30px);font-style:normal;}
+.exercise-screen[data-game="5"] .spatial b {color:#e0e8f4;text-shadow:none;font-size:19px;}
+.exercise-screen[data-game="5"] .spatial-quad-art {font-size:13px;line-height:1.3;}
+/* 06 // Spectrum: square optical array keeps edge cells as visible as central cells. */
+.exercise-screen[data-game="6"] .radargrid {width:min(326px,100%);aspect-ratio:1;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:1fr;padding:10px;gap:3px;border-radius:13px;background:#101b27;border:1px solid #587e87;box-shadow:0 0 0 4px #0c1420;}
+.exercise-screen[data-game="6"] .radargrid::before {display:none;}
+.exercise-screen[data-game="6"] .radargrid>span {min-width:0;display:flex;align-items:center;justify-content:center;position:relative;border:1px solid #71869b22;border-radius:5px;background:#152331;text-shadow:none;font-size:clamp(16px,3.6vw,24px);line-height:1;}
+.exercise-screen[data-game="6"] .radargrid sup {font-size:8px;margin-left:1px;}
+.exercise-screen[data-game="6"] .search-binary-art {font-size:13px;gap:6px;color:#d9e8f4;}
+.exercise-screen[data-game="6"] .search-binary-art .sym {font-style:normal;color:var(--nf-tech);font-size:18px;}
+/* Larger cover thumbnails; artwork also feeds existing intro/session banners. */
+.exerciseitem:is([data-cover="1"],[data-cover="2"],[data-cover="3"],[data-cover="4"],[data-cover="5"],[data-cover="6"]) .exercise-cover {height:144px;background:#0a111c;}
+.exerciseitem:is([data-cover="1"],[data-cover="2"],[data-cover="3"],[data-cover="4"],[data-cover="5"],[data-cover="6"]) .exercise-cover::before {inset:0;background-position:65% 50%;}
+.exerciseitem:is([data-cover="1"],[data-cover="2"],[data-cover="3"],[data-cover="4"],[data-cover="5"],[data-cover="6"]) .exercise-cover::after {background:linear-gradient(90deg,#0a111c9c,transparent 55%);}
+@media(max-width:899px){
+ .exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .decision-arena #stim {min-height:240px!important;padding:29px 10px 18px!important;}
+ .exercise-screen[data-game="6"] .decision-arena #stim {min-height:0!important;}
+ .exercise-screen[data-game="2"] .bigstim {font-size:clamp(20px,6vw,45px);}
+}
+@media(min-width:900px) and (max-width:1250px){
+ .exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .decision-arena {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);}
+ .exercise-screen:is([data-game="1"],[data-game="2"],[data-game="5"],[data-game="6"]) .choicebar {grid-template-columns:1fr!important;}
+}
+@media(max-width:390px){.exercise-screen[data-game="2"] .flanker-btn-art,.exercise-screen[data-game="5"] .spatial-quad-art,.exercise-screen[data-game="6"] .search-binary-art {font-size:12px;}.exercise-screen[data-game="1"] .choice {padding:8px 5px;}.exercise-screen[data-game="1"] .answer-swatch{flex-basis:16px;width:16px;height:16px;}}
+@media(prefers-reduced-motion:reduce){.exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) .choice {transition:none;}}
+.high-contrast .exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) :is(#stim,.choice,.spatial,.radargrid) {background:#080b10;border-color:#a9bac9;box-shadow:none;}
+.high-contrast .exercise-screen:is([data-game="1"],[data-game="2"],[data-game="3"],[data-game="4"],[data-game="5"],[data-game="6"]) #stim::after {display:none;}

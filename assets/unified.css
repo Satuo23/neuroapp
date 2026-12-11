@@ -1,0 +1,53 @@
+/* Unified NeuroForge palette. Last-loaded presentation layer; stimulus colours remain task-specific. */
+:root{--bg:#050b16;--sidebar:#081321;--panel:#0b1727;--line:#29455e;--text:#e9f3ff;--mute:#a5bad0;--mint:#70e2ff;--accent:var(--mint);color-scheme:dark;}
+body{background:radial-gradient(ellipse at 80% 0%,#10233c 0%,#050b16 45%,#030711 90%);min-height:100dvh;color:var(--text);}
+body:not(.in-session) #app>aside{background:linear-gradient(165deg,#0b192b,#050b16 80%);border-color:#28435b;}
+body:not(.in-session) .mainwrap>header{background:#081321;border-color:#25415b;box-shadow:0 3px 24px #0005;}
+body:not(.in-session) .navitem{color:#a2b9ce;border-radius:6px;}
+body:not(.in-session) .navitem:hover{background:#132b43;color:#e0f7ff;}
+body:not(.in-session) .navitem.active{background:linear-gradient(90deg,#0d304b,#0b182a);border-color:#2d668a;color:#9cecff;box-shadow:inset 3px 0 #62dfff,0 0 16px #1788c61c;}
+.brand img,.mobile-brand img{filter:drop-shadow(0 0 8px #53dcff80);}.online i{box-shadow:0 0 9px #5feaff;}
+body:not(.workspace-home) :is(.panel,.labcard,.stat,dialog){background:linear-gradient(145deg,#101f33,#08111f 78%);border-color:var(--line);box-shadow:inset 0 1px #9bc8ff0b,0 6px 20px #0003;}
+body.in-session .sessionpanel.tutorial{background:radial-gradient(ellipse at 50% 25%,#152b43,#07111e 75%);border-color:#315671;}
+body.in-session .exercise-screen[data-game]{background-color:#07111e;}
+body:not(.in-session) :is(.exerciseitem,.labcard):hover{border-color:#6bceff;box-shadow:0 0 18px #289eff24;}
+body .btn.primary{background:linear-gradient(120deg,#b7f6ff,#59d9ff 60%,#71a7ff);color:#031728;border-color:#a4ebff;box-shadow:0 0 16px #35b9ff30;}
+body .btn.primary:hover{background:#c7faff;}
+body .btn.secondary,body .btn.outline{background:linear-gradient(135deg,#17334e,#0b192b);color:#d4eaff;border-color:#396886;}
+body .btn.secondary:hover,body .btn.outline:hover{border-color:#6ce5ff;}
+body :is(.tab.selected,.badge){color:#a1eaff;background:#0e2a40;border-color:#346683;}
+body :is(.searchbox,.field select,.field input:not([type=checkbox]):not([type=range]),textarea){background:#081626;border-color:#355772;color:#e5f2ff;}
+body :is(.tileicon,.emptyicon,.avatar,.tutorialicon){background:#11283e;border-color:#365974;}
+body .setrow input:checked{background:#1c5976;border-color:#5cb9d9;}
+body .progressline{background:#1a3048;}body .progressline i{background:linear-gradient(90deg,#2d98f7,#77e9ff,#a897ff);}
+body .lab-banner[data-lab]::before{background-image:var(--lab-art);}
+body .introhead[data-art]::after,body .sessionbar[data-art]::after{background:linear-gradient(90deg,#081524ff,#081524d9 45%,#08152422 100%);}
+body .pagelead h1,body .introhead h1{color:#edf7ff;}
+body #toast{background:#102b40;border-color:#487fa0;color:#e0f5ff;}
+body .session-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;position:relative;z-index:2;align-self:center;}
+body.in-session .sessionbar[data-art]{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;overflow:visible;}
+body.in-session .sessionbar[data-art]>div:first-child{flex:1 1 180px;min-width:0;}
+body.in-session .session-actions .btn{min-height:44px;padding:8px 12px;white-space:nowrap;font-size:12px;align-self:center;}
+body.in-session .session-actions .session-home{color:#a4edff;border-color:#63c4ef;box-shadow:0 0 12px #3597d02b;}
+body.in-session .sessionbar[data-art]::before,body.in-session .sessionbar[data-art]::after{pointer-events:none;}
+body .row-actions{flex-wrap:wrap;}
+body.in-session .exercise-screen[data-game="30"] #stim{min-height:315px;}
+body.in-session .exercise-screen[data-game="30"] .constellation{width:min(100%,560px);height:290px;max-width:100%;}
+body.in-session .exercise-screen[data-game="30"] .constellation b{left:50%;top:50%;width:clamp(100px,24%,145px);height:auto;aspect-ratio:1;padding:10px;white-space:normal;text-align:center;overflow-wrap:anywhere;font-size:clamp(13px,2vw,20px);}
+body.in-session .exercise-screen[data-game="30"] .constellation button{width:43%;max-width:210px;min-height:56px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:clamp(12px,1.6vw,16px);padding:8px;gap:3px;}
+body.in-session .exercise-screen[data-game="30"] .constellation [data-node="0"]{top:12%;left:50%;}
+body.in-session .exercise-screen[data-game="30"] .constellation [data-node="1"]{top:86%;left:22%;}
+body.in-session .exercise-screen[data-game="30"] .constellation [data-node="2"]{top:86%;left:78%;}
+body.in-session .exercise-screen[data-game="30"] .node-index{font:9px var(--mono);color:#b7c3ff;letter-spacing:.15em;}
+body.in-session .exercise-screen[data-game="30"] .constellation button:is(:hover,:focus-visible){border-color:#d4c4ff;box-shadow:0 0 20px #9b85ff77;}
+body.in-session .exercise-screen[data-game="30"] .arena #responses{display:none!important;}
+body.in-session .exercise-screen[data-game="30"] .feedback{width:min(100%,650px);margin:auto;}
+body.high-contrast{--line:#879bb0;--mute:#dce8f0;--text:#fff;}
+body.high-contrast :is(.panel,.atlas-panel,.atlas-lab,.atlas-exercise,.atlas-metric,dialog){border-color:#879bb0;}
+body.high-contrast .atlas h1 span{background:none;-webkit-text-fill-color:#d6faff;filter:none;}
+body.high-contrast .session-actions .btn{border-color:#d6faff;}
+@media(max-width:600px){body.in-session .session-actions{gap:6px;}body.in-session .session-actions .btn{min-height:44px;padding:7px 10px;}body.in-session .exercise-screen[data-game="30"] #stim{min-height:290px;}body.in-session .exercise-screen[data-game="30"] .constellation{height:260px;}}
+@media(orientation:landscape) and (max-height:550px){body.in-session .sessionbar[data-art]>div:first-child{flex-basis:160px;}body.in-session .exercise-screen[data-game="30"] #stim{min-height:245px;}body.in-session .exercise-screen[data-game="30"] .constellation{height:230px;}body.in-session .exercise-screen[data-game="30"] .constellation b{width:90px;}}
+body .lab-banner[data-lab]{isolation:isolate;background:linear-gradient(130deg,#12263b,#08111f);border-color:#355b78;}
+body .lab-banner[data-lab]::before{content:"";position:absolute;inset:0 0 0 26%;z-index:0;background:var(--lab-art) right center/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 65%);pointer-events:none;}
+body .lab-banner[data-lab]>div{position:relative;z-index:1;}

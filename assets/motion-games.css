@@ -1,0 +1,85 @@
+/* Lightspeed. The spacecraft stays on its pad until a response is recorded. */
+body.in-session #main .exercise-screen[data-game="16"] .arena #stim{
+  padding:0;overflow:hidden;background:#202d43 url("./motion/launch-canyon.png") center/cover no-repeat
+}
+#main .exercise-screen[data-game="16"] #stim .launch-bay{
+  width:100%;height:clamp(240px,25vw,355px);position:relative;isolation:isolate;overflow:hidden;image-rendering:pixelated
+}
+.flight-craft{position:absolute;left:50%;bottom:11%;height:54%;aspect-ratio:104/119;transform:translateX(-50%);transform-origin:50% 70%}
+.flight-hull,.flight-exhaust{display:block;position:absolute;image-rendering:pixelated;pointer-events:none}
+.flight-hull{inset:0;background:url("./motion/shuttle.png") center/100% 100% no-repeat;filter:drop-shadow(1px 2px 0 #1d293961)}
+.flight-exhaust{top:91%;left:27%;width:46%;aspect-ratio:50/75;background:url("./motion/exhaust.png") center/100% 100% no-repeat;opacity:0;transform-origin:50% 0}
+.flight-dust{position:absolute;bottom:9%;left:50%;width:17%;height:3.4%;transform:translateX(-50%);border-radius:50%;background:#2a2e3f7d;filter:blur(2px)}
+#main .exercise-screen[data-game="16"] #stim .flight-readout.rxsignal{
+  position:absolute;left:50%;bottom:7px;top:auto;transform:translateX(-50%);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+  padding:6px 10px;height:auto;width:auto;border:1px solid #a89f98;border-radius:5px;background:#1c2533f0;
+  box-shadow:inset 0 0 0 2px #3c4551;color:#e8dcbd;font:600 clamp(12px,1.1vw,15px) var(--mono);letter-spacing:.06em;text-transform:uppercase
+}
+.flight-lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#d2aa72;box-shadow:0 0 0 2px #111925}
+.launch-bay[data-flight="signal"] .flight-lamp,.launch-bay[data-flight="launched"] .flight-lamp{background:#c4ff8e;box-shadow:0 0 0 2px #293733,0 0 8px #b9f78780}
+#main .exercise-screen[data-game="16"] .launch-bay:is([data-flight="signal"],[data-flight="launched"]) .flight-readout{border-color:#c3e898;color:#d8ffb2}
+.launch-bay[data-flight="early"] .flight-lamp{background:#f1a191}
+.launch-bay[data-flight="launched"] .flight-craft{animation:shuttle-liftoff .94s cubic-bezier(.5,0,.66,.55) both}
+.launch-bay[data-flight="launched"] .flight-exhaust{opacity:1;animation:thruster-jet .20s ease-in-out alternate infinite}
+.launch-bay[data-flight="launched"] .flight-dust{animation:pad-wash .95s ease-out forwards}
+@keyframes shuttle-liftoff{0%{transform:translate(-50%,0)}20%{transform:translate(-50%,-3%) rotate(-1deg)}70%{transform:translate(-40%,-71%) rotate(4deg)}100%{transform:translate(-17%,-250%) rotate(9deg)}}
+@keyframes thruster-jet{from{transform:scale(.88,.77)}to{transform:scale(1,1.05)}}
+@keyframes pad-wash{0%{background:#c1b7a1;opacity:.22}35%{opacity:.75}100%{opacity:0;transform:translateX(-50%) scale(3.4,2.2)}}
+/* Orbital Balance. Pans counter-rotate around their beam joints to stay level. */
+@property --orbit-angle{syntax:"<angle>";inherits:true;initial-value:0deg}
+#main .exercise-screen[data-game="42"] .arena #stim{background:#293244 url("./motion/orbit-dome.png") center/cover no-repeat;padding:8px;overflow:hidden}
+#main .exercise-screen[data-game="42"] #stim .mass-board{
+  width:min(96%,530px);gap:4px;padding:6px 0 0;border:0;border-radius:0;background:transparent;box-shadow:none
+}
+#main .exercise-screen[data-game="42"] .mass-legend{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}
+#main .exercise-screen[data-game="42"] .mass-key{display:inline-flex;align-items:center;gap:6px;min-height:33px;padding:4px 9px;background:#22283af5;border:1px solid #a29a88;border-radius:5px;color:#fff1d1;box-shadow:0 2px 0 #161d2b}
+.orbit-instrument{--rest-angle:0deg;position:relative;isolation:isolate;width:100%;aspect-ratio:2.5}
+.orbit-stand,.orbit-beam,.orbit-pan{position:absolute;image-rendering:pixelated;pointer-events:none}
+.orbit-stand{height:78%;width:30%;bottom:1%;left:35%;background:url("./motion/fulcrum.png") center/100% 100% no-repeat}
+.orbit-arm{position:absolute;inset:0;transform:rotate(var(--orbit-angle));transform-origin:50% 29%}
+.orbit-beam{height:16%;width:69%;top:21%;left:15.5%;background:url("./motion/lever.png") center/100% 100% no-repeat}
+.orbit-pan{top:29%;height:54%;width:32%;transform:translateX(-50%) rotate(calc(-1 * var(--orbit-angle)));transform-origin:50% 0;background:url("./motion/pan.png") center/100% 100% no-repeat}
+.orbit-pan.left{left:17%}.orbit-pan.right{left:83%}
+.orbit-load{position:absolute;left:2%;right:2%;bottom:27%;display:flex;align-items:flex-end;justify-content:center;gap:3px;color:#fff3d9;font:600 clamp(11px,1.2vw,17px) var(--sans);text-shadow:0 1px 3px #16212f}
+#main .exercise-screen[data-game="42"] .orbit-load .game-piece{--size:clamp(15px,1.7vw,24px);filter:drop-shadow(0 1px #24323b)}
+.orbit-weight{display:grid;place-items:center;min-width:1.6em;line-height:1.15;padding:2px 5px;background:linear-gradient(135deg,#69677a,#3c4459);border:1px solid #f2d5a6;box-shadow:inset -2px -2px #31384b,0 1px 1px #262839;border-radius:4px;font:700 clamp(15px,1.6vw,22px) var(--mono);color:#ffedca}
+.orbit-instrument[data-result]{--orbit-angle:var(--rest-angle);animation:orbit-settle .86s ease-in-out both}
+.orbit-instrument[data-result="level"] .orbit-weight{background:#394e4c;border-color:#d4e9bf;color:#edffda}
+.orbit-instrument[data-result] .orbit-weight{animation:weight-seat .28s cubic-bezier(.45,0,.85,1) both}
+@keyframes orbit-settle{0%,14%{--orbit-angle:0deg}42%{--orbit-angle:calc(var(--rest-angle) + 3deg)}68%{--orbit-angle:calc(var(--rest-angle) - 1.3deg)}86%{--orbit-angle:calc(var(--rest-angle) + .5deg)}100%{--orbit-angle:var(--rest-angle)}}
+@keyframes weight-seat{from{transform:translateY(-48%)}to{transform:translateY(0)}}
+#main .exercise-screen:is([data-game="16"],[data-game="42"]) #responses .scene-result{display:grid;justify-items:center;gap:4px;color:#f3ead7;line-height:1.4;margin:4px 0}
+.scene-result small{color:#c8cada;font-size:12px}.scene-result+.btn{margin-top:7px}
+@media(max-width:600px){
+  #main .exercise-screen[data-game="16"] #stim .launch-bay{height:225px}
+  #main .exercise-screen[data-game="42"] .orbit-instrument{aspect-ratio:2}
+  .flight-craft{bottom:16%}
+  #main .exercise-screen[data-game="42"] .orbit-pan{width:34%}
+  #main .exercise-screen[data-game="42"] .orbit-load{gap:2px}
+  #main .exercise-screen[data-game="42"] .orbit-load .piece-group{gap:2px}
+}
+body.high-contrast.in-session #main .exercise-screen:is([data-game="16"],[data-game="42"]) .arena #stim{background:#111722}
+@media(prefers-reduced-motion:reduce){
+  .launch-bay[data-flight] :is(.flight-craft,.flight-exhaust,.flight-dust),.orbit-instrument[data-result],.orbit-instrument[data-result] .orbit-weight{animation:none!important}
+  .launch-bay[data-flight="launched"] .flight-craft{transform:translate(-50%,-18%)}
+}
+body.reduced-motion .launch-bay[data-flight] :is(.flight-craft,.flight-exhaust,.flight-dust),body.reduced-motion .orbit-instrument[data-result],body.reduced-motion .orbit-instrument[data-result] .orbit-weight{animation:none!important}
+body.reduced-motion .launch-bay[data-flight="launched"] .flight-craft{transform:translate(-50%,-18%)}
+/* Dust clears along the pad after ignition; the bearing lights once the loads agree. */
+.launch-bay[data-flight="launched"]::before,.launch-bay[data-flight="launched"]::after{
+  content:"";position:absolute;bottom:8%;left:50%;width:14%;height:9%;border-radius:50%;
+  background:radial-gradient(ellipse,#d6c6b1 15%,#b1a5a580 52%,transparent 71%);
+  pointer-events:none;opacity:0;animation:launch-cloud .95s ease-out both
+}
+.launch-bay[data-flight="launched"]::before{--outward:-145%}
+.launch-bay[data-flight="launched"]::after{--outward:52%}
+@keyframes launch-cloud{0%{transform:translateX(-50%) scale(.25);opacity:0}24%{opacity:.68}100%{transform:translateX(var(--outward)) scale(1.55,.72);opacity:0}}
+.orbit-instrument[data-result="level"]::after{
+  content:"";position:absolute;left:50%;top:29%;width:22px;height:22px;border-radius:50%;border:1px solid #dcf4cf;
+  pointer-events:none;opacity:0;animation:bearing-pulse .8s .18s ease-out both
+}
+@keyframes bearing-pulse{0%{opacity:0;transform:translate(-50%,-50%) scale(.8)}18%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}}
+@media(prefers-reduced-motion:reduce){
+  .launch-bay[data-flight="launched"]::before,.launch-bay[data-flight="launched"]::after,.orbit-instrument[data-result="level"]::after{animation:none}
+}
+body.reduced-motion .launch-bay[data-flight="launched"]::before,body.reduced-motion .launch-bay[data-flight="launched"]::after,body.reduced-motion .orbit-instrument[data-result="level"]::after{animation:none}

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="448" viewBox="0 0 640 448" fill="none">
+  <defs>
+    <radialGradient id="body" cx=".46" cy=".39" r=".68">
+      <stop stop-color="#315b4f"/>
+      <stop offset="1" stop-color="#112823"/>
+    </radialGradient>
+    <linearGradient id="trace" x1="95" y1="65" x2="318" y2="373" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b4f6d6"/>
+      <stop offset=".49" stop-color="#78bba2"/>
+      <stop offset="1" stop-color="#518875"/>
+    </linearGradient>
+    <radialGradient id="scope">
+      <stop offset=".55" stop-color="#4b806e" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#28584b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="hatch" x="0" y="0" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 5 5 0" stroke="#c3fce0" stroke-opacity=".12" stroke-width=".7"/>
+    </pattern>
+    <path id="hemisphere" d="M307 98c-6-30-30-47-57-51-25-4-43 8-61 14-19 7-36 2-54 18-10 9-12 24-22 35-10 12-29 15-37 33-7 16-1 31-6 49-5 16-16 25-13 45 3 19 12 24 15 43 3 17 2 31 16 46 11 12 27 12 42 22 11 7 18 23 35 30 18 7 29 2 45 4 17 3 33 15 54 9 26-7 38-21 43-55 4-26-4-50-1-77 3-27 7-45 5-69-3-34 0-69-4-96Z"/>
+    <clipPath id="edge"><use href="#hemisphere"/></clipPath>
+    <g id="half">
+      <use href="#hemisphere" fill="url(#body)" stroke="url(#trace)" stroke-width="1.65"/>
+      <g clip-path="url(#edge)">
+        <use href="#hemisphere" fill="url(#hatch)"/>
+        <g stroke="url(#trace)" stroke-width="1.2" stroke-linecap="round">
+          <path d="M298 100c-7-33-39-52-67-42-22 8-29 24-54 22-24-2-42 9-48 25-6 15-1 27 18 28 20 1 28-22 54-24 26-2 43 15 40 34-3 18-20 22-41 18-25-5-35 5-36 22-2 19 19 35 39 29 29-10 57-15 81-2 18 10 25 25 30 48"/>
+          <path d="M288 102c-8-23-24-36-47-34-27 3-34 25-60 25-17 0-32 5-33 14-1 13 14 12 26 4 16-12 34-14 55-6 23 8 31 25 24 43-9 26-35 26-53 23-17-3-27 2-25 14 3 15 18 22 37 14 35-15 65-9 82 7 9 8 16 17 19 28"/>
+          <path d="M277 103c-6-18-19-27-35-26-16 1-22 13-16 18 5 4 12 1 19 3 15 4 29 24 26 42-3 32-29 37-44 38-10 1-18-3-27-2-7 1-11 6-9 10 4 6 13 4 22 0 37-14 68-9 85 4 7 6 10 12 13 17"/>
+          <path d="M301 131c-2-11-7-16-15-18-13-3-7 13-9 26-4 22-14 35-22 39m46-25c-3-13-15-12-15 2 0 12-7 18-15 24m38-14c-9-12-13 2-16 12"/>
+          <path d="M122 123c-7 12-17 15-23 26-10 17-4 35-16 51-11 15-16 27-13 45 4 20 11 23 12 40 1 17 11 34 25 40 15 6 26 3 38 13 10 8 17 23 35 27 14 4 28-1 43 5 17 7 34 14 53 5 14-7 22-16 26-38"/>
+          <path d="M118 141c-13 8-14 24-16 37-2 13-8 22-13 32-12 21-9 34 1 49 8 12 5 24 9 36 5 17 18 19 33 22 18 4 33 15 43 27 10 12 20 10 35 11 12 0 26 7 37 11 24 8 49-10 46-39-1-17-8-26-17-45-9-17-9-30-24-35-16-6-32 9-29 23 3 12 19 20 27 33 10 17 6 30-5 33-10 3-22-4-33-9-19-7-29 0-42-8-13-8-17-20-26-31-11-14-29-18-37-30-11-16-8-30 3-43 11-14 20-20 16-36-2-9-10-17-8-27 3-15 15-13 24-17 8-4 12-14 25-18 12-4 27-2 31 6 5 11-6 17-24 12-14-4-25 0-26 11"/>
+          <path d="M146 155c-8 6-13 15-10 29 3 13 2 24-11 37-11 10-12 26 1 36 11 8 25 7 36 20 8 10 11 22 23 27 12 5 22 1 35 8 8 4 15 10 19 5 5-6-10-17-17-24-10-10-17-28-8-42 9-15 28-22 43-15 19 9 21 26 30 42 7 14 13 25 14 42"/>
+          <path d="M146 174c3 14 6 35-7 51-8 10-11 16-4 23 6 7 23 6 36 20 10 10 12 22 23 25 10 3 16 5 20 1m-61-105c2 9-2 15 4 27 5 10 15 12 33 9 20-4 36-17 66-11 25 5 35 17 46 37m-143-18c-11-3-18 2-14 8 6 8 20 2 33 12s13 20 24 23m-29-32c18 1 28-6 44-13 15-6 35-5 47 0 20 9 26 26 32 41"/>
+          <path d="M106 217c-8 11-11 23-3 36 6 10 18 16 28 22 15 10 17 27 32 39 10 7 22 13 35 12 16-1 21 9 36 12 17 3 32-7 28-22-4-16-14-24-24-35-7-7-8-17 1-22 10-6 18 5 22 14 6 14 12 24 16 32 7 17 6 32-5 43-12 12-25 11-42 2-17-8-33-6-44-9-16-7-27-19-43-26-11-5-23-7-30-17-6-9-6-20-13-28"/>
+        </g>
+        <g stroke="#d6ffe7" stroke-width="1" stroke-opacity=".55" stroke-dasharray="1 5">
+          <path d="M85 183 153 143 216 160 279 104m-179 184 67-46 58 29 54-59M133 334l58-42 61 38 44-44"/>
+        </g>
+        <g fill="#c9fbe0">
+          <circle cx="153" cy="143" r="2.5"/><circle cx="216" cy="160" r="3"/><circle cx="279" cy="104" r="2"/>
+          <circle cx="167" cy="242" r="3"/><circle cx="225" cy="271" r="2.5"/><circle cx="279" cy="212" r="2.7"/>
+          <circle cx="191" cy="292" r="2.2"/><circle cx="252" cy="330" r="3"/>
+        </g>
+      </g>
+    </g>
+  </defs>
+
+  <ellipse cx="320" cy="218" rx="307" ry="213" fill="url(#scope)"/>
+  <g stroke="#91c9b5" stroke-opacity=".38">
+    <circle cx="320" cy="220" r="207" stroke-dasharray="2 6"/>
+    <circle cx="320" cy="220" r="193" stroke-opacity=".22"/>
+    <path d="M320 8v422M28 220h584" stroke-dasharray="3 7"/>
+    <path d="M33 83V42h42m489 0h42v41M33 353v41h42m489 0h42v-41"/>
+    <path d="M304 22h32m-32 395h32M103 204v32m434-32v32"/>
+  </g>
+  <g transform="translate(320 220) rotate(-12) scale(.74 .92) translate(-320 -220)">
+    <use href="#half"/>
+    <use href="#half" transform="translate(640 0) scale(-1 1)"/>
+  </g>
+  <g stroke="#a4efcc" stroke-opacity=".85" stroke-width="1">
+    <path d="M151 143h-39L91 122H51m404 181h40l21 21h58"/>
+    <circle cx="151" cy="143" r="4" fill="#203a33"/><circle cx="455" cy="303" r="4" fill="#203a33"/>
+    <path d="M47 116v12m-6-6h12m532 196v12m-6-6h12"/>
+  </g>
+  <g fill="#bbdbce" font-family="monospace" font-size="9" letter-spacing="1.25">
+    <text x="44" y="109">L / 01</text><text x="541" y="344">R / 02</text>
+    <text x="49" y="62" fill="#83a99a">NF • ATLAS</text>
+    <text x="518" y="62" fill="#83a99a">DORSAL VIEW</text>
+  </g>
+</svg>

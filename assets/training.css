@@ -1,0 +1,57 @@
+.account-link{display:inline-flex;align-items:center;gap:5px;max-width:140px;color:#cbe8b1;font-size:12px;min-height:40px}
+.account-link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-panel{max-width:620px;margin:auto}.account-panel form{display:grid;gap:12px;margin-top:18px}.account-panel form button{justify-self:start}
+.account-panel input{font:inherit;padding:10px;color:#eee;background:#11151d;border:1px solid #535760;border-radius:6px}
+.daily-focus{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 22px;margin:0 0 16px;background:linear-gradient(115deg,#263027,#1b2124 72%);border:1px solid #45563f;border-radius:10px;position:relative;isolation:isolate;overflow:hidden}
+.training-streak{font:11px var(--mono);color:#e7cea8;display:inline-flex;align-items:center;gap:6px}
+.daily-focus h2{margin:6px 0;font-size:clamp(18px,2.1vw,29px);line-height:1.18;letter-spacing:-.04em}
+.daily-focus h2 small{font:12px var(--mono);color:#ceebac;white-space:nowrap}
+.daily-focus p,.record-panel p{color:#c2c6c2;font-size:13px;margin:7px 0 0}
+.daily-focus .arc-play{flex-shrink:0}.daily-segments{display:flex;gap:4px;max-width:170px;margin-top:10px}.daily-segments i{height:4px;border-radius:3px;flex:1;background:#4d534d}.daily-segments .done{background:#c4f579}
+.daily-focus.celebrate:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background-image:radial-gradient(#c8ee9a 2px,transparent 3px),radial-gradient(#ecc493 2px,transparent 3px);background-size:49px 43px,83px 47px;animation:daily-finish .95s ease-out both}
+@keyframes daily-finish{0%{opacity:0;transform:translateY(-60%)}22%{opacity:.65}100%{opacity:0;transform:translateY(50%)}}
+body.reduced-motion .daily-focus.celebrate:after{animation:none}@media(prefers-reduced-motion:reduce){.daily-focus.celebrate:after{animation:none}}
+.entry-play{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 3px;position:relative;z-index:2}.entry-play .btn{min-height:45px}.entry-play .primary{min-width:135px;font-size:17px}
+.game-details{display:flex;flex-direction:column;gap:14px}.game-details>.setup{order:-1}.game-science summary{cursor:pointer;font-size:17px;font-weight:bold}
+.card-trend{border-top:1px solid #383b43;margin:0 13px;padding:7px 0;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:33px}
+.card-trend small,.chart-empty{font-size:10px;color:#b9bdc5}.card-trend svg{width:65px;height:25px;flex-shrink:0;color:var(--category)}
+.record-panel{display:grid;gap:3px;padding:16px 20px;border:1px solid #526343;border-radius:8px;background:#222b22;margin-bottom:16px}.record-panel strong{font-size:20px;color:#cff19f}
+.ability-trends{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr))}.ability-trend{display:grid;gap:6px;align-content:start;background:#20232a;border:1px solid #3d414b;padding:12px;border-radius:6px}.ability-trend svg{width:100%;color:var(--category)}.ability-trend small{color:#c5c8cf;font-size:11px}
+@media(max-width:660px){
+  .arc-library>.arc-heading{flex-direction:column;align-items:stretch;gap:11px}.arc-library .arc-search{width:100%}.arc-search input[type="search"]{min-height:42px}
+  .arc-library .arc-filters{flex-wrap:wrap;overflow:visible;gap:6px}.arc-filters button{padding:0 10px}
+  .daily-focus{align-items:flex-start;flex-direction:column;gap:12px;padding:15px}.daily-focus h2{font-size:21px}
+  .header-status{gap:7px}.account-link{max-width:80px}.card-trend{flex-wrap:wrap}.card-trend svg{width:58px}
+}
+@media(max-width:390px){.header-status .account-link{max-width:70px;min-height:44px;justify-content:center}}
+@media(max-width:350px){.header-status .arc-install{min-width:38px}.header-status .arc-install span{display:none}}
+.exerciseitem .card-trend{--category:var(--accent);grid-column:1/-1}
+
+/* The halo follows the ability colour on both library and lab cards. */
+.arc-game { --card-light: var(--category); }
+.exerciseitem { --card-light: var(--accent); }
+.arc-spot { --card-light: #9bdfcb; }
+.arc-spot[data-scene="lightspeed"] { --card-light: #e8a5a2; }
+.arc-spot[data-scene="cube-wide"] { --card-light: #b6a7e7; }
+
+:is(.arc-game, .exerciseitem.panel, .arc-spot) {
+  --card-halo: inset 0 1px 0 color-mix(in srgb, var(--card-light) 45%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--card-light) 50%, transparent),
+    0 0 9px color-mix(in srgb, var(--card-light) 30%, transparent),
+    0 7px 24px -5px color-mix(in srgb, var(--card-light) 42%, transparent);
+  transition: border-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
+}
+@media (hover:hover) {
+  #main :is(.arc-game, .exerciseitem.panel, .arc-spot):hover {
+    border-color: var(--card-light);
+    box-shadow: var(--card-halo);
+  }
+}
+#main :is(.arc-game, .exerciseitem.panel, .arc-spot):focus-within {
+  border-color: var(--card-light);
+  box-shadow: var(--card-halo);
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(.arc-game, .exerciseitem.panel, .arc-spot) { transition:none; }
+}
+body.reduced-motion :is(.arc-game, .exerciseitem.panel, .arc-spot) { transition:none; }

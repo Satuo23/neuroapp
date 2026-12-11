@@ -1,0 +1,108 @@
+globalThis.NeuroforgeProgress = (() => {
+  const dayKey=(date)=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  const sessionDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(s.localDay) ? s.localDay : dayKey(new Date(s.date));
+  const eligible=s=>s.completed!==false && !s.assessment && s.trials.length>0;
+  const ordered=list=>list.filter(eligible).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+  function median(times){
+    if(!times.length)return null;
+    times.sort((a,b)=>a-b);
+    return Math.round((times[Math.floor(times.length/2)]+times[Math.floor((times.length-1)/2)])/2);
+  }
+  function score(s){
+    const scored=s.trials.filter(t=>typeof t.correct==="boolean");
+    if(!scored.length)return null;
+    const hits=scored.filter(t=>t.correct);
+    return {accuracy:100*hits.length/scored.length,ms:median(hits.map(t=>t.rt).filter(Number.isFinite))};
+  }
+  const same=(a,b)=>a.game===b.game && a.mode===b.mode && (a.variant||"")===(b.variant||"");
+  function compare(a,b){
+    if(a.accuracy!==b.accuracy)return a.accuracy-b.accuracy;
+    return Number.isFinite(a.ms)&&Number.isFinite(b.ms)?b.ms-a.ms:0;
+  }
+  const label=x=>Math.round(x.accuracy)+"% accuracy"+(x.ms===null?"":" · "+x.ms+" ms");
+  function prior(s,all){
+    return ordered(all).filter(p=>p.id!==s.id && Date.parse(p.date)<=Date.parse(s.date) && same(s,p));
+  }
+  function comparison(s,all){
+    if(!s)return "Complete a game to start your training history.";
+    const previous=prior(s,all).at(-1);
+    if(!previous)return "First completed session in this game and mode.";
+    const a=score(s), b=score(previous);
+    if(!a||!b)return "You practised for "+Math.round(s.seconds/60)+" min this session, "+Math.round(previous.seconds/60)+" min last session.";
+    const delta=Math.round((a.accuracy-b.accuracy)*10)/10;
+    if(delta)return Math.abs(delta)+" percentage points "+(delta>0?"higher":"lower")+" accuracy than your last session.";
+    if(a.ms!==null && b.ms!==null && a.ms!==b.ms)return Math.abs(a.ms-b.ms)+" ms "+(a.ms<b.ms?"faster":"slower")+" at the same accuracy as last session.";
+    return "You matched your last session’s accuracy.";
+  }
+  function best(s,all){
+    if(!eligible(s))return "";
+    const value=score(s);
+    if(!value)return '<div class="record-panel"><strong>Practice complete</strong><p>'+comparison(s,all)+'</p></div>';
+    const earlier=prior(s,all).map(score).filter(Boolean);
+    const previous=earlier.reduce((a,b)=>!a||compare(b,a)>0?b:a,null);
+    const improved=previous && compare(value,previous)>0;
+    return `<div class="record-panel"><strong>${!previous?"First personal record":improved?"New best!":"Personal best"} </strong><b>${label(!previous||improved?value:previous)}</b><p>${comparison(s,all)}</p></div>`;
+  }
+  function spark(points,caption,large=false,percentage=false){
+    if(!points.length)return '<span class="chart-empty">Play to start your trend</span>';
+    const w=large?310:116,h=large?62:26;
+    const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+    const lo=percentage?0:Math.min(...ys),hi=percentage?100:Math.max(...ys),dx=xs.at(-1)-xs[0];
+    const xy=points.map((p,i)=>[dx?3+(p.x-xs[0])/dx*(w-6):points.length>1?3+i*(w-6)/(points.length-1):w/2,hi===lo?h/2:h-3-(p.y-lo)/(hi-lo)*(h-6)]);
+    const last=xy.at(-1);
+    return `<svg class="progress-spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="${caption}"><title>${caption}</title><path d="M2 ${h-2}H${w-2}" stroke="currentColor" opacity=".16"/><polyline points="${xy.map(p=>p.join(",")).join(" ")}" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="${last[0]}" cy="${last[1]}" r="2.7" fill="currentColor"/></svg>`;
+  }
+  function card(game,all){
+    const runs=ordered(all.filter(s=>s.game===game.id));
+    const latest=runs.at(-1);
+    if(!latest)return '<div class="card-trend"><span class="chart-empty">No sessions yet</span></div>';
+    const group=runs.filter(s=>same(s,latest)),sc=score(latest);
+    const showTime=game.lab===1 && group.some(s=>Number.isFinite(score(s)?.ms));
+    const pts=group.slice(-12).map(s=>({x:Date.parse(s.date),y:showTime?score(s)?.ms:sc?score(s)?.accuracy:s.seconds/60})).filter(p=>Number.isFinite(p.y));
+    const bestScore=group.map(score).filter(Boolean).reduce((a,b)=>!a||compare(b,a)>0?b:a,null);
+    return '<div class="card-trend"><small>'+(bestScore?'Best '+label(bestScore):group.length+' practice sessions')+'</small>'+spark(pts,showTime?"Median correct response time in milliseconds":sc?"Session accuracy trend":"Practice minutes trend",false,!!sc&&!showTime)+'</div>';
+  }
+  function abilities(all,games,labs){
+    const runs=ordered(all);
+    return '<section class="panel article"><h2>Ability trends</h2><p>Up to 30 training days per ability. Speed tracks median correct response time, scored exercises track accuracy and guided practice tracks minutes.</p><div class="ability-trends">'+labs.map((lab,i)=>{
+      const byDay=new Map();
+      for(const s of runs.filter(s=>games[s.game-1].lab===i)){
+        const day=sessionDay(s),data=byDay.get(day)||{n:0,hits:0,minutes:0,times:[]};
+        for(const t of s.trials)if(typeof t.correct==="boolean"){
+          data.n++;
+          if(t.correct){
+            data.hits++;
+            if(i===1 && Number.isFinite(t.rt))data.times.push(t.rt);
+          }
+        }
+        data.minutes+=s.seconds/60;byDay.set(day,data);
+      }
+      const timed=i===1, accuracy=!timed && [...byDay.values()].some(d=>d.n);
+      const days=[...byDay].sort(([a],[b])=>a.localeCompare(b)).filter(([,d])=>timed?d.times.length:!accuracy||d.n).slice(-30);
+      const pts=days.map(([day,d])=>({x:Date.parse(day),y:timed?median(d.times):accuracy?100*d.hits/d.n:d.minutes}));
+      const unit=timed?" ms":accuracy?"%":" min", metric=timed?"median response time":accuracy?"accuracy":"practice time";
+      const endpoints=days.length?days[0][0]+" → "+days.at(-1)[0]+" · "+Math.round(pts.at(-1).y)+unit+" "+metric:timed&&byDay.size?"No correct timed responses":"No completed sessions";
+      return `<div class="ability-trend" style="--category:${lab.color}"><strong>${lab.name}</strong>${spark(pts,lab.name+" "+metric,true,accuracy)}<small>${endpoints}</small></div>`;
+    }).join("")+'</div></section>';
+  }
+  function programme(all,plan,games,icon){
+    const now=new Date(),today=dayKey(now),runs=ordered(all),days=new Set(runs.map(sessionDay));
+    const done=new Set(runs.filter(s=>sessionDay(s)===today).map(s=>s.game));
+    const count=plan.filter(id=>done.has(id)).length,next=plan.find(id=>!done.has(id));
+    const date=new Date(now);if(!days.has(today))date.setDate(date.getDate()-1);
+    let streak=0;while(days.has(dayKey(date))){streak++;date.setDate(date.getDate()-1);}
+    const complete=plan.length>0 && count===plan.length;
+    const last=runs.at(-1);
+    return `<section class="daily-focus ${complete?"is-complete":""}"><div><span class="training-streak"><span aria-hidden="true">🔥</span> ${streak}-day training streak</span><h2>${complete?"Programme complete!":count?"Continue today’s programme":"Start today’s programme"} <small>${count}/${plan.length}</small></h2>
+      <div class="daily-segments" aria-hidden="true">${plan.map(id=>'<i class="'+(done.has(id)?'done':'')+'"></i>').join("")}</div>
+      <p>${last?games[last.game-1].name+" · "+comparison(last,all):"Choose a game to begin today’s sequence."}</p></div>
+      <a class="arc-play" href="${next?'#/exercise/'+next:complete?'#/analytics':'#/programme'}">${icon(next?"play":"arrow",15)} ${next?games[next-1].name:complete?"View performance":"Choose games"}</a></section>`;
+  }
+  function celebrate(root){
+    const el=root.querySelector(".daily-focus.is-complete");if(!el)return;
+    const key="nf.celebrated."+(globalThis.NeuroforgeAccounts.user?.id||"guest");
+    try{if(sessionStorage.getItem(key)===dayKey(new Date()))return;sessionStorage.setItem(key,dayKey(new Date()));}catch{}
+    el.classList.add("celebrate");
+  }
+  return {card,best,abilities,programme,celebrate,dayKey,sessionDay};
+})();
