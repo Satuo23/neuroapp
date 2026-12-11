@@ -1,3 +1,4 @@
+import { bindChoiceControls } from "./choice-controls.js";
 import { esc } from "./data.js";
 const examples = [
   ["The word RED appears in blue ink. The cue says “ink”.", "Blue", "Red"],
@@ -135,7 +136,7 @@ const examples = [
   ["Each row goes circle, square, triangle. What follows circle and square?", "Triangle", "Circle"],
   ["A moon equals three units. How many units balance two moons?", "Six", "Three"],
 ];
-export function addTutorialCheck(host, game, mode) {
+export function addTutorialCheck(host, game, mode, signal) {
   let example = examples[game.id - 1];
   if (game.id === 1 && mode === "Auditory Stroop")
     example = [
@@ -156,7 +157,7 @@ export function addTutorialCheck(host, game, mode) {
   block.innerHTML =
     "<h3>" +
     esc(question) +
-    '</h3><div class="choicebar">' +
+    '</h3><small>Use ← or →, or swipe toward your answer</small><div class="choicebar">' +
     answers
       .map(
         (ans, i) =>
@@ -169,7 +170,9 @@ export function addTutorialCheck(host, game, mode) {
       .join("") +
     '</div><p role="status"></p>';
   host.querySelector(".tutorialsteps").replaceWith(block);
-  block.querySelectorAll("button").forEach(
+  const buttons = [...block.querySelectorAll("button")];
+  bindChoiceControls(block, buttons, () => block.isConnected && !buttons[0].disabled, signal);
+  buttons.forEach(
     (button) =>
       (button.onclick = () => {
         const ok = answers[Number(button.dataset.cue)] === correct;

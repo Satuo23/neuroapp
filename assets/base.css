@@ -2762,6 +2762,17 @@ mark {
   .swipe-enabled #stim :is(button, select, input, textarea, a) { touch-action: manipulation; }
 }
 
+/* Directional controls need one stable left/right row at every screen size. */
+#main .exercise-screen .arena.paired-choices .choicebar,
+.cue-check.paired-choices .choicebar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.cue-check.paired-choices > small { display: block; margin-bottom: 8px; color: var(--mute); }
+.cue-check.paired-choices .btn { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.cue-check .swipe-candidate { outline: 2px solid var(--accent); }
+.swipe-enabled #responses, .paired-choices :is(#stim, #prompt), .cue-check.paired-choices { touch-action: pan-y pinch-zoom; }
+
 /* The cover artwork belongs to the briefing. The playable stimulus has its own quiet surface. */
 [data-art="optic"] { --cover: url("./media/cover-optic.webp"); }
 [data-art="sonic"] { --cover: url("./media/cover-sonic.webp"); }

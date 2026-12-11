@@ -1,3 +1,4 @@
+import { bindChoiceControls } from "./choice-controls.js";
 import { metrics } from "./metrics.js";
 import { artFamily, answerArt, firewallCue, firewallGuide } from "./game-art.js";
 import { addTutorialCheck } from "./tutorial.js";
@@ -206,7 +207,11 @@ export function launch(game, opt, host, onSave, onExit) {
     icon("play", 14) +
     (game.id === 4 ? "Practise the two packets" : "Try practice round") + "</button></section>";
   if(game.id === 4) host.querySelector(".tutorialsteps").remove();
-  else addTutorialCheck(host, game, opt.mode);
+  else {
+    const tutorialControls = new AbortController();
+    cancelCurrent = () => tutorialControls.abort();
+    addTutorialCheck(host, game, opt.mode, tutorialControls.signal);
+  }
   wireExit();
   function badge(text) {
     return '<div class="badge">' + esc(text) + "</div>";
@@ -462,7 +467,7 @@ export function launch(game, opt, host, onSave, onExit) {
       (t.input
         ? '<textarea id="written-response" aria-label="Your response" rows="4" placeholder="Write your response here…"></textarea><div id="word-count"></div>'
         : "") +
-      '<div class="response-title">' + (t.input ? 'Submit response' : t.choices.length === 1 ? 'Response' : 'Choose an answer') + '</div><div class="choicebar">' +
+      '<div class="response-title">' + (t.input ? 'Submit response' : t.choices.length === 1 ? 'Response' : t.choices.length === 2 ? 'Use ← or →, or swipe toward your answer' : 'Choose an answer') + '</div><div class="choicebar">' +
       t.choices
         .map(
           (s, i) =>
@@ -476,11 +481,8 @@ export function launch(game, opt, host, onSave, onExit) {
         )
         .join("") +
       '</div>' +
-      (!t.input && !t.check && t.choices.length >= 2
-        ? '<p class="swipe-hint">' + (t.choices.length === 2
-          ? 'Swipe left or right to choose'
-          : 'Tap an answer or swipe its card') + '</p>'
-        : '') +
+      (!t.input && !t.check && t.choices.length > 2
+        ? '<p class="swipe-hint">Tap an answer or swipe its card</p>' : '') +
       '</div><div class="trialmessage" role="status"></div><div class="trialtime"></div>' + leftHud + rightHud + '</div>' +
       levelGoal + runChain + liveSummary +
       '</section><p class="sessionnote' + (t.input ? '' : ' keyboard-note') + '">' +
@@ -920,42 +922,9 @@ export function launch(game, opt, host, onSave, onExit) {
         if (earlyPress && event.detail > 0) event.stopPropagation();
       }, true);
     }
-    // Horizontal gestures leave vertical scrolling and interactive stimuli alone.
-    if (!t.input && !t.check && t.choices.length >= 2) {
-      area.classList.add("swipe-enabled");
-      let gesture = null;
-      area.addEventListener("pointerdown", (event) => {
-        if (event.pointerType !== "touch" || !ready || !alive()) return;
-        const target = event.target;
-        const card = target.closest("[data-choice]");
-        if (target.closest("input, textarea, select, a, [data-orb], [data-node], [data-word]") ||
-            (target.closest("button") && !card)) return;
-        if (!card && (t.choices.length !== 2 || !target.closest("#stim"))) return;
-        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY,
-          choice: card ? Number(card.dataset.choice) : null };
-      }, { signal: controller.signal });
-      const clearPreview = () => area.querySelector(".swipe-candidate")?.classList.remove("swipe-candidate");
-      area.addEventListener("pointermove", (event) => {
-        if (!gesture || gesture.id !== event.pointerId) return;
-        const dx = event.clientX - gesture.x;
-        const dy = event.clientY - gesture.y;
-        clearPreview();
-        if (Math.abs(dx) < 20 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-        const index = t.choices.length === 2 ? Number(dx > 0) : gesture.choice;
-        area.querySelector('[data-choice="' + index + '"]')?.classList.add("swipe-candidate");
-      }, { signal: controller.signal });
-      area.addEventListener("pointercancel", () => { gesture = null; clearPreview(); }, { signal: controller.signal });
-      area.addEventListener("pointerup", (event) => {
-        if (!gesture || gesture.id !== event.pointerId) return;
-        const dx = event.clientX - gesture.x;
-        const dy = event.clientY - gesture.y;
-        const current = gesture;
-        clearPreview();
-        gesture = null;
-        if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-        const choice = t.choices.length === 2 ? (dx < 0 ? 0 : 1) : current.choice;
-        if (choice !== null) choose(choice);
-      }, { signal: controller.signal });
+    if (!t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
+      const buttons = [...response.querySelectorAll("[data-choice]")];
+      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal);
     }
     document.addEventListener(
       "keydown",

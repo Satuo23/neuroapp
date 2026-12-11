@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "0c9bccd78368ac54",
+  "version": "94767332be0b4856",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -88,6 +88,7 @@ self.offlineFiles = {
     "assets/media/mark.svg",
     "assets/media/ocean.mp3",
     "assets/media/rain.mp3",
+    "assets/modules/choice-controls.js",
     "assets/modules/content.js",
     "assets/modules/engine.js",
     "assets/modules/reports.js",

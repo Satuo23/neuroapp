@@ -1,0 +1,78 @@
+// Two answers are laid out left-to-right. Larger sets keep their swipe-on-card gesture.
+export function bindChoiceControls(area, buttons, isReady, signal) {
+  const paired = buttons.length === 2;
+  const options = {signal};
+  area.classList.add("swipe-enabled");
+  if (paired) {
+    area.classList.add("paired-choices");
+    buttons.forEach((button, index) => {
+      const key = index === 0 ? "ArrowLeft" : "ArrowRight";
+      button.setAttribute("aria-keyshortcuts", button.hasAttribute("data-choice") ? key + " " + (index + 1) : key);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (!isReady() || event.defaultPrevented || event.repeat || event.isComposing ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          event.target.isContentEditable || event.target.closest?.("input,textarea,select,[role=slider]")) return;
+      const button = buttons[event.key === "ArrowLeft" ? 0 : 1];
+      if (button.disabled) return;
+      event.preventDefault();
+      button.click();
+    }, options);
+  }
+
+  let gesture, preview, suppressClick = false;
+  function clearPreview() {
+    preview?.classList.remove("swipe-candidate");
+    preview = null;
+  }
+  area.addEventListener("pointerdown", event => {
+    suppressClick = false;
+    if (event.pointerType !== "touch" || !isReady()) return;
+    if (!event.isPrimary) {
+      gesture = null;
+      clearPreview();
+      return;
+    }
+    const target = event.target;
+    const button = target.closest("button");
+    if (target.isContentEditable || target.closest("input,textarea,select,a,summary,[data-orb],[data-node],[data-word]")) return;
+    if (button ? !buttons.includes(button) || button.disabled :
+        !paired || !target.closest("#stim,#responses,#prompt,.cue-check")) return;
+    gesture = {id:event.pointerId, x:event.clientX, y:event.clientY, button};
+  }, options);
+
+  function swipedButton(event, threshold) {
+    const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+    if (Math.abs(dx) < threshold || Math.abs(dx) < Math.abs(dy) * 1.4) return null;
+    return paired ? buttons[dx < 0 ? 0 : 1] : gesture.button;
+  }
+  area.addEventListener("pointermove", event => {
+    if (gesture?.id !== event.pointerId) return;
+    const candidate = swipedButton(event, 20);
+    if (candidate === preview) return;
+    clearPreview();
+    preview = candidate;
+    preview?.classList.add("swipe-candidate");
+  }, options);
+  area.addEventListener("pointercancel", () => {
+    gesture = null;
+    clearPreview();
+  }, options);
+  area.addEventListener("pointerup", event => {
+    if (gesture?.id !== event.pointerId) return;
+    const button = swipedButton(event, 55);
+    // A drag starting on an answer can also generate a native click on release.
+    suppressClick = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) >= 20;
+    gesture = null;
+    clearPreview();
+    if (button && isReady()) button.click();
+  }, options);
+  area.addEventListener("click", event => {
+    if (suppressClick && event.detail > 0) {
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, {capture:true, signal});
+}
