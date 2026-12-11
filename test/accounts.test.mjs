@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtemp, rm} from 'node:fs/promises';
+import {createServer} from 'node:net';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const app = fileURLToPath(new URL('../server.mjs', import.meta.url));
+
+test('accounts keep independent records and preferences across retries and restarts', async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'neuroforge-test-'));
+  const reservation = createServer();
+  reservation.listen(0, '127.0.0.1');
+  await once(reservation, 'listening');
+  const port = reservation.address().port;
+  await new Promise(resolve => reservation.close(resolve));
+  const origin = 'http://127.0.0.1:' + port;
+  let child;
+  async function start() {
+    child = spawn(process.execPath, [app], {
+      env: {...process.env, PORT: String(port), DATA_DIR: directory, BIND_HOST: '127.0.0.1', PUBLIC_ORIGIN: origin},
+      stdio: ['ignore', 'pipe', 'inherit']
+    });
+    await new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('exit', code => reject(Error('Startup failed (' + code + ')')));
+      child.stdout.once('data', resolve);
+    });
+  }
+  async function stop() {
+    if (child?.exitCode === null && child?.signalCode === null) {
+      const stopped = once(child, 'exit');
+      child.kill();
+      await stopped;
+    }
+  }
+  t.after(async () => {
+    await stop();
+    await rm(directory, {recursive: true, force: true});
+  });
+  await start();
+  function post(route, body, cookie = '', from = origin) {
+    return fetch(origin + '/api/' + route, {
+      method: 'POST', headers: {Origin: from, 'Content-Type': 'application/json', Cookie: cookie}, body: JSON.stringify(body)
+    });
+  }
+  async function me(cookie = '') {
+    const response = await fetch(origin + '/api/me', {headers: {Cookie: cookie}});
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return response.json();
+  }
+  const credentials = {name: 'example.player', password: 'sample-only phrase 123'};
+  const signup = await post('register', credentials);
+  assert.equal(signup.status, 200);
+  const cookie = signup.headers.getSetCookie()[0].split(';')[0];
+  assert.match(signup.headers.getSetCookie()[0], /HttpOnly/);
+  const owner = (await signup.json()).user.id;
+  const session = {id: 'fixture-1', game: 16, mode: 'Visual', date: new Date().toISOString(), seconds: 12, trials: [{correct: true, rt: 304}]};
+  const write = () => post('session', {owner, value: session}, cookie);
+  assert.equal((await write()).status, 200);
+  assert.equal((await write()).status, 200);
+  const pref = (first, value) => post('preference', {owner, key: 'plan', value, revision: String(first).padStart(16, '0')+'-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
+  assert.equal((await pref(220, [16, 24])).status, 200);
+  assert.equal((await pref(110, [1, 2])).status, 200);
+  assert.equal((await post('session', {owner, value: session}, cookie, 'http://other.invalid')).status, 403);
+  const other = await post('register', {name: 'another.player', password: credentials.password});
+  const otherCookie = other.headers.getSetCookie()[0].split(';')[0];
+  assert.equal((await post('session', {owner, value: session}, otherCookie)).status, 401);
+  assert.deepEqual((await me(otherCookie)).sessions, []);
+  assert.equal((await fetch(origin + '/private/training.sqlite')).status, 404);
+  await stop();
+  await start();
+  const restored = await me(cookie);
+  assert.deepEqual(restored.sessions, [session]);
+  assert.deepEqual(restored.prefs.plan, [16, 24]);
+  assert.equal((await post('logout', {owner}, cookie)).status, 200);
+  assert.equal((await me(cookie)).user, null);
+  assert.equal((await post('login', {...credentials,password: 'a different password'})).status, 401);
+  assert.equal((await post('login', credentials)).status, 200);
+});
