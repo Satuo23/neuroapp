@@ -41,3 +41,14 @@
 body.reduced-motion .studio-home .arc-game,body.reduced-motion .studio-home .arc-game:hover {transform:none!important;transition:none}
 body.reduced-motion .card-back {animation:none}
 @media(forced-colors:active){.studio-home .arc-game,.card-flip{border:1px solid CanvasText}.card-illustration{filter:none}}
+
+/* Layered illustrated cover and polished glass chassis. */
+#main .studio-home .arc-game {border-radius:18px;background:linear-gradient(155deg,#253651,#10192c 48%,#080e1d);
+ border-color:color-mix(in srgb,var(--category) 60%,#38506b);
+ box-shadow:inset 0 1px #ffffff46,inset 0 -1px #000a,0 15px 32px #0009,0 0 18px color-mix(in srgb,var(--category) 16%,transparent)}
+.studio-home .arc-game .arc-cover {aspect-ratio:1.9;background:
+ radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--category) 25%,transparent),transparent 65%),
+ repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 24px),
+ linear-gradient(140deg,color-mix(in srgb,var(--category) 14%,#121c32),#070d1b)}
+.studio-home .card-illustration {filter:drop-shadow(0 3px 5px #0008) drop-shadow(0 0 8px color-mix(in srgb,var(--category) 65%,transparent))}
+.studio-home .arc-game-info {background:linear-gradient(165deg,#ffffff0b,transparent 65%)}
