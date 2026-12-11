@@ -60,3 +60,9 @@ body.reduced-motion .firewall-lanes em,body.reduced-motion .firewall-meter i {an
 .run-review-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:8px}
 .run-review-stats div {display:grid;align-content:start;padding:9px;border:1px solid #415a4f;border-radius:7px;background:#111d20}
 .run-review-stats small {color:#ceded4}.run-review-stats strong {font-size:21px;color:#e4f6df}
+
+.firewall-guide {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:12px 0;text-align:left}
+.firewall-guide>div {display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #866558;border-radius:8px;background:#241d29;color:#ffe7d6}
+.firewall-guide .firewall-example {display:grid;place-items:center;flex:0 0 34px;height:34px;border:1px solid #fee0b9;border-radius:6px;background:#513849;color:#fff0d6;font:bold 22px/1 system-ui;box-shadow:0 0 9px #ffad7b45}
+.firewall-guide strong {font-size:14px}
+.firewall-guide p {font-size:12px;line-height:1.4;margin:3px 0 0;color:#f5decf}

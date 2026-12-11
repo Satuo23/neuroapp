@@ -1,5 +1,5 @@
 const PREFIX = "neuroforge-arcade-" + self.registration.scope + "-";
-const CACHE = PREFIX + "6430aef2e72e";
+const CACHE = PREFIX + "538ca36c0f9f";
 const FILES = [
   "./index.html",
   "./manifest.webmanifest",
