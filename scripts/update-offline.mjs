@@ -17,12 +17,11 @@ async function filesUnder(directory) {
 const files = ["index.html", "manifest.webmanifest", ...await filesUnder("credits"), ...await filesUnder("assets")].sort();
 const homeArt = new Set([
   "assets/raceway/poster.webp", "assets/holo-field.svg", "assets/holo-mesh.svg",
-  ...[6, 16, 17, 18, 29, 32].map(id => `assets/thumbnails/${id}-384.webp`),
   ...[16, 29, 32].map(id => `assets/thumbnails/${id}-80.webp`),
 ]);
 const homeScripts = new Set([
   "accounts", "feedback", "install", "media-map", "progress", "start", "workspace",
-  "modules/app", "modules/data", "modules/game-art", "modules/icons", "modules/metrics", "modules/sound",
+  "modules/app", "modules/stages", "modules/data", "modules/game-art", "modules/icons", "modules/metrics", "modules/sound",
 ].map(name => `assets/${name}.js`));
 const core = files.filter(file => (/\.(html|css|woff2|webmanifest)$/.test(file) && !file.startsWith("assets/flanker/")) || homeScripts.has(file) ||
   /^assets\/arcade\/icon-/.test(file) || homeArt.has(file));

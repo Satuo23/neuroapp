@@ -1,3 +1,4 @@
+import { stageStyle, resultBanner } from "./stages.js";
 import { artFamily, firewallGuide } from "./game-art.js";
 import {
   labs,
@@ -196,7 +197,7 @@ function exerciseLink(g) {
     '<a class="exerciseitem panel" href="#/exercise/' +
     g.id +
     '" style="--accent:' +
-    l.color +
+    l.color + ";" + stageStyle(g.id) +
     '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '"><div class="exercise-cover">' +
     '<span class="cover-duration">' + icon("clock", 12) +
     g.minutes + ' min</span></div><div class="exercise-copy"><h3>' +
@@ -286,6 +287,19 @@ async function loadFlankerView() {
   const [view] = await Promise.all([import("./flanker-view.js"), flankerStyleReady]);
   return view;
 }
+function trainingOptions(id) {
+  const opt = {
+    mode: root.querySelector("#mode").value,
+    topic: root.querySelector("#topic")?.value,
+    numberLevel: Number(root.querySelector("#number-level")?.value || 1),
+    deadline: Number(root.querySelector("#deadline")?.value || 0),
+  };
+  const variants = {
+    4: "Packet waves", 22: [opt.numberLevel,opt.deadline].join("/"),
+    29: "Fusion chamber", 32: "Night Edition", 33: opt.topic
+  };
+  return {...opt,variant:variants[id] || ""};
+}
 async function intro(id) {
   const g = games[id - 1];
   if (!g) return missing();
@@ -315,7 +329,7 @@ async function intro(id) {
     if (route !== requestedRoute) return;
   }
   const opts =
-    '<label class="field">Training mode<select id="mode">' +
+    '<label class="field"' + (g.modes.length === 1 ? " hidden" : "") + '>Training mode<select id="mode">' +
     g.modes.map((x) => "<option>" + x + "</option>").join("") +
     "</select></label>";
   shell(
@@ -325,10 +339,8 @@ async function intro(id) {
       '">' +
       icon("back", 15) +
       l.name +
-      '</a><div class="introhead" style="--accent:' +
-      l.color +
-      '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '">' +
-      smallLabel(gameType(id), l.icon) +
+      '</a><header class="stage-banner" style="' + stageStyle(id) + '">' +
+      smallLabel(l.name, l.icon) +
       "<h1>" +
       g.name +
       "</h1><p>" +
@@ -336,8 +348,8 @@ async function intro(id) {
       " <em>·</em> " +
       g.minutes +
       " min" +
-      (g.audio ? " <em>·</em> Audio enabled" : "") +
-      '</p><div class="entry-play"><button class="btn primary" data-quick data-start="' + id + '">' + icon("play",18) + 'Play</button><button class="btn secondary" data-start="' + id + '">Tutorial &amp; practice</button></div></div>') +
+      (g.audio ? " <em>·</em> Uses audio" : "") +
+      '</p><div class="entry-play"><button class="btn primary" data-quick data-start="' + id + '">' + icon("play",18) + 'Play</button><button class="btn secondary" data-start="' + id + '">Tutorial &amp; practice</button></div></header>') +
       '<div class="game-details"><details class="panel article game-science"><summary>About this game</summary><h2>The science</h2><p>' +
       g.science +
       "</p><h3>Brain networks</h3><p>" +
@@ -355,7 +367,7 @@ async function intro(id) {
       icon("up", 13) +
       '</a></details>' + (flanker ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
       icon("sliders", 14) +
-      "SESSION SETUP</div><h2>How to play</h2><p>" +
+      "How to play</div><p>" +
       g.how +
       "</p>" +
       opts +
@@ -368,11 +380,25 @@ async function intro(id) {
       (id === 22
         ? '<label class="field">Number difficulty<select id="number-level"><option value="1">Foundation</option><option value="3">Intermediate</option><option value="6">Advanced</option></select></label><label class="field">Response deadline<select id="deadline"><option value="0">Self-paced</option><option value="8">8 seconds</option><option value="4">4 seconds</option></select></label>'
         : "") +
-      '<p class="note">Scored training adjusts to your responses. Practice is unscored.</p></section>') + '</div>',
+      '</section>') + '</div>',
     g.name,
     "lab/" + l.id,
   );
   if (flanker) flanker.connectBriefing(root);
+  const previous = history().filter(s => s.game === id);
+  if (previous.length && !assessment) {
+    const record = document.createElement("div");
+    record.className = "entry-record";
+    record.setAttribute("role","status");
+    root.querySelector(".entry-play").after(record);
+    const showRecord = () => {
+      const score = progress.personalRecord({game:id, ...trainingOptions(id)},previous);
+      record.textContent = score ? "Best with these settings · " + score : "";
+      record.hidden = !score;
+    };
+    root.querySelectorAll("#mode,#number-level,#deadline,#topic").forEach(el => el.addEventListener("change",showRecord));
+    showRecord();
+  }
   if(id === 4){
     const mode = root.querySelector("#mode");
     mode.addEventListener("change", () => {
@@ -919,18 +945,36 @@ async function resultsPage(s) {
       "</small><h1>" + esc(g.name) + "</h1><p>" + s.trials.filter(t => t.correct).length +
       " of " + s.trials.length + " correct" + (m.median == null ? "" : " · " + m.median + " ms median correct response") +
       "</p></header>" : "";
+  const corrections = s.trials.flatMap((t,i) => t.correct === false && t.expected
+    ? [`<li><b>Trial ${i+1} · ${esc(t.recap || t.condition || t.label)}</b>
+      <span>Your response · ${esc(t.choice)}</span><strong>Answer · ${esc(t.expected)}</strong></li>`]
+    : []);
+  const missed = corrections.length ? `<details class="panel article answer-recap">
+    <summary>Review missed answers · ${corrections.length}</summary>
+    <ul>${corrections.join("")}</ul></details>` : "";
+  const review = progress.runReview(s,history());
   shell(
-    (echoResult?.heading || fieldHeading || editionHeading || lead(
-      s.assessment
-        ? "ASSESSMENT RESULT"
-        : s.completed === false
-          ? "PARTIAL SESSION"
-          : "SESSION COMPLETE",
-      g.name,
-      "Your recorded performance for " + esc(s.mode.toLowerCase()) + ".",
-    )) +
-      ((!s.assessment && s.trials.some(t => typeof t.correct === "boolean")) ? streakSummary(s.trials) : "") +
-      progress.best(s,history()) + (echoResult?.detail || "") + progress.runReview(s,history()) +
+    (echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
+      '<div class="row-actions result-actions">' +
+      (nextAssess
+        ? link(
+            "exercise/" + nextAssess,
+            "Next assessment " + icon("arrow", 14),
+            "primary",
+          )
+        : nextPlan
+          ? link(
+              "exercise/" + nextPlan,
+              "Next daily exercise " + icon("arrow", 14),
+              "primary",
+            )
+          : "") +
+      link("exercise/" + g.id, "Train again", nextAssess || nextPlan ? "outline" : "primary") +
+      link("history", "Training history", "secondary") +
+      link("home", "Return home", "secondary") +
+      "</div>" +
+      ((!review && !s.assessment && s.trials.some(t => typeof t.correct === "boolean")) ? streakSummary(s.trials) : "") +
+      progress.best(s,history()) + (echoResult?.detail || "") + review + missed +
       (todaySessions().some(x=>x.id===s.id) && activePlan().every(id=>todaySessions().some(x=>x.game===id)) ? progress.programme(history(),activePlan(),games,icon) : "") +
       (accounts.user ? '<p class="note" role="status" data-sync-status>'+esc(accounts.status)+'</p>' : "") +
       stats([s]) +
@@ -959,24 +1003,7 @@ async function resultsPage(s) {
       s.trials.length +
       " responses</summary>" +
       s.trials.map(getRow).join("") +
-      '</details></section><div class="row-actions">' +
-      (nextAssess
-        ? link(
-            "exercise/" + nextAssess,
-            "Next assessment " + icon("arrow", 14),
-            "primary",
-          )
-        : nextPlan
-          ? link(
-              "exercise/" + nextPlan,
-              "Next daily exercise " + icon("arrow", 14),
-              "primary",
-            )
-          : "") +
-      link("exercise/" + g.id, "Train again", "outline") +
-      link("history", "Training history", "secondary") +
-      link("home", "Return home", "secondary") +
-      "</div>",
+      '</details></section>',
     g.name,
     "history",
   );
@@ -1161,14 +1188,8 @@ document.addEventListener("click", async (e) => {
   }
   if (a.dataset.start) {
     const id = Number(a.dataset.start);
-    const opt = {
-      mode: document.querySelector("#mode").value,
-      topic: document.querySelector("#topic")?.value,
-      numberLevel: Number(document.querySelector("#number-level")?.value || 1),
-      deadline: Number(document.querySelector("#deadline")?.value || 0),
-    };
+    const opt = trainingOptions(id);
     opt.quick = a.hasAttribute("data-quick");
-    opt.variant = id===22 ? [opt.numberLevel,opt.deadline].join("/") : id===33 ? opt.topic : id===4 ? "Packet waves" : id===29 ? "Fusion chamber" : id===32 ? "Night Edition" : "";
     const inAssessment =
       assessment &&
       id ===

@@ -69,10 +69,16 @@
       } else {
         for (const node of m.addedNodes) {
           if (node.nodeType !== 1) continue;
+          if (node.matches(".exercise-screen") && running) {
+            // Clear the previous hit before the next timed signal is painted.
+            parts.length = 0;
+            ctx.clearRect(0, 0, innerWidth, innerHeight);
+          }
           const fb = node.matches?.(".feedback.correct") ? node : node.querySelector?.(".feedback.correct");
           if (fb) {
             const icon = fb.querySelector(".icon") || fb;
             requestAnimationFrame(() => {
+              if (!icon.isConnected) return;
               const [x, y] = centre(icon);
               burst(x, y, "#6ae8c1", 40);
             });

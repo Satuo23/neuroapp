@@ -26,7 +26,8 @@
 .studio-home .arc-game-info {padding:14px 14px 10px}
 .studio-home .arc-game-info h3 {font-size:clamp(16px,1.35vw,21px);color:#f2f6ff}
 .studio-home .arc-game-info p {color:#b9c9d8}
-.studio-home .arc-game .card-trend {margin-bottom:44px}
+.studio-home .arc-game>a {display:flex;flex-direction:column;height:100%;padding-bottom:55px}
+.studio-home .arc-game .card-trend {margin-top:auto}
 .studio-home .arc-save {z-index:5;width:36px;height:36px;border-radius:9px}
 .card-flip {position:absolute;z-index:6;right:10px;bottom:9px;border:1px solid color-mix(in srgb,var(--category) 50%,#384956);border-radius:7px;padding:7px 10px;background:#0b1725;color:#e4f5f4;cursor:pointer;font:600 11px inherit}
 .card-back {position:absolute;inset:0;z-index:4;padding:24px 18px 54px;background:radial-gradient(circle at 80% 20%,color-mix(in srgb,var(--category) 27%,transparent),transparent 52%),linear-gradient(150deg,#16283c,#090f1c);transform-origin:center;animation:card-flip-in .42s ease both}
@@ -137,4 +138,32 @@ body.reduced-motion .studio-home .arc-game:hover .card-illustration{transform:no
 body.reduced-motion #main .studio-home .arc-game::after {transition:none}
 @media (forced-colors:active) {
   #main .studio-home .arc-game::after {display:none}
+}
+
+/* Both faces keep Play and Details within thumb reach, even with long instructions. */
+#main .studio-home .arc-game .card-play,
+#main .studio-home .arc-game .card-back a {
+  position:absolute;bottom:9px;left:10px;display:flex;align-items:center;
+  justify-content:center;gap:5px;padding:7px 12px;min-height:36px;
+  border:1px solid color-mix(in srgb,var(--card-primary) 58%,#101928);
+  background:color-mix(in srgb,var(--card-primary) 18%,#101928);color:#f2f9ff;font-size:13px;
+  font-weight:650;border-radius:8px;
+}
+#main .studio-home .arc-game .card-flip {min-height:36px;font-size:13px}
+#main .studio-home .card-back:not([hidden]) {
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);padding-block:18px 56px;
+}
+#main .studio-home .card-back .arc-category {justify-self:start;max-width:calc(100% - 34px)}
+#main .studio-home .card-back p {
+  line-height:1.45;text-wrap:pretty;overflow-y:auto;scrollbar-width:thin;padding-right:4px;margin:0
+}
+@media(max-width:660px) {
+  #main .studio-home .arc-game .card-flip,
+  #main .studio-home .arc-game .card-play,
+  #main .studio-home .arc-game .card-back a {font-size:12px;padding:6px 8px}
+  #main .studio-home .card-back p {font-size:13px}
+  #main .studio-home .card-back h3 {margin:12px 0 6px}
+}
+@media(max-width:365px) {
+  #main .studio-home .arc-grid {grid-template-columns:1fr}
 }

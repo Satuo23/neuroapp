@@ -1,5 +1,5 @@
 import { bindChoiceControls } from "./choice-controls.js";
-import { metrics } from "./metrics.js";
+import { roundStats, stageStyle } from "./stages.js";
 import { artFamily, answerArt, firewallCue, firewallGuide } from "./game-art.js";
 import { addTutorialCheck } from "./tutorial.js";
 import { labs, settings, read, write, esc, history, dayKey } from "./data.js";
@@ -17,6 +17,7 @@ export function stopSession() {
   live = null;
   document.body.classList.remove("in-session");
 }
+const fluencyWords = text => text.toLocaleLowerCase().split(/[,;\n\s]+/).map(trim).filter(Boolean);
 const totalFor = (id, mode) =>
   id === 30 ? ([20, 50, 100, 120].includes(parseInt(mode, 10)) ? parseInt(mode, 10) : 20) : ({
     3: 30,
@@ -95,15 +96,20 @@ export function launch(game, opt, host, onSave, onExit) {
     stopSession();
     onExit();
   };
+  const theme = stageStyle(game.id);
+  const {cardArt, cardPalette} = globalThis.NeuroforgeWorkspace;
+  const palette = cardPalette(game.id);
+  const emblem = game.id === 2 ? "" : `<div class="session-emblem" aria-hidden="true"
+    style="--card-primary:${palette.primary};--card-secondary:${palette.secondary}">${cardArt(game, true)}</div>`;
   const titlebar = () =>
-    '<div class="sessionbar" data-art="' + artFamily(game) + '" data-cover="' + game.id + '"><div><div class="eyebrow" style="--accent:' +
+    '<div class="sessionbar" style="' + theme + '" data-art="' + artFamily(game) + '" data-cover="' + game.id + '"><div><div class="eyebrow" style="--accent:' +
     lab.color +
     '">' +
     icon(lab.icon, 14) +
     (game.id === 2 ? "Echo Array Observatory" : lab.name) +
     "</div><h1>" +
     game.name +
-    '</h1><span class="session-ability">' + esc(game.ability) + '</span></div><div class="session-actions"><a class="btn secondary session-home" href="#/home" data-session-home>' + icon("home", 16) + '<span>Home</span></a><button class="btn secondary" data-session-exit>End session</button></div></div>';
+    '</h1><span class="session-ability">' + esc(game.ability) + '</span></div>' + emblem + '<div class="session-actions"><a class="btn secondary session-home" href="#/home" data-session-home>' + icon("home", 16) + '<span>Home</span></a><button class="btn secondary" data-session-exit>End session</button></div></div>';
   const goHome = () => {
     stopSession();
     location.hash = "/home";
@@ -115,6 +121,10 @@ export function launch(game, opt, host, onSave, onExit) {
     if (status) status.textContent = message;
   }
   async function enableSound() {
+    if (game.id === 13 && !settings.stereo) {
+      soundStatus("Enable stereo to hear which side the signal comes from.");
+      return false;
+    }
     if (!Number(settings.volume)) {
       soundStatus("Game volume is muted. Raise it here to hear the cues.");
       return false;
@@ -133,7 +143,15 @@ export function launch(game, opt, host, onSave, onExit) {
     section.setAttribute("aria-label","Sound check");
     section.innerHTML = '<button type="button" class="btn secondary" data-check-tone>' + icon("volume",16) + 'Test sound</button>' +
       '<label>Game volume <output>' + settings.volume + '%</output><input type="range" min="0" max="100" value="' + settings.volume + '"></label>' +
+      (game.id === 13 && !settings.stereo ? '<button class="btn secondary" data-stereo>Enable stereo</button>' : '') +
       '<p role="status" data-sound-status></p>';
+    const stereo = section.querySelector("[data-stereo]");
+    if (stereo) stereo.onclick = () => {
+      settings.stereo = true;
+      write("settings",settings);
+      stereo.remove();
+      soundStatus("Stereo enabled. Test the left and right channels with headphones.");
+    };
     const actions = button.closest(".row-actions") || button;
     actions.before(section);
     const input = section.querySelector("input");
@@ -146,7 +164,11 @@ export function launch(game, opt, host, onSave, onExit) {
     section.querySelector("button").onclick = async () => {
       if (!(await enableSound()) || !active() || !section.isConnected) return;
       stopAudio();
-      if(game.id === 4){
+      if(game.id === 13){
+        tone(440,0.3,-1);
+        tone(440,0.3,1,"sine",0.65);
+        soundStatus("Left ear first, then right. Check your headphones if both sound the same.");
+      }else if(game.id === 4){
         tone(firewallCue.high,.22);
         tone(firewallCue.low,.22,0,"sine",.55);
         soundStatus("High tone first (route), low tone second (wait).");
@@ -175,7 +197,7 @@ export function launch(game, opt, host, onSave, onExit) {
   const introHelp =
     {
       1: "A red word can be printed in blue ink. When the cue asks for ink colour, choose Blue.",
-      2: "For ← ← → ← ←, choose Right. The middle arrow determines the answer.",
+      2: opt.mode === "Compass" ? "For ← ← ↑ ← ←, choose Up. Use any arrow key, tap a direction, or swipe on the scope." : "For ← ← → ← ←, choose Right. The middle arrow determines the answer.",
       3: "Press Respond for X. Other letters pass automatically.",
       6: "Check every candidate for the requested colour and shape before reporting the target absent.",
       7: "Remember locations during the highlight. Keep tracking through movement, then select the original targets.",
@@ -397,20 +419,6 @@ export function launch(game, opt, host, onSave, onExit) {
       stopAudio();
     };
     const alive = () => active() && !controller.signal.aborted && !settled;
-    const runningMetric = metrics(S.trials);
-    const liveSummary =
-      !S.practice && S.trials.length && ![3, 4, 9, 16].includes(game.id)
-        ? '<div class="live-summary"><span>' +
-          S.trials.length +
-          " recorded</span>" +
-          (runningMetric.accuracy === null
-            ? ""
-            : "<span>" + runningMetric.accuracy + "% accuracy</span>") +
-          (runningMetric.median === null
-            ? ""
-            : "<span>" + runningMetric.median + " ms median</span>") +
-          "</div>"
-        : "";
     const totalLabel =
       game.id === 9 && !S.practice
         ? Math.max(
@@ -432,28 +440,13 @@ export function launch(game, opt, host, onSave, onExit) {
               (parseInt(opt.mode) * 60000),
           )
         : (100 * S.index) / S.total;
-    // Holographic UI: genuine recorded metrics, static decorative mesh.
-    const times = S.trials.filter(x=>x.correct && Number.isFinite(x.rt)).slice(-10).map(x=>x.rt);
-    const maxRT = Math.max(1,...times), spark = times.length ? `<svg viewBox="0 0 180 52" class="holo-spark" role="img" aria-label="Recent correct reaction times"><path d="M0 13H180M0 39H180" stroke="#243b52" fill="none" stroke-dasharray="2 5"/><polyline points="${times.map((x,i)=>`${times.length===1?90:i*176/(times.length-1)+2},${48-43*x/maxRT}`).join(' ')}" fill="none" stroke="#48d8ff" stroke-width="2"/>${times.map((x,i)=>`<circle cx="${times.length===1?90:i*176/(times.length-1)+2}" cy="${48-43*x/maxRT}" r="2.5" fill="#8dedff"/>`).join('')}</svg>` : '<div class="holo-no-data">Awaiting recorded responses</div>';
-    const elapsed = S.started ? Math.max(0,Math.floor((performance.now()-S.started-S.paused)/1000)) : 0;
-    const elapsedLabel = String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');
-    const acc = runningMetric.accuracy;
-    const leftHud = `<div class="holo-rail holo-left"><div class="holo-card"><small>◉ &nbsp; TRIAL PROGRESS</small><strong>${esc(totalLabel)}</strong><div class="holo-meter"><i style="width:${progress}%"></i></div><small>DIFFICULTY LEVEL</small><b>${S.level} / 7</b></div><div class="holo-card"><small>ϟ &nbsp; MEDIAN REACTION</small><strong>${runningMetric.median ?? '—'} <em>ms</em></strong>${spark}<small>LAST 10 CORRECT RESPONSES</small></div><div class="holo-card"><small>◎ &nbsp; ACCURACY</small><div class="holo-accuracy"><span style="--pct:${acc??0}%">${acc===null?'—':acc+'%'}</span><b>${runningMetric.n} scored<br><small>this session</small></b></div></div></div>`;
-    const rightHud = `<div class="holo-rail holo-right"><div class="holo-card arc-focus-card"><img src="${globalThis.NeuroforgeWorkspace.cover(game, NFassets)}" alt=""><small>TRAINING FOCUS</small><b>${esc(game.ability)}</b></div><div class="holo-card"><small>SESSION STATUS</small><strong>${elapsedLabel}</strong><small>ELAPSED AT TRIAL START</small><div class="holo-meter"><i style="width:${progress}%"></i></div><b>${Math.round(progress)}% complete</b></div><div class="holo-card"><small>TRAINING MODE</small><b>${esc(opt.mode)}</b><small>${S.practice?'PRACTICE · UNSCORED':opt.assessment?'BASELINE ASSESSMENT':'ACTIVE SESSION'}</small></div></div>`;
-    const runChain = game.id<=10 && !S.practice && !opt.assessment
-      ? '<div class="attention-chain"><span>Current chain</span><strong>'+globalThis.NeuroforgeProgress.chain(S.trials).current+'</strong></div>' : "";
-    const levelGoal = !S.practice && !opt.assessment && t.answer !== null && S.level < 7
-      ? `<div class="arc-level"><b>Next level · ${S.streak}/3 correct in a row</b><span class="arc-level-dots" aria-hidden="true">${[0,1,2].map(i=>'<i class="'+(i<S.streak?'lit':'')+'"></i>').join("")}</span></div>` : "";
+    const measured = t.answer !== null;
+    const scenic = ![2,3,6,16,17,18,19,29,32].includes(game.id);
+    const drawStats = () => roundStats(S, measured);
     host.innerHTML =
       titlebar() +
-      '<section class="sessionpanel panel exercise-screen" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
-      badge(
-        S.practice
-          ? "Unscored practice"
-          : opt.assessment
-            ? "Baseline assessment"
-            : "Training session",
-      ) +
+      '<section class="sessionpanel panel exercise-screen' + (scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
+      badge(S.practice ? "Practice" : opt.assessment ? "Assessment" : opt.mode === "Standard" ? game.ability : opt.mode) +
       '<span class="mono">' +
       (game.id === 9 && !S.practice ? '' : 'Trial ') + totalLabel +
       '</span><button class="small-link" data-pause><i class="pause-symbol" aria-hidden="true"></i>Pause</button></div><div class="progressline"><i style="width:' +
@@ -483,8 +476,7 @@ export function launch(game, opt, host, onSave, onExit) {
       '</div>' +
       (!t.input && !t.check && t.choices.length > 2
         ? '<p class="swipe-hint">Tap an answer or swipe its card</p>' : '') +
-      '</div><div class="trialmessage" role="status"></div><div class="trialtime"></div>' + leftHud + rightHud + '</div>' +
-      levelGoal + runChain + liveSummary +
+      '</div><div class="trialmessage" role="status"></div><div class="trialtime"></div></div><div class="round-footer">' + drawStats() + '</div>' +
       '</section><p class="sessionnote' + (t.input ? '' : ' keyboard-note') + '">' +
       (t.input
         ? (globalThis.NeuroforgeAccounts.user ? "Written responses are saved to your training account." : "Written responses are saved in this browser.")
@@ -501,6 +493,12 @@ export function launch(game, opt, host, onSave, onExit) {
       written = area.querySelector("textarea");
     if (written)
       written.oninput = () => {
+        if (t.fluency) {
+          const words = fluencyWords(written.value);
+          const count = new Set(words).size;
+          area.querySelector("#word-count").textContent = count + " unique · " + (words.length-count) + " repeated";
+          return;
+        }
         area.querySelector("#word-count").textContent =
           written.value.trim().split(/\s+/).filter(Boolean).length +
           " words" +
@@ -528,7 +526,15 @@ export function launch(game, opt, host, onSave, onExit) {
         t0 = performance.now();
         if (response.hidden) response.hidden = false;
         if (written) written.focus({ preventScroll: true });
-        if (t.windowSeconds) area.querySelector(".trialtime").textContent="Response window · "+t.windowSeconds+" s";
+        if (t.windowSeconds) {
+          const clock = area.querySelector(".trialtime");
+          const showTime = () => {
+            const seconds = Math.max(0, Math.ceil(t.windowSeconds - (performance.now()-t0)/1000));
+            clock.textContent = seconds+" s remaining";
+          };
+          showTime();
+          interval = setInterval(showTime, 250);
+        }
         if (t.auto) later(t.auto, () => choose(-1, true));
         if (t.wordLimitTime) {
           const limit = t.wordLimitTime * 1000;
@@ -603,6 +609,10 @@ export function launch(game, opt, host, onSave, onExit) {
         "word",
       ])
         if (t[k] !== undefined) rec[k] = t[k];
+      if (ok === false && !t.check && !t.advance && t.choices.length > 1 && Number.isInteger(t.answer) && t.answer >= 0) {
+        rec.expected = t.choices[t.answer];
+        rec.recap = t.recap || t.word || t.prompt;
+      }
       if (t.condition === "Combined") {
         rec.visualCorrect = String(rec.choice).startsWith(t.shapeAnswer);
         rec.audioCorrect = String(rec.choice).endsWith(t.audioAnswer);
@@ -616,8 +626,9 @@ export function launch(game, opt, host, onSave, onExit) {
         rec.perseverative =
           t.condition === "Revised rule" && !ok && t.oldAnswer === i;
       if (t.annotate) rec.note = t.expired ? "Missed signal" : t.annotate(rt);
+      if (t.fluency) rec.condition = t.fluency.category;
       if (typed) rec.response = typed;
-      t.onAnswer?.(ok);
+      t.onAnswer?.(ok, area);
       t.onText?.(typed);
       if (ok === false && t.word && !S.practice) {
         const deck = read("vocabulary", {});
@@ -636,10 +647,9 @@ export function launch(game, opt, host, onSave, onExit) {
       }
       const leveledUp = !S.practice && !opt.assessment && S.level > rec.level;
       const milestone = leveledUp ? 'Level up · Level ' + S.level : '';
-      if (leveledUp) {
-        const goal = host.querySelector(".arc-level");
-        if (goal) goal.innerHTML = '<b>' + milestone + '</b>';
-      }
+      host.querySelector(".round-footer").innerHTML = drawStats();
+      const bar = host.querySelector(".progressline i");
+      if (game.id !== 9) bar.style.width = (100 * (S.index + 1) / S.total) + "%";
       S.phase = "feedback";
       const pauseButton = host.querySelector("[data-pause]");
       if (pauseButton) pauseButton.disabled = true;
@@ -709,24 +719,21 @@ export function launch(game, opt, host, onSave, onExit) {
           b.disabled = true;
           if (Number(b.dataset.choice) === i) b.classList.add(ok ? "answer-hit" : "answer-miss");
         });
+        if (!ok && rec.expected) response.querySelector('[data-choice="' + t.answer + '"]')?.classList.add("answer-key");
         msg.textContent = ok
-          ? milestone || "Correct"
+          ? milestone || (i >= 0 ? "Correct · " + rt + " ms" : "Correct")
           : rec.note ||
             (i < 0 && t.answer >= 0
               ? "Missed response"
               : t.target === false
                 ? "False alarm"
-                : "Incorrect response");
+                : rec.expected && rec.expected.length <= 32 ? "Answer · " + rec.expected : "Incorrect response");
         later(S.practice ? 750 : 400, next);
       }
     }
     function review(t, rec, typed) {
       if (t.fluency) {
-        const words = typed
-            .toLocaleLowerCase()
-            .split(/[,;\n\s]+/)
-            .map(trim)
-            .filter(Boolean),
+        const words = fluencyWords(typed),
           distinct = [...new Set(words)],
           f = t.fluency,
           known = new Set(
@@ -756,7 +763,7 @@ export function launch(game, opt, host, onSave, onExit) {
           ),
           valid = (w) =>
             f.letter
-              ? w.startsWith("s") &&
+              ? w.startsWith(f.category.toLowerCase()) &&
                 (known.has(w) || f.accepted[f.category]?.includes(w))
               : Object.hasOwn(f.dict, w) || f.accepted[f.category]?.includes(w);
         const unknown = distinct.filter((w) => !valid(w)),
@@ -777,7 +784,7 @@ export function launch(game, opt, host, onSave, onExit) {
                     '<label><input type="checkbox" value="' +
                     esc(w) +
                     '" ' +
-                    (f.letter && !w.startsWith("s") ? "disabled" : "") +
+                    (f.letter && !w.startsWith(f.category.toLowerCase()) ? "disabled" : "") +
                     ">" +
                     esc(w) +
                     "</label>",

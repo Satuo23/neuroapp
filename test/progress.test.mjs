@@ -70,3 +70,26 @@ test('Firewall medals reward both routing and withholding and compare matching v
   assert.match(markup, /1050 points/);
   assert.match(markup, /100 pp better/);
 });
+
+test("medals appear on completed scored runs and stay on cards across modes", () => {
+  const clean = run(1, [[true, 400],[true, 480]], {game:22,mode:"Addition"});
+  const missed = run(2, [[false, 250]], {game:22,mode:"Comparison"});
+  assert.match(progress.runReview(clean, []), /Gold/);
+  assert.match(progress.runReview(missed,[clean]), /Play this mode again/);
+  assert.match(progress.card({id:22,lab:1},[clean,missed]), /Gold/);
+  for (const fields of [{completed:false},{assessment:"baseline"},{trials:[{correct:null,rt:null}]}]) {
+    const excluded = {...clean, ...fields};
+    assert.equal(progress.runReview(excluded,[]), "");
+    assert.doesNotMatch(progress.card({id:22,lab:1},[excluded]), /run-medal/);
+  }
+});
+
+test("the launch target is specific to the selected mode and difficulty", () => {
+  const selection = {game:22, mode:"Addition", variant:"3/4"};
+  const good = run(1, [[true,500],[false,700]], selection);
+  const sessions = [good, run(2,[[true,210]],{...selection,variant:"1/0"}),
+    run(3,[[true,320]],{...selection,mode:"Mixed"}),
+    run(4,[[true,70]],{...selection,completed:false})];
+  assert.equal(progress.personalRecord(selection,sessions), "50% accuracy · 500 ms");
+  assert.equal(progress.personalRecord({...selection,variant:"6/4"},sessions), "");
+});

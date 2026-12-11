@@ -1,0 +1,296 @@
+/* Stage art is loaded only when the corresponding game is opened. */
+#main .stage-banner {
+  position:relative; display:flex; flex-direction:column; align-items:flex-start;
+  justify-content:center; min-height:clamp(306px,27vw,397px);
+  padding:clamp(24px,4vw,58px); border:1px solid color-mix(in srgb,var(--tint) 32%,#1a2336);
+  border-radius:20px; overflow:hidden; isolation:isolate;
+  background:linear-gradient(90deg,#08101f 18%,#0b1426e6 35%,#0a11264d 62%,transparent),
+    var(--panorama) right center / auto 110% no-repeat,#08101f;
+  box-shadow:inset 0 1px #ffffff14,0 12px 26px #0003;
+}
+#main .stage-banner .eyebrow {color:var(--tint); letter-spacing:.14em}
+#main .stage-banner h1 {
+  color:#f8fbff; max-width:15ch; margin:16px 0 12px;
+  font-size:clamp(40px,4.6vw,74px); line-height:1.01; font-weight:760;
+  text-transform:none; letter-spacing:-.048em; text-wrap:balance; text-shadow:0 2px 18px #000a;
+}
+#main .stage-banner p {margin:0;color:#e0eaf5; font-size:16px; line-height:1.5}
+#main .stage-banner em {font-style:normal; color:var(--tint); margin:0 4px}
+#main .stage-banner .entry-play {display:flex; gap:10px; margin:26px 0 0; flex-wrap:wrap}
+#main .stage-banner .btn {min-height:50px;padding:0 20px;border-radius:12px;font-size:15px;line-height:1.25}
+#main .stage-banner .btn.primary {
+  min-width:148px; background:linear-gradient(130deg,#fff9,transparent 55%),var(--tint);
+  color:#08121d; border-color:#fffc; box-shadow:0 4px 18px #0004;
+}
+#main .stage-banner .btn.secondary {background:#0c1628de;color:white;border-color:#b6c6d478}
+#main .stage-banner + .game-details {display:flex;flex-direction:column;gap:14px;margin:18px 0}
+#main .stage-banner + .game-details .setup {
+  order:-1;position:static;display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:0;
+  background:linear-gradient(124deg,#121e31,#0b1423);padding:24px;border-radius:16px;
+}
+#main .stage-banner + .game-details .setup :is(.eyebrow,p,#firewall-guide) {flex-basis:100%; margin:0}
+#main .stage-banner + .game-details .setup p {font-size:16px;line-height:1.6;color:#e5ebfc}
+#main .stage-banner + .game-details .field {margin:0;flex:1 1 210px;max-width:460px}
+#main .stage-banner + .game-details .field[hidden] {display:none}
+#main .stage-banner + .game-details .game-science {margin:0;width:100%}
+#main .exerciseitem[data-cover] .exercise-cover {background:var(--panorama) center / cover;image-rendering:auto}
+#main .exerciseitem[data-cover] .exercise-cover::before {display:none}
+#main .stage-result {min-height:186px; padding:30px; background-size:auto,60% auto}
+#main .stage-result h1 {max-width:21ch; font-size:clamp(32px,4vw,54px)}
+#main .result-actions {margin:18px 0}
+#main .entry-record {margin-top:12px;color:#f2f7ff;text-shadow:0 1px 5px #000;font-size:14px;font-weight:560}
+#main .entry-record[hidden] {display:none}
+#main .answer-recap {background:#101c30;border-radius:14px;padding:18px 20px}
+#main .answer-recap ul {padding:0;margin-bottom:0;list-style:none}
+#main .answer-recap li {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:5px 16px;
+  padding:14px 0;color:#d8e2f5;font-size:14px;border-top:1px solid #425575
+}
+#main .answer-recap li b {grid-column:1/-1;color:#fff}
+#main .answer-recap strong {color:#98eadc}
+
+/* One stable column. The controls stay next to the game, including in practice. */
+body.in-session .mainwrap {transition:none!important}
+body.in-session #main {
+  max-width:1024px; width:100%; margin:0 auto;
+  padding:clamp(10px,1.65vw,24px); box-sizing:border-box;
+}
+body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  min-height:105px; padding:17px 24px; margin:0 0 14px; gap:12px;
+  background:radial-gradient(ellipse at 62% 105%,color-mix(in srgb,var(--tint) 16%,transparent),transparent 52%),
+    linear-gradient(112deg,#112239,#0b1527 65%,#12243d);
+  border:1px solid #38465b; border-radius:16px;
+}
+body.in-session #main .sessionbar[data-cover]:not([data-cover="2"])::before,
+body.in-session #main .sessionbar[data-cover]:not([data-cover="2"])::after {display:none!important}
+body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) h1 {
+  margin:4px 0; color:#f3f7ff; font-size:clamp(26px,3.2vw,38px); line-height:1.08;
+  text-transform:none; letter-spacing:-.035em; text-shadow:0 1px 8px #08101e;
+}
+body.in-session #main .sessionbar .session-emblem {
+  position:absolute;left:62%;top:50%;width:243px;transform:translate(-50%,-50%);
+  z-index:0;pointer-events:none;color:var(--card-primary);
+}
+.session-emblem svg {display:block;width:100%;filter:drop-shadow(0 5px 7px #0006)}
+body.in-session #main .sessionbar .eyebrow {color:var(--tint);letter-spacing:.14em}
+body.in-session #main .sessionbar .session-ability {color:#cfddf0;font-size:14px}
+body.in-session #main .session-actions {display:flex;gap:8px;align-items:center}
+body.in-session #main .session-actions .btn {border:1px solid #a1bad766;color:#eff7ff;background:#091526e8;min-height:44px;padding:0 14px;border-radius:10px}
+body.in-session #main .exercise-screen[data-game] {
+  border:1px solid #33435c; border-radius:16px; background:linear-gradient(130deg,#101c31,#0b1221 74%);
+  box-shadow:0 18px 40px #0003;
+}
+body.in-session #main .exercise-screen[data-game] .sessionmeta {
+  background:#ffffff03;display:flex;align-items:center;gap:14px;
+  margin:0;padding:8px 20px;min-height:50px;color:#ebf2ff;border:0;
+}
+body.in-session #main .exercise-screen[data-game] .sessionmeta .badge {
+  display:inline-block;margin-right:auto;min-width:0;padding:3px 0;line-height:1.35;
+  color:var(--tint);font-size:12px;letter-spacing:.07em;white-space:normal;
+  border:0;background:none;box-shadow:none;
+}
+body.in-session #main .sessionmeta .badge::before {display:none}
+body.in-session #main .sessionmeta :is(.mono,.small-link) {white-space:nowrap;color:#dae7fb;font-size:13px;letter-spacing:0}
+body.in-session #main .sessionmeta .small-link {min-height:36px;padding:5px 10px;border-radius:8px}
+body.in-session #main .progressline {height:4px;background:#26344a}
+body.in-session #main .progressline i {background:linear-gradient(90deg,#9baaf0,var(--tint));box-shadow:none}
+body.in-session #main .progressline i::after {display:none}
+body.in-session #main .exercise-screen[data-game]:not([data-game="32"],[data-game="2"]) .arena {
+  display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-height:0;
+  gap:14px;padding:18px 20px;
+}
+body.in-session #main .exercise-screen[data-game] .arena #prompt {
+  font-size:clamp(19px,2vw,25px);line-height:1.32;font-weight:600;letter-spacing:-.018em;
+  text-wrap:balance;max-width:100%;margin:0 auto;
+}
+body.in-session #main .exercise-screen[data-game] .arena #prompt:empty {display:none}
+body.in-session #main .exercise-screen[data-game] .arena #stim {margin:0 auto;width:100%}
+body.in-session #main .exercise-screen.scenic[data-game] .arena #stim {
+  background:linear-gradient(#050f2522,#04081a55),var(--panorama) center / cover no-repeat,#0e1929;
+  border:1px solid color-mix(in srgb,var(--tint) 38%,#152238);image-rendering:auto;
+  box-shadow:inset 0 0 45px #020b1d85; border-radius:12px; min-height:clamp(216px,34vh,325px);
+}
+body.in-session #main .exercise-screen.scenic .reading-arena #stim {min-height:138px}
+body.in-session #main .exercise-screen.scenic[data-game] #stim :is(.bigstim,.textstim,.navon) {
+  border:1px solid color-mix(in srgb,var(--tint) 60%,#172843);border-radius:16px;
+  background:linear-gradient(150deg,#162941f7,#070e1bfd 58%,#121c30fb);
+  box-shadow:inset 0 0 0 4px #93ccfc13,0 12px 35px #0007; text-shadow:none;
+}
+body.in-session #main .exercise-screen.scenic:is([data-game="9"],[data-game="21"]) #stim .bigstim {
+  border-radius:50%;width:1.95em;aspect-ratio:1;display:grid;place-items:center;padding:0;
+  box-shadow:0 0 0 6px #071323db,0 0 0 7px var(--tint),0 0 0 14px #07132399;
+}
+/* The three scanner windows keep the same geometry throughout the stream. */
+.scan-glass {
+  display:grid;grid-template-columns:repeat(3,1fr);width:min(91%,440px);gap:7px;
+  padding:10px;border:1px solid #e6c8f7;background:#10142aef;border-radius:18px;
+  box-shadow:0 9px 32px #000a,inset 0 0 0 4px #eeabdc24
+}
+.scan-glass span {
+  display:grid;place-items:center;aspect-ratio:1;border-radius:11px;
+  background:radial-gradient(circle,#37263d,#151225);color:#fff5fd;font:600 clamp(36px,7vw,72px)/1 sans-serif;
+  border:1px solid #d6b6e04a;text-shadow:0 0 10px #ffbaff55;
+}
+.math-reactor {
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:clamp(176px,29vh,274px);max-width:94%;aspect-ratio:1;
+  color:#ffdaab;filter:drop-shadow(0 8px 14px #100b16aa);
+}
+.math-reactor svg {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.math-reactor b {
+  font:680 clamp(24px,4.7vh,44px)/1 var(--sans);font-variant-numeric:tabular-nums;
+  letter-spacing:-.035em;white-space:nowrap;text-align:center;color:#fff9ed;
+  padding:7px 19px;border-radius:12px;border:1px solid #ad8370;background:linear-gradient(#241f2f,#140f1f)
+}
+.math-reactor :is(small,span) {position:absolute;text-transform:uppercase;font:600 clamp(9px,1.3vh,13px) var(--mono);letter-spacing:.08em}
+.math-reactor small {top:21%}
+.math-reactor span {bottom:21%}
+.reactor-charge path {fill:none;stroke:#754634;stroke-width:8;stroke-linecap:round}
+.reactor-charge .lit {stroke:#ffda8f;filter:drop-shadow(0 0 3px #ff9c55)}
+body.in-session #main .exercise-screen[data-game="22"] .arena #stim {padding:10px 0}
+body.in-session #main .exercise-screen[data-game="42"] #stim .orbit-instrument {
+  background:radial-gradient(ellipse,#080d20fa 0%,#0b1529dc 64%,transparent 85%);
+  border-radius:12px;padding:0;box-shadow:0 0 20px #0b15294a
+}
+@media(max-width:680px) {
+  .math-reactor {width:clamp(170px,23vh,218px)}
+  .math-reactor b {font-size:clamp(23px,3.5vh,33px)}
+  .math-reactor :is(small,span) {font-size:10px}
+}
+body.in-session #main .exercise-screen[data-game] #responses {width:100%;margin:0 auto}
+body.in-session #main .exercise-screen[data-game] .arena .response-title {margin:0 0 9px;color:#bfd0e4;letter-spacing:.08em}
+body.in-session #main .exercise-screen[data-game] .arena .choice:not(.answer-hit,.answer-miss,:disabled) {
+  color:#f6faff;background:linear-gradient(175deg,#203552,#112039 85%);
+  border:1px solid #476181;border-radius:12px;box-shadow:inset 0 1px #ffffff17,0 3px 0 #060b15;
+}
+body.in-session #main .exercise-screen[data-game] .arena .choice:not(:disabled):is(:hover,:focus-visible) {
+  border-color:var(--tint);box-shadow:inset 0 0 14px #abcfff17,0 0 0 2px #aeeaf633;
+}
+body.in-session #main .exercise-screen .arena .choice.answer-key {
+  background:#123634;opacity:1; outline:2px solid #a4f6cb;outline-offset:-2px;
+}
+body.in-session #main .exercise-screen .arena .choice.answer-key .answer-content::after {content:" ✓";color:#a4f6cb}
+body.in-session #main .exercise-screen[data-game="1"] .arena .choicebar .choice {width:100%;height:auto;aspect-ratio:auto;min-height:64px;border-radius:14px}
+body.in-session #main .exercise-screen[data-game="1"] .choice .answer-content {display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px}
+body.in-session #main .exercise-screen .arena :is(.trialmessage,.trialtime,.round-footer):empty {display:none}
+body.in-session #main .exercise-screen .arena :is(.trialmessage,.trialtime) {margin:0;min-height:0}
+body.in-session #main .exercise-screen .arena .swipe-hint {margin:8px 0 0;color:#b5c5df}
+.round-stats {
+  display:flex;align-items:center;gap:22px;padding:16px 20px;
+  color:#bbc9df; font-size:14px; border-top:1px solid #859db737;
+}
+.round-stats>span,.charge-pips {display:inline-flex;align-items:center;gap:6px}
+.round-stats b {color:white;font-variant-numeric:tabular-nums}
+.round-stats svg {color:var(--tint)}
+.round-charge {margin-left:auto}
+.charge-pips {gap:4px}
+.charge-pips i {height:7px;width:18px;border-radius:9px;background:#344561}
+.charge-pips .charged {background:var(--tint);box-shadow:0 0 10px color-mix(in srgb,var(--tint) 45%,transparent)}
+@media(max-width:950px) {
+  body.in-session #main .sessionbar .session-emblem {width:190px;left:59%}
+}
+@media(min-width:681px) and (max-width:850px) {
+  body.in-session #main .sessionbar .session-emblem {display:none}
+}
+@media(max-width:680px) {
+  body.in-session #main .sessionbar[data-cover]:not([data-cover="2"])>div:first-child {flex:initial;width:100%}
+  body.in-session #main .sessionbar .session-emblem {width:194px;left:auto;right:-31px;transform:translateY(-50%)}
+  body.in-session #main .exercise-screen:is([data-game="23"],[data-game="33"],[data-game="36"],[data-game="38"]) .choicebar {grid-template-columns:1fr!important;gap:7px}
+  body.in-session #main .exercise-screen:is([data-game="23"],[data-game="33"],[data-game="36"],[data-game="38"]) .choicebar .choice {min-height:46px;height:auto;padding:10px}
+
+  #main .stage-banner {
+    min-height:294px;justify-content:flex-end;
+    padding:18px;border-radius:16px;background:linear-gradient(0deg,#071221 13%,#071221ed 25%,#0712218c 58%,#07122103 92%),
+      var(--panorama) center top / auto 83% no-repeat,#071221;
+  }
+  #main .stage-banner h1 {font-size:clamp(30px,8.4vw,42px);max-width:100%;margin:9px 0}
+  #main .stage-banner p {font-size:13px;text-shadow:0 1px 4px #000}
+  #main .stage-banner .entry-play {flex-wrap:nowrap;gap:7px;width:100%;margin-top:14px}
+  #main .stage-banner .entry-play .btn {min-width:0;flex:1 1 auto;width:auto;font-size:14px;padding:0 9px}
+  #main .stage-banner + .game-details {margin-top:12px}
+  #main .stage-banner + .game-details .setup {padding:17px;gap:12px}
+  #main .stage-banner + .game-details .setup p {font-size:15px}
+  #main .stage-result {min-height:185px;background-size:auto,cover}
+  body.in-session #main {padding:8px}
+  body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) {
+    flex-direction:column;align-items:flex-start;
+    padding:12px 103px 12px 14px;min-height:108px;margin-bottom:9px;gap:8px;
+    border-radius:13px;
+  }
+  body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) h1 {font-size:clamp(21px,5.6vw,29px);margin:4px 0 0}
+  body.in-session #main .sessionbar .session-ability {display:none}
+  body.in-session #main .sessionbar .session-actions {align-self:flex-start;justify-content:flex-start}
+  body.in-session #main .sessionbar .session-actions .btn {min-height:38px;font-size:13px;padding:0 12px}
+  body.in-session #main .exercise-screen[data-game] .sessionmeta {gap:9px;padding:5px 11px}
+  body.in-session #main .exercise-screen[data-game] .sessionmeta .badge {font-size:11px;letter-spacing:.03em}
+  body.in-session #main .sessionmeta :is(.mono,.small-link) {font-size:12px}
+  body.in-session #main .exercise-screen[data-game]:not([data-game="32"],[data-game="2"]) .arena {padding:14px 10px;gap:12px}
+  body.in-session #main .exercise-screen.scenic[data-game] .arena #stim {min-height:clamp(164px,24vh,230px)}
+  body.in-session #main .exercise-screen.scenic[data-game] .reading-arena #stim {min-height:110px}
+  body.in-session #main .exercise-screen[data-game] .arena .response-title {line-height:1.4;letter-spacing:.04em}
+  .round-stats {font-size:12px;gap:11px;padding:14px 10px}
+  .round-stats>span {gap:4px}
+  .round-stats .last-time {display:none}
+  .charge-pips i {width:12px}
+}
+@media(max-width:365px) {
+  body.in-session #main .sessionbar .session-emblem {width:145px;right:-25px}
+  body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) {padding-right:75px}
+  .round-stats svg {display:none}
+  .round-stats {font-size:11px}
+  .charge-pips i {width:9px}
+}
+
+/* Language and composition. */
+body.in-session #main .exercise-screen[data-game="34"] #stim :is(.wordbank,.sentenceanswer) {
+  background:#10132aed;gap:7px;padding:12px;border-radius:12px;border:1px solid #b1a2e885;
+}
+body.in-session #main .exercise-screen[data-game="34"] #stim .sentenceanswer {min-height:70px;border:1px dashed #ecd1ff}
+body.in-session #main .exercise-screen[data-game="34"] #stim .sentenceanswer:empty::before {
+  content:"Tap words below to build your sentence";margin:auto;color:#ede2ff;font-size:14px;
+}
+body.in-session #main #stim :is(.wordbank,.sentenceanswer) button {
+  background:linear-gradient(140deg,#363456,#24213d);border:1px solid #a692db;
+  font-size:16px;line-height:1.2;color:#fff;border-radius:9px
+}
+body.in-session #main #stim .sentenceanswer button {background:#e4d4ff;color:#1f143a}
+body.in-session #main #stim .argmap :is(span,b) {background:#121732fa;line-height:1.4}
+body.in-session #main #stim .argmap b {color:#c1ffe3;border-left-color:#86dfcd}
+body.in-session #main #stim .argmap i {color:#fff;text-shadow:0 1px 3px black}
+body.in-session #main #word-count {color:#d8caff;margin:7px auto;font:13px var(--mono)}
+body.in-session #main .exercise-screen[data-game="40"] #stim:has(.observerorb) {min-height:clamp(300px,48vh,494px)}
+#main .run-medal {display:inline-flex;align-items:center;gap:6px;border-radius:12px;font-weight:700}
+#main .run-medal svg {width:32px;height:36px;color:inherit}
+#main .arc-game .card-trend .run-medal {position:absolute;left:10px;top:10px;z-index:2;font-size:11px;padding:5px 9px 5px 5px;background:#091426e6;border-radius:9px;gap:3px}
+#main .card-trend .run-medal svg {width:18px;height:21px}
+#main .run-review {border-radius:16px;background:radial-gradient(ellipse at 98% 0,#213b4e,#0e1b2c 65%);border-color:#415375}
+#main .run-review .medal-goal {margin:16px 0 0;color:#c6efeb;font-weight:600;font-size:15px}
+@media(max-width:540px) {
+  #main .run-review-stats {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  #main .run-review .run-review-stats div {padding:10px 6px;overflow-wrap:anywhere}
+  #main .run-review .run-review-stats small {font-size:11px;min-height:3em;line-height:1.35}
+  #main .run-review .run-review-stats strong {font-size:17px}
+  #main .run-review .run-review-stats p {font-size:11px}
+}
+#main .run-review-stats div {padding:14px;background:#0b1424;border:1px solid #384961;border-radius:11px}
+#main .run-review-stats strong {font-size:25px;color:#edf6ff}
+#main .run-review-stats :is(small,p),#main .run-review-heading p {color:#c6d5eb}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.high-contrast,.reduced-motion) #main .run-review .run-medal svg {animation:earn-medal .55s ease-out}
+}
+@keyframes earn-medal {0%{transform:scale(.65) rotate(-15deg)} 68%{transform:scale(1.12) rotate(5deg)}}
+body.high-contrast #main :is(.stage-banner,.sessionbar[data-cover],.exercise-screen.scenic[data-game] .arena #stim,.exerciseitem .exercise-cover) {
+  background:#050a13!important;border-color:white!important;
+}
+body.high-contrast.in-session #main .exercise-screen[data-game] .arena .choice:not(.answer-hit,.answer-miss) {
+  background:#050a13;color:#fff;border-color:white;
+}
+body.high-contrast #main .stage-banner .eyebrow,body.high-contrast .round-stats {color:white}
+@media(forced-colors:active) {
+  #main :is(.stage-banner,.sessionbar[data-cover],.exercise-screen.scenic[data-game] .arena #stim) {background:Canvas!important}
+  #main .charge-pips i {border:1px solid CanvasText}
+  #main .charge-pips .charged {background:CanvasText;forced-color-adjust:none}
+  #main .exercise-screen .piece-group .game-piece {forced-color-adjust:none}
+  #main .exercise-screen .arena .choice.answer-key {outline:3px double Highlight}
+}

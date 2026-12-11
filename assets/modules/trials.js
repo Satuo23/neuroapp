@@ -57,14 +57,33 @@ const binary = (prompt, stim, yes, a = "Yes", b = "No", rest = {}) => ({
   answer: yes ? 0 : 1,
   ...rest,
 });
-const seq = (v, steps, gap, end) => {
-  steps.forEach((s, i) => v.later(i * gap, () => v.stim(big(s))));
+const seq = (v, steps, gap, render, question) => {
+  steps.forEach((s, i) => v.later(i * gap, () => v.stim(render(s))));
   v.later(steps.length * gap, () => {
-    v.stim(wave.replace("soundglyph", "streamend"));
-    end();
+    v.prompt(question);
+    v.stim(render("?"));
     v.ready();
   });
 };
+function scanDisplay(sequence) {
+  const symbols = sequence.split(" ");
+  return '<div class="scan-glass">' + [0,1,2].map(i => {
+    const value = symbols.length === 1 ? (i === 1 ? sequence : "") : symbols[i];
+    return '<span>' + value + '</span>';
+  }).join("") + '</div>';
+}
+// Each segment is one solved calculation. The dial never moves during a question.
+function reactorDial(equation, charge, total) {
+  const segments = Array.from({length:total}, (_,i) =>
+    `<path class="${i < charge ? "lit" : ""}" transform="rotate(${360*i/total} 100 100)" d="M83 11 Q100 7 117 11"/>`).join("");
+  return `<div class="math-reactor"><svg aria-hidden="true" viewBox="0 0 200 200">
+    <circle cx="100" cy="100" r="99" fill="#0f101dea" stroke="#edb975"/>
+    <circle cx="100" cy="100" r="90" fill="none" stroke="#fece7a" stroke-width="13" stroke-dasharray="1 4" opacity=".4"/>
+    <circle cx="100" cy="100" r="79" fill="#171421" stroke="#ffa75e" stroke-width="1"/>
+    <circle cx="100" cy="100" r="74" fill="none" stroke="#e89360" stroke-dasharray="24 5 2 5" opacity=".55"/>
+    <g class="reactor-charge">${segments}</g>
+    </svg><small>Reactor</small><b>${equation}</b><span>Charge · ${charge}/${total}</span></div>`;
+}
 function condition(c, rule) {
   const previous = c.memory.rule;
   c.memory.rule = rule;
@@ -82,13 +101,18 @@ function memoryDeck(c, name, list) {
 function listen(prompt, choices, answer, fn, ms, extra = {}) {
   return {
     prompt,
-    stim: wave,
+    stim: '<div class="audio-meter listening">' + wave + '<span>Listening</span></div>',
     choices,
     answer,
     ...extra,
     setup(v) {
       fn(v);
-      v.later(ms, () => v.ready());
+      v.later(ms, () => {
+        const meter = v.area.querySelector(".audio-meter");
+        meter.classList.remove("listening");
+        meter.querySelector("span").textContent = "Your turn";
+        v.ready();
+      });
     },
   };
 }
@@ -98,6 +122,18 @@ function passage(c, deep = false) {
     : memoryDeck(c, "passages", passages);
   const topicIndex = passages.indexOf(item),
     idx = deep ? c.index % 5 : c.index % 3;
+  const detail = !deep && memoryDeck(c, "details", [
+    "The notes were filed in a blue folder.",
+    "The report was printed on recycled paper.",
+    "The editor used green ink for the headings.",
+    "The summary had a grey cover.",
+    "A paper clip held the pages together.",
+    "The author sent a copy on a Thursday.",
+    "The archive assigned the file number 251.",
+    "There was a coffee ring on the envelope.",
+    "The table of contents used Roman numerals.",
+    "The first draft had wide margins.",
+  ]);
   let q = item[idx + 3];
   if (!deep) {
     const bank = compression[topicIndex],
@@ -115,11 +151,11 @@ function passage(c, deep = false) {
               "Which fact is essential to the interpretation?",
               bank[1],
               other[1],
-              "The notes were filed in a blue folder.",
+              detail,
             ]
           : [
               "Which detail can be omitted from a summary?",
-              "The notes were filed in a blue folder.",
+              detail,
               bank[0],
               bank[1],
             ];
@@ -149,7 +185,7 @@ function passage(c, deep = false) {
           item[1] +
           "</h3><p>" +
           item[2] +
-          (deep ? "" : " The notes were filed in a blue folder.") +
+          (deep ? "" : " " + detail) +
           '</p><button class="btn primary" data-read>Answer questions</button></div>',
       );
       v.area.querySelector("[data-read]").onclick = () => {
@@ -257,6 +293,8 @@ export function buildTrial(c) {
         ),
         choices: colours,
         answer: rule === "Ink" ? ink : w,
+        recap: (rule === "Ink" ? "Ink colour" : "Written word") + " · " +
+          (neutral ? "XXXXX" : colours[w].toUpperCase()) + " in " + colours[ink].toLowerCase(),
         condition: neutral ? "Neutral" : same ? "Congruent" : "Incongruent",
         ruleType: condition(c, rule),
         explanation:
@@ -814,8 +852,9 @@ export function buildTrial(c) {
     case 19:
       return cargoInspection(c, {syms, pick, ri, coin});
     case 20: {
-      const target = "△ ○ □",
-        pool = ["△ □ ○", "○ △ □", "□ ○ △", "○ □ △"],
+      const patterns = ["△ ○ □", "△ □ ○", "○ △ □", "□ ○ △", "○ □ △", "□ △ ○"],
+        target = memoryDeck(c, "scanPatterns", patterns),
+        pool = patterns.filter(p => p !== target),
         has = coin(),
         items = Array.from({ length: 4 + Math.min(4, level) }, () =>
           pick(pool),
@@ -823,16 +862,13 @@ export function buildTrial(c) {
       if (has) items[ri(0, items.length - 1)] = target;
       return {
         prompt: "Watch for the pattern " + target,
-        stim: big("+"),
+        stim: scanDisplay("+"),
         choices: ["Present", "Absent"],
         answer: has ? 0 : 1,
         target: has,
         setup(v) {
           v.later(600, () =>
-            seq(v, items, Math.max(300, 650 - level * 40), () => {
-              v.prompt("Did " + target + " appear?");
-              v.stim(big("?"));
-            }),
+            seq(v, items, Math.max(300, 650 - level * 40), scanDisplay, "Did " + target + " appear?"),
           );
         },
       };
@@ -867,10 +903,8 @@ export function buildTrial(c) {
               v,
               items,
               practice ? 260 : Math.max(105, 180 - level * 7),
-              () => {
-                v.prompt("Which digits appeared, in order?");
-                v.stim(big("?"));
-              },
+              big,
+              "Which digits appeared, in order?",
             ),
           );
         },
@@ -889,15 +923,27 @@ export function buildTrial(c) {
               ])
             : mode,
         a = ri(2, Math.round(6 + l * 5)),
-        b = ri(2, 5 + l * 2);
+        b = ri(2, 5 + l * 2),
+        timing = c.opt.deadline ? { auto:c.opt.deadline * 1000, windowSeconds:c.opt.deadline } : {};
+      const charge = c.memory.charge || 0;
+      const display = text => reactorDial(text, charge, c.total);
+      const options = {
+        condition: op, ...timing,
+        onAnswer(correct, area) {
+          if (!correct) return;
+          c.memory.charge = charge + 1;
+          area.querySelector(".reactor-charge path:not(.lit)")?.classList.add("lit");
+          area.querySelector(".math-reactor span").textContent = "Charge · " + c.memory.charge + "/" + c.total;
+        }
+      };
       if (op === "Comparison")
         return binary(
           "Choose the larger number",
-          big(a + "　" + (a === b ? b + 1 : b)),
+          display(a + "　" + (a === b ? b + 1 : b)),
           a > b,
           "Left",
           "Right",
-          { condition: op },
+          { ...options, recap: "Larger number · " + a + " or " + (a === b ? b + 1 : b) },
         );
       const [text, res] = {
         Addition: [a + " + " + b, a + b],
@@ -907,10 +953,10 @@ export function buildTrial(c) {
       }[op];
       return multiple(
         "Solve the calculation",
-        big(text),
+        display(text),
         String(res),
         [res + 1, res - 2, res + ri(3, 6)].map(String),
-        { condition: op, auto: c.opt.deadline * 1000 || undefined },
+        { ...options, recap: text },
       );
     }
     case 23:
@@ -933,6 +979,7 @@ export function buildTrial(c) {
         q = pick([1, 2, 3, 4, 6, 7, 8, 9]),
         red = coin(),
         vowel = coin(),
+        letter = pick(vowel ? "AEIOU" : "BCDFGHJKLMNPQRSTVWXZ"),
         square = coin(),
         r = condition(c, type);
       const a =
@@ -955,7 +1002,7 @@ export function buildTrial(c) {
             : type === "Letter"
               ? binary(
                   "Classify the letter",
-                  big(vowel ? "A" : "K"),
+                  big(letter),
                   vowel,
                   "Vowel",
                   "Consonant",
@@ -980,9 +1027,7 @@ export function buildTrial(c) {
                   );
       const composite =
         mode === "Letter and colour"
-          ? vowel
-            ? "A"
-            : "K"
+          ? letter
           : mode === "Shape and colour"
             ? square
               ? "□"
@@ -1004,6 +1049,7 @@ export function buildTrial(c) {
               : "inherit") +
             '"',
         ),
+        recap: a.prompt + " · " + (type === "Colour" ? (red ? "Red " : "Blue ") : "") + composite,
         ruleType: n < 2 ? "Single rule" : r,
         condition: type,
       };
@@ -1117,11 +1163,23 @@ export function buildTrial(c) {
       };
     }
     case 28: {
-      const p = [
+      const p = memoryDeck(c, "observations", [
         "A colleague offers no comments during a group discussion.",
         "Demand for a product falls after a price cut.",
         "Two teams interpret the same survey differently.",
-      ][n % 3];
+        "A museum has more visitors but sells fewer postcards.",
+        "The library is busier after its morning hours are cut.",
+        "A runner slows down on familiar routes.",
+        "A class submits its work earlier but earns lower marks.",
+        "A cafe receives fewer complaints after removing the comment box.",
+        "Two sensors give different readings in the same room.",
+        "A train gets to its last stop early despite leaving late.",
+        "Fewer people attend a free concert than a paid one.",
+        "A neighbourhood gets quieter during a power cut.",
+        "The most watched lesson has the fewest comments.",
+        "A factory uses less electricity while making more units.",
+        "An island records fewer birds just after a storm.",
+      ]);
       return reflection(
         "Generate two explanations and a way to distinguish them",
         p,
@@ -1143,6 +1201,7 @@ export function buildTrial(c) {
         choices: opts,
         answer: opts.indexOf(a[1]),
         condition: a[4],
+        recap: "Closest relationship · " + a[0],
         target: a[0],
         explanation: a[0] + " → " + a[1] + " (" + a[4] + ").",
         setup(v) {
@@ -1153,7 +1212,7 @@ export function buildTrial(c) {
     }
     case 31: {
       const category =
-          mode === "Initial letter" ? "S" : pick(Object.keys(groups)),
+          mode === "Initial letter" ? pick("SBPTMCDR") : pick(Object.keys(groups)),
         dict = Object.fromEntries(
           Object.entries(groups[category] || {}).flatMap(([cl, s]) =>
             s.split(" ").map((w) => [w, cl]),
@@ -1164,7 +1223,7 @@ export function buildTrial(c) {
       return {
         prompt:
           mode === "Initial letter"
-            ? "Generate words starting with S"
+            ? "Generate words starting with " + category
             : "Generate words in the category “" + category + "”",
         stim: textStim(
           "Separate words with commas or new lines. Repetitions count once.",
@@ -1283,6 +1342,18 @@ export function buildTrial(c) {
           (c.memory.idea = pick([
             "Why retrieval practice can help memory",
             "How feedback changes a system",
+            "Why a small sample can mislead",
+            "How a shortcut can create congestion",
+            "Why averaging can hide a trend",
+            "How a city park can cool nearby streets",
+            "Why some habits outlast the goals that started them",
+            "How setting a deadline can change priorities",
+            "Why the best choice depends on what you give up",
+            "How a shared language helps teams coordinate",
+            "Why predictions change as evidence accumulates",
+            "How a written record can protect a fragile memory",
+            "Why more information can slow a decision",
+            "Why independent estimates can improve a group prediction",
             "Why a single observation may allow several explanations",
           ])),
         caps = [100, 50, 100],
@@ -1320,8 +1391,78 @@ export function buildTrial(c) {
             "The new line serves their routes.",
             "Most commuters live far from stations.",
           ],
+          [
+            "The theatre now offers subtitles.",
+            "Subtitles can make dialogue easier to follow.",
+            "More visitors may enjoy the show.",
+            "Visitors can see the subtitles from their seats.",
+            "A balcony blocks the screen from most seats.",
+          ],
+          [
+            "A library has added evening hours.",
+            "People working daytime shifts often have free evenings.",
+            "More local workers may borrow books.",
+            "Workers can reach the library after their shifts.",
+            "The last bus leaves before most shifts end.",
+          ],
+          [
+            "The market has added a second checkout.",
+            "Serving customers in parallel can shorten queues.",
+            "Customers may spend less time waiting.",
+            "A second cashier is available during busy periods.",
+            "Only one cashier is scheduled at a time.",
+          ],
+          [
+            "The school planted trees beside its playground.",
+            "Shade reduces heating from direct sunlight.",
+            "The play area may stay cooler at midday.",
+            "The trees cast shade over the play area at midday.",
+            "The trees shade only the car park at noon.",
+          ],
+          [
+            "The concert hall added acoustic panels.",
+            "Absorbing echoes can improve speech clarity.",
+            "Listeners may understand announcements better.",
+            "Echoes were making speech hard to understand.",
+            "The real problem is a faulty microphone.",
+          ],
+          [
+            "The ferry will run twice as often.",
+            "Shorter waits can attract passengers.",
+            "More people may take the ferry.",
+            "The added trips run when people want to travel.",
+            "All the new trips run after midnight when demand is low.",
+          ],
+          [
+            "A studio has installed solar panels.",
+            "Generating electricity on site can reduce grid purchases.",
+            "The studio may pay less for grid power.",
+            "The panels receive enough direct light.",
+            "A tall office block shades the roof all day.",
+          ],
+          [
+            "The town added a protected bike lane.",
+            "Separation from traffic can make cycling feel safer.",
+            "More residents may cycle to work.",
+            "People can use the lane on their commute.",
+            "The lane ends well outside the employment district.",
+          ],
+          [
+            "The garden has planted more flowering herbs.",
+            "Nectar can attract bees.",
+            "More bees may visit the garden.",
+            "The herbs are allowed to bloom.",
+            "The herbs are always harvested before they flower.",
+          ],
+          [
+            "The museum introduced a family ticket.",
+            "Lower entry costs can encourage family visits.",
+            "More families may come this year.",
+            "The ticket reduces the price for a typical family.",
+            "Most families already qualified for free admission.",
+          ],
         ],
-        r = arr[Math.floor(n / 5) % 2],
+        r = memoryDeck(c, "arguments", arr),
         q = n % 5,
         labels = [
           "Identify a premise",
@@ -1348,7 +1489,7 @@ export function buildTrial(c) {
             (x) => x !== answer,
           ),
         ).slice(0, 2),
-        { question: labels[q] },
+        { question: labels[q], recap: labels[q] + " · " + r[0] },
       );
     }
     case 39: {

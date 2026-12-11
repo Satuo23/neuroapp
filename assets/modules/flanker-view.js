@@ -14,13 +14,18 @@ export function flankerBriefing(g, backIcon, playIcon) {
     <div class="entry-play"><button class="btn primary" data-quick data-start="2">${playIcon} Play</button>
     <button class="btn secondary" data-start="2">Tutorial &amp; practice</button></div></section>
     <section class="echo-guide"><div><small class="echo-kicker">How to read a signal</small>
-    <h2>Follow the centre.</h2><p>Here, the middle arrow points left. Press ←, tap Left, or swipe left.</p></div>
-    <div class="echo-example">${flankerArrows("RRLRR")}</div></section></div>`;
+    <h2>Follow the centre.</h2><p data-direction-example>The middle arrow points up. Press ↑, tap Up, or swipe up.</p></div>
+    <div class="echo-example">${flankerArrows("RRURR")}</div></section></div>`;
 }
 
 export function connectBriefing(root) {
   const mode = root.querySelector("#mode");
   mode.addEventListener("change", () => {
+    const compass = mode.value === "Compass";
+    root.querySelector(".echo-example").innerHTML = flankerArrows(compass ? "RRURR" : "RRLRR");
+    root.querySelector("[data-direction-example]").textContent = compass
+      ? "The middle arrow points up. Press ↑, tap Up, or swipe up."
+      : "The middle arrow points left. Press ←, tap Left, or swipe left.";
     root.querySelector("[data-echo-mode]").textContent = mode.value === "Compass" ? "Four directions. Press an arrow key, tap a direction, or swipe across the scope." : mode.value === "Interference"
       ? "Seven of ten signals have neighbours pointing against the centre."
       : "Ten signals with a mix of aligned and opposing arrows.";

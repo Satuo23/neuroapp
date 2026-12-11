@@ -17,7 +17,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     const second = Math.round((hue + 55 + ((id * 37) % 90)) % 360);
     return {primary:`hsl(${hue} 62% 76%)`, secondary:`hsl(${second} 58% 72%)`};
   }
-  function cardArt(game) {
+  function cardArt(game, inSession = false) {
 
     const scenes = {
       16: `<path d="M130 150L180 92 230 150" fill="#ffc871" opacity=".25"/><path d="M147 120L180 63 213 120 180 105Z" fill="url(#metal-${game.id})" stroke="#ffe2ad" stroke-width="2"/><path d="M167 99L180 75 193 99 180 94Z" fill="#e7fbff"/><path d="M172 114L180 144 188 114" fill="#ff814b"/><path d="M46 120L132 87M232 87L318 120M62 54L123 66M237 66L298 54" stroke="#ffda9b" opacity=".45" stroke-width="2"/><circle cx="180" cy="89" r="47" fill="none" stroke="#ffb64d" opacity=".45" stroke-dasharray="5 6"/>`,
@@ -33,13 +33,13 @@ globalThis.NeuroforgeWorkspace = (() => {
     const frame = `<rect x="118" y="30" width="124" height="94" rx="12" fill="url(#metal-${game.id})" stroke="currentColor" stroke-opacity=".75" stroke-width="2"/><rect x="127" y="39" width="106" height="76" rx="7" fill="#10192e" stroke="currentColor" stroke-opacity=".35"/>`;
     const text = (value,x,y,size=25) => `<text x="${x}" y="${y}" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif" font-weight="700" font-size="${size}">${value}</text>`;
     const symbols = {
-      1: `${frame}${text("BLUE",180,86,29)}<path d="M141 97h78" stroke="#ffb884" stroke-width="4"/><circle cx="224" cy="46" r="7" fill="#ffab75"/>`,
+      1: `${frame}${inSession ? '<path d="M150 77h26l8-19 7 30 7-11h12" stroke="currentColor" stroke-width="4" fill="none"/>' : text("BLUE",180,86,29)}<path d="M141 97h78" stroke="#ffb884" stroke-width="4"/><circle cx="224" cy="46" r="7" fill="#ffab75"/>`,
       3: `<path d="M159 127l7-64h28l7 64z" fill="url(#metal-${game.id})" stroke="currentColor" stroke-width="2"/><path d="M156 63h48l-8-16h-32zM170 47V34h20v13" ${line}/><path d="M196 54L275 20v68z" fill="currentColor" opacity=".18"/><path d="M112 127q15-9 30 0t30 0t30 0t30 0" ${line}/><circle cx="127" cy="33" r="10" fill="currentColor" opacity=".65"/>`,
       5: `<circle cx="180" cy="77" r="53" fill="url(#metal-${game.id})" stroke="currentColor" stroke-width="2"/><circle cx="180" cy="77" r="7" fill="#fff"/><path d="M180 30v20M180 104v20M133 77h20M207 77h20" ${line}/><path d="M208 45l8 8-8 8-8-8z" fill="#ffcf91"/><circle cx="151" cy="99" r="4" fill="currentColor"/>`,
       7: `<ellipse cx="180" cy="77" rx="71" ry="43" fill="url(#metal-${game.id})" stroke="currentColor" opacity=".7"/><path d="M124 72q35-50 71 1t42-7M136 110q56-65 91 2" ${line} opacity=".55"/><g fill="#d7fff4"><circle cx="147" cy="56" r="9"/><circle cx="208" cy="92" r="9"/><circle cx="215" cy="49" r="6"/><circle cx="158" cy="103" r="6"/></g>`,
       8: `${frame}<path d="M137 81h20l8-19 13 38 12-25h17M201 52l13 0v13" ${line}/><circle cx="210" cy="87" r="9" fill="#e1fff5"/>`,
       9: `<circle cx="180" cy="77" r="52" fill="url(#metal-${game.id})" stroke="currentColor" stroke-width="2"/><circle cx="180" cy="77" r="38" fill="#10182c" stroke="currentColor" stroke-dasharray="5 5"/><path d="M180 46v31l20 13" ${line}/><circle cx="180" cy="77" r="5" fill="#eafff8"/>`,
-      10: `${frame}${text("H",180,96,55)}<path d="M143 52v15M143 52h15M217 52h-15M217 52v15M143 102V87M143 102h15M217 102h-15M217 102V87" ${line}/>`,
+      10: `${frame}${inSession ? '<circle cx="180" cy="77" r="13" fill="none" stroke="currentColor" stroke-width="4"/>' : text("H",180,96,55)}<path d="M143 52v15M143 52h15M217 52h-15M217 52v15M143 102V87M143 102h15M217 102h-15M217 102V87" ${line}/>`,
       11: `<path d="M150 73a30 30 0 0 1 60 0v22M143 73v20h14V73zM203 73v20h14V73z" ${line}/><path d="M112 66q-12 11 0 22M248 66q12 11 0 22M99 56q-20 21 0 42M261 56q20 21 0 42" ${line} opacity=".65"/><circle cx="180" cy="79" r="11" fill="currentColor"/>`,
       12: `${frame}<path d="M135 81h9l5-22 9 43 10-55 10 44 8-23 6 13h30" ${line}/><circle cx="168" cy="47" r="5" fill="#fff3cf"/>`,
       13: `<path d="M130 105a50 50 0 0 1 100 0M145 105a35 35 0 0 1 70 0M161 105a19 19 0 0 1 38 0" ${line}/><circle cx="180" cy="105" r="7" fill="#e7fff8"/><circle cx="210" cy="61" r="6" fill="#ffcd91"/>`,
@@ -48,7 +48,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       19: `${frame}<rect x="137" y="55" width="36" height="42" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="187" y="55" width="36" height="42" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M145 65h20m-20 10h20m-20 10h20m30-20h20m-20 10h20" ${line}/><path d="M195 85h20" stroke="#ffd096" stroke-width="4"/>`,
       20: `${frame}<path d="M145 53h24v24h-24zM190 53h24v24h-24zM145 85h24v20h-24zM190 85h24v20h-24z" ${line}/><circle cx="202" cy="95" r="5" fill="#fff"/>`,
       21: `<path d="M152 27h56M152 127h56M157 30q0 30 23 45 23-15 23-45M157 124q0-30 23-45 23 15 23 45" ${line}/><path d="M165 43h30l-15 22zM165 114h30l-15-23z" fill="currentColor" opacity=".7"/><circle cx="180" cy="78" r="4" fill="#fff"/>`,
-      22: `${frame}${text("7",153,85,29)}${text("×",181,85,24)}${text("8",209,85,29)}<path d="M147 99h66" ${line}/>`,
+      22: `${frame}${text("+",157,69,28)}${text("−",203,69,28)}${text("×",157,100,28)}${text("÷",203,100,28)}<path d="M180 48v59M140 76h80" ${line} opacity=".36"/>`,
       23: `<path d="M125 40h110l-46 44v35l-18 10V84z" fill="url(#metal-${game.id})" stroke="currentColor" stroke-width="3"/><path d="M144 50h72M155 60h50M167 70h26" ${line}/><circle cx="180" cy="101" r="5" fill="#fff"/>`,
       24: `<path d="M180 25l49 26v50l-49 27-49-27V51z" fill="url(#metal-${game.id})" stroke="currentColor" stroke-width="3"/><path d="M131 51l49 27 49-27M180 78v50" ${line}/><path d="M152 49l28-14 29 14-29 15z" fill="#e3fff4" opacity=".7"/>`,
       25: `<path d="M180 25l54 23-54 24-54-24zM126 72l54 24 54-24M126 96l54 24 54-24" ${line}/><path d="M180 25l54 23-54 24-54-24z" fill="url(#metal-${game.id})"/>`,
@@ -144,8 +144,8 @@ globalThis.NeuroforgeWorkspace = (() => {
         const palette = cardPalette(g.id);
         return `<article class="arc-game card-type-${g.lab}" style="--category:${color[g.lab]};--card-primary:${palette.primary};--card-secondary:${palette.secondary}">
         <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover">${cardArt(g)}<span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
-        <div class="arc-game-info"><span class="arc-category"><i></i>${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p><span class="arc-launch">${icon("play",13)}</span></div>${progress.card(g,all)}</a>
-        <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p><span class="card-back-time">${g.minutes} min</span><a href="#/exercise/${g.id}">Play game →</a></div>
+        <div class="arc-game-info"><span class="arc-category"><i></i>${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p></div>${progress.card(g,all)}<span class="card-play">${icon("play",13)} Play</span></a>
+        <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p tabindex="0">${esc(g.how)}</p><a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}">${icon("play",13)} Play</a></div>
         <button class="card-flip" type="button" data-flip aria-expanded="false" aria-label="Show details for ${esc(g.name)}">Details ↻</button>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`;}).join("");
       $("[data-more]").hidden=matches.length<=limit;
@@ -202,5 +202,5 @@ globalThis.NeuroforgeWorkspace = (() => {
     $("[data-more]").onclick=()=>{const start=limit;limit+=6;update(start);};
     feature();update();
   }
-  return {render,connect,cover};
+  return {render,connect,cover,cardArt,cardPalette};
 })();

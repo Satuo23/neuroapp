@@ -50,29 +50,62 @@
 #main .exercise-screen[data-game="7"] .orbits .orb.lit{background-image:url("./playfields/orb-selected.png")}
 #main .exercise-screen[data-game="7"] .orb::before,#main .exercise-screen[data-game="7"] .orb::after{display:none}
 #main .exercise-screen[data-game="7"] .orb:focus-visible{outline:2px solid white;outline-offset:1px}
-/* The printed cassette and meter are identical for every audio cue. */
-#main .exercise-screen[data-world] #stim .soundglyph{position:relative;display:flex;align-items:center;justify-content:center;
-  width:min(90%,340px);aspect-ratio:235/122;height:auto;max-width:100%;gap:1px;box-sizing:border-box;padding:0;
-  background:transparent url("./playfields/tape.png") center/contain no-repeat;border:0;border-radius:0;
-  box-shadow:none;image-rendering:pixelated;filter:drop-shadow(0 5px 0 #13152366)}
-#main .exercise-screen[data-world] #stim .soundglyph::before,#main .exercise-screen[data-world] #stim .soundglyph::after{display:none}
-#main .exercise-screen[data-world] #stim .soundglyph i{width:2px;flex:0 1 2px;position:relative;top:-11%;max-height:22px;transform:scaleY(.44);transform-origin:center;background:#c8e1c9;border-radius:0;animation:none;box-shadow:none}
-#main .exercise-screen[data-game="40"] .observerorb{display:none}
+/* The monitor never encodes the pitch, pan or presence of the target. */
+#main .exercise-screen[data-world] #stim .soundglyph {
+  position:relative;display:flex;align-items:center;justify-content:center;
+  width:min(95%,376px);height:112px;gap:clamp(3px,0.6vw,6px);padding:14px;
+  background:repeating-linear-gradient(90deg,#73cad014 0 1px,transparent 1px 20px),
+    repeating-linear-gradient(0deg,#73cad014 0 1px,transparent 1px 20px),#071722f5;
+  border:1px solid #e1bc83;border-radius:14px;box-shadow:inset 0 0 0 4px #152732,0 10px 32px #010816ad;
+}
+#main .exercise-screen[data-world] #stim .soundglyph::before,
+#main .exercise-screen[data-world] #stim .soundglyph::after {display:none}
+#main .exercise-screen[data-world] #stim .soundglyph i {
+  flex:0 1 6px;top:0;max-height:72px;transform:none;transform-origin:center;
+  background:linear-gradient(#ffe0a4,#fbbe7c 30%,#a4ffea 75%,#45daba);
+  border-radius:4px;animation:none;box-shadow:0 0 9px #58fff133;
+}
+.audio-meter {width:min(96%,380px);text-align:center}
+#main .exercise-screen #stim .audio-meter .soundglyph {margin:0 auto}
+.audio-meter span {
+  margin-top:8px;display:inline-block;background:#071725f2;color:#c1f7ef;
+  text-transform:uppercase;letter-spacing:.16em;font:600 12px/1.5 var(--mono);padding:6px 18px;
+  border:1px solid #79eac699;border-radius:18px
+}
+.audio-meter.listening span {color:#ffddab;border-color:#e1bc83}
+#main .exercise-screen[data-game="40"] #stim .observerorb {
+  display:block;width:68px;height:68px;border:1px solid #ffe9ca;margin:12px auto 22px;
+  background:radial-gradient(circle at 32% 26%,#fffbe1,#ffc4ab 32%,#e385ac 64%,#584784);
+  box-shadow:0 0 0 9px #ffced228,0 0 0 16px #ffe3e51c,0 0 42px #ff95a969;
+  border-radius:50%;animation:none
+}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.reduced-motion,.high-contrast) #main .exercise-screen[data-world] #stim .listening .soundglyph i {animation:listen-bar .55s ease-in-out infinite alternate}
+  body:not(.reduced-motion,.high-contrast) #main .exercise-screen[data-world] #stim .listening .soundglyph i:nth-child(3n) {animation-delay:-.35s}
+  body:not(.reduced-motion,.high-contrast) #main .exercise-screen[data-world] #stim .listening .soundglyph i:nth-child(2n) {animation-delay:-.15s}
+  body:not(.reduced-motion,.high-contrast) #main .exercise-screen[data-game="40"] #stim .observerorb {animation:lake-pulse 5s ease-in-out infinite alternate}
+}
+@keyframes listen-bar {from{transform:scaleY(.36)} to{transform:scaleY(1.12)}}
+@keyframes lake-pulse {from{transform:scale(.86)} to{transform:scale(1.12)}}
 #main .exercise-screen[data-game="40"] #stim .textstim{background:#1c3238ed;border-color:#abc3bc;max-width:85%;text-align:center}
 #main .exercise-screen[data-game="40"] #stim .countread{background:#162b32e8;color:#e3eee6;border-radius:4px;padding:2px 8px}
 /* Physical puzzle pieces use the same four silhouettes on the board and response keys. */
 #main .exercise-screen:is([data-game="41"],[data-game="42"]) .piece-group .game-piece{
   --size:clamp(17px,1.8vw,25px);width:var(--size);height:var(--size);border:0;border-radius:0;
-  background:transparent var(--token) center/contain no-repeat;box-shadow:none;transform:none;clip-path:none;image-rendering:pixelated
+  background:var(--gem);clip-path:var(--cut,none);border-radius:var(--round,0);
+  box-shadow:inset 0 0 0 1px #fff6;transform:none;image-rendering:auto
 }
-.piece-circle{--token:url("./playfields/token-circle.png")}.piece-square{--token:url("./playfields/token-square.png")}.piece-diamond{--token:url("./playfields/token-diamond.png")}.piece-triangle{--token:url("./playfields/token-triangle.png")}
+.piece-circle{--round:50%;--gem:radial-gradient(circle at 32% 23%,#fff,#96eefc 20%,#3f9cda 50%,#2b598f 75%,#aadcfb)}
+.piece-square{--round:17%;--gem:conic-gradient(from 45deg,#eb9a58 25%,#b2653c 25% 50%,#ffcb76 50% 75%,#fff0bd 75%)}
+.piece-diamond{--cut:polygon(50% 0,100% 50%,50% 100%,0 50%);--gem:conic-gradient(#69e5d8 25%,#329e93 25% 50%,#47bfbc 50% 75%,#cbffed 75%)}
+.piece-triangle{--cut:polygon(50% 0,100% 100%,0 100%);--gem:conic-gradient(at 50% 64%,#e4beff 135deg,#8564c9 135deg 225deg,#bd87fb 225deg)}
 #main .exercise-screen:is([data-game="41"],[data-game="42"]) .game-piece::after{display:none}
 #main .exercise-screen[data-game="41"] .matrix-atlas{
-  width:min(100%,348px);padding:9px;gap:5px;background:#393742;border:2px solid #9d919b;
-  border-radius:9px;box-shadow:inset 0 0 0 2px #54515c,0 4px 0 #282631
+  width:min(100%,348px);padding:9px;gap:5px;background:#122638ed;border:2px solid #c4dee5;
+  border-radius:9px;box-shadow:inset 0 0 0 2px #5b8197,0 4px 0 #282631
 }
 #main .exercise-screen[data-game="41"] .matrix-cell{height:clamp(48px,4.5vw,67px);min-width:0;
-  background:linear-gradient(155deg,#313843,#212633);border:1px solid #565865;box-shadow:inset 0 2px 0 #151c25;border-radius:4px}
+  background:linear-gradient(155deg,#253b52,#101b2d);border:1px solid #56768a;box-shadow:inset 0 2px 0 #151c25;border-radius:4px}
 #main .exercise-screen[data-game="41"] .matrix-cell:last-child{border:1px dashed #b4b8b1;background:#282e38;color:#e3d4a8;font:700 23px var(--mono)}
 #main .exercise-screen[data-game="42"] .mass-board{width:min(100%,470px);padding:12px 10px;gap:10px;border-radius:9px;background:#242833eb;border:1px solid #81858a;box-shadow:0 3px 0 #282631}
 #main .exercise-screen[data-game="42"] .mass-legend{flex-wrap:wrap;justify-content:center}

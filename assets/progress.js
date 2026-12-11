@@ -34,6 +34,11 @@ globalThis.NeuroforgeProgress = (() => {
     if(a.ms!==null && b.ms!==null && a.ms!==b.ms)return Math.abs(a.ms-b.ms)+" ms "+(a.ms<b.ms?"faster":"slower")+" at the same accuracy as last session.";
     return "You matched your last session’s accuracy.";
   }
+  function personalRecord(selection,all){
+    const best = all.filter(s=>eligible(s) && same(selection,s)).map(score).filter(Boolean)
+      .reduce((record,run)=>!record || compare(run,record)>0 ? run : record,null);
+    return best ? label(best) : "";
+  }
   function best(s,all){
     if(!eligible(s))return "";
     const value=score(s);
@@ -75,21 +80,39 @@ globalThis.NeuroforgeProgress = (() => {
     const better=lowerIsBetter?delta<0:delta>0;
     return Math.abs(delta)+" "+unit+" "+(better?"better":"behind")+" your last run";
   }
+  function medalScore(s,result){
+    if([3,4,6,9].includes(s.game)){
+      const hits=focus(s,t=>t.target===true), holds=focus(s,t=>t.target===false);
+      if(hits!==null&&holds!==null)return {value:(hits+holds)/2,balanced:true};
+    }
+    return {value:result.accuracy,balanced:false};
+  }
+  function medal(value){
+    const tier = value>=95?"Gold":value>=85?"Silver":value>=70?"Bronze":"";
+    if(!tier)return "";
+    return `<span class="run-medal ${tier.toLowerCase()}"><svg aria-hidden="true" viewBox="0 0 42 48">
+      <path fill="currentColor" d="M10 27h22l5 20-13-6-3-10-4 10-12 6z"/>
+      <path fill="#10182b" stroke="currentColor" stroke-width="2" d="M21 2 36 9v17l-15 9-15-9V9Z"/>
+      <path fill="currentColor" d="m21 7 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/>
+      <path fill="white" opacity=".48" d="m21 7 3 7 8 1-11 3-7 10 2-8z"/>
+    </svg>${tier}</span>`;
+  }
   function runReview(s,all){
-    if(s.game>10||!eligible(s))return "";
+    if(!eligible(s))return "";
     const result=score(s);
     if(!result)return "";
-    const [title,filter]=focusMeasures[s.game];
+    const [title,filter]=focusMeasures[s.game] || ["Accuracy",()=>true];
     const last=prior(s,all).at(-1);
     const previous=last?score(last):null;
     const precision=focus(s,filter), previousPrecision=last?focus(last,filter):null;
     const currentChain=chain(s.trials).best;
     const previousChain=last?chain(last.trials).best:null;
-    const hits=focus(s,t=>t.target===true), holds=focus(s,t=>t.target===false);
-    const balanced=[3,4,6,9].includes(s.game)&&hits!==null&&holds!==null;
-    const medalScore=balanced?(hits+holds)/2:result.accuracy;
-    const crest=medalScore>=95?"Gold":medalScore>=85?"Silver":medalScore>=70?"Bronze":"Run complete";
-    const stat=(name,value,detail)=>'<div><small>'+name+'</small><strong>'+value+'</strong><p>'+detail+'</p></div>';
+    const {value,balanced}=medalScore(s,result);
+    const crest=medal(value) || '<strong class="run-medal">Run complete</strong>';
+    const stat=(name,value,detail)=>'<div><small>'+name+'</small><strong>'+value+'</strong>'+(previous?'<p>'+detail+'</p>':'')+'</div>';
+    const goal = value>=95
+      ? currentChain===s.trials.length ? "Perfect run. Can you repeat it?" : "Aim for a full chain next time."
+      : value>=85 ? "Next medal · Gold at 95%" : value>=70 ? "Next medal · Silver at 85%" : "First medal · Bronze at 70%";
     const peak=Math.max(1,...s.trials.map(t=>Number.isInteger(t.level)?t.level:1));
     const points=s.game===4&&s.variant==="Packet waves"?s.trials.reduce((total,t,i,trials)=>{
       if(!t.correct)return total;
@@ -98,11 +121,11 @@ globalThis.NeuroforgeProgress = (() => {
       return total+100+bonus;
     },0):null;
     return '<section class="run-review panel article"><div class="run-review-heading"><div><h2>Your run</h2><p>Peak difficulty '+peak+' / 7'+
-      (points===null?"":" · "+points+" points")+'</p></div><strong class="run-medal '+crest.toLowerCase()+'">'+crest+'</strong></div>'+
+      (points===null?"":" · "+points+" points")+'</p></div>'+crest+'</div>'+
       '<div class="run-review-stats">'+stat(title,precision===null?"—":precision+"%",difference(precision,previousPrecision,"pp"))+
       stat("Longest chain",currentChain,difference(currentChain,previousChain,"correct answers"))+
       stat("Median correct response",result.ms===null?"—":result.ms+" ms",difference(result.ms,previous?.ms??null,"ms",true))+
-      '</div><p class="note">'+(balanced?"Medals weigh detections and correct holds equally. ":"Medals are based on accuracy. ")+'Gold at 95%, silver at 85%, bronze at 70%. Comparisons use your previous completed run in this mode. Difficulty may vary between runs.</p></section>';
+      '</div><p class="medal-goal">'+goal+'</p><p class="note">'+(balanced?"Medals weigh detections and correct holds equally. ":"Medals are based on accuracy. ")+'Gold at 95%, silver at 85%, bronze at 70%. '+(previous?'Comparisons use your previous completed run in this mode. Difficulty may vary between runs.':'Play this mode again to compare your runs.')+'</p></section>';
   }
   function spark(points,caption,large=false,percentage=false){
     if(!points.length)return '<span class="chart-empty">Play to start your trend</span>';
@@ -116,12 +139,17 @@ globalThis.NeuroforgeProgress = (() => {
   function card(game,all){
     const runs=ordered(all.filter(s=>s.game===game.id));
     const latest=runs.at(-1);
-    if(!latest)return '<div class="card-trend"><span class="chart-empty">No sessions yet</span></div>';
+    if(!latest)return "";
     const group=runs.filter(s=>same(s,latest)),sc=score(latest);
     const showTime=game.lab===1 && group.some(s=>Number.isFinite(score(s)?.ms));
     const pts=group.slice(-12).map(s=>({x:Date.parse(s.date),y:showTime?score(s)?.ms:sc?score(s)?.accuracy:s.seconds/60})).filter(p=>Number.isFinite(p.y));
     const bestScore=group.map(score).filter(Boolean).reduce((a,b)=>!a||compare(b,a)>0?b:a,null);
-    return '<div class="card-trend"><small>'+(bestScore?'Best '+label(bestScore):group.length+' practice sessions')+'</small>'+spark(pts,showTime?"Median correct response time in milliseconds":sc?"Session accuracy trend":"Practice minutes trend",false,!!sc&&!showTime)+'</div>';
+    // The trophy is the best medal across modes. The sparkline keeps the latest mode.
+    const highest=runs.reduce((level,run)=>{
+      const result=score(run);
+      return result ? Math.max(level,medalScore(run,result).value) : level;
+    },0);
+    return '<div class="card-trend">'+medal(highest)+'<small>'+(bestScore?'Best '+label(bestScore):group.length+' practice sessions')+'</small>'+spark(pts,showTime?"Median correct response time in milliseconds":sc?"Session accuracy trend":"Practice minutes trend",false,!!sc&&!showTime)+'</div>';
   }
   function abilities(all,games,labs){
     const runs=ordered(all);
@@ -165,5 +193,5 @@ globalThis.NeuroforgeProgress = (() => {
     try{if(sessionStorage.getItem(key)===dayKey(new Date()))return;sessionStorage.setItem(key,dayKey(new Date()));}catch{}
     el.classList.add("celebrate");
   }
-  return {chain,runReview,card,best,abilities,programme,celebrate,dayKey,sessionDay};
+  return {chain,runReview,card,best,personalRecord,abilities,programme,celebrate,dayKey,sessionDay};
 })();
