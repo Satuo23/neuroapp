@@ -1,0 +1,69 @@
+/* Scene art is static during decisions. Instrument motion follows the answer. */
+:is([data-cover="16"],[data-game="16"]){--field:url("./field-art/launch.webp");--trim:#ffb478}
+:is([data-cover="17"],[data-game="17"]){--field:url("./field-art/optics.webp");--trim:#d9b8ff}
+:is([data-cover="6"],[data-game="6"]){--field:url("./field-art/station.webp");--trim:#8fe6db}
+:is([data-cover="18"],[data-game="18"]){--field:url("./field-art/vault.webp");--trim:#f2c885}
+body :is(.introhead,.sessionbar,.exerciseitem):is([data-cover="6"],[data-cover="16"],[data-cover="17"],[data-cover="18"]){--cover:var(--field)}
+body :is(.introhead,.sessionbar):is([data-cover="6"],[data-cover="16"],[data-cover="17"],[data-cover="18"])::before{
+ background:linear-gradient(90deg,#0a111cf5,#111722ac 48%,#0a111c12),var(--field) center 46%/cover no-repeat!important;
+ image-rendering:auto!important;opacity:1!important;mask-image:none!important;filter:none!important;
+}
+.arc-cover img[src*="/field-art/"],.arc-spot:is([data-scene="lightspeed"],[data-scene="radar-wide"])::before{image-rendering:auto;background-size:cover;background-position:center}
+body.in-session #main .exercise-screen:is([data-game="6"],[data-game="16"],[data-game="17"],[data-game="18"]) .arena #stim{
+ padding:0!important;min-height:0!important;overflow:hidden;background:#101619;image-rendering:auto;
+ border:1px solid color-mix(in srgb,var(--trim) 48%,#182632);border-radius:10px;box-shadow:0 6px 18px #0005;
+}
+body.in-session #main .exercise-screen:is([data-game="6"],[data-game="16"],[data-game="17"],[data-game="18"]) .progressline i{
+ background:var(--trim);box-shadow:none;
+}
+#main .exercise-screen[data-game="16"] #stim .launch-bay,.optics-bench{
+ width:100%;height:clamp(230px,27vw,360px);position:relative;isolation:isolate;overflow:hidden;image-rendering:auto;
+}
+.gate-view{position:absolute;inset:0;background:var(--field) center 56%/cover;transform-origin:50% 56%}
+.gate-sight{position:absolute;top:51%;left:50%;width:clamp(86px,11vw,132px);aspect-ratio:1;transform:translate(-50%,-50%);border:1px dashed #ffffff85;border-radius:50%;box-shadow:0 0 0 8px #04122140}
+.launch-bay[data-flight="signal"] .gate-sight{border:4px solid #b8ffe0;box-shadow:0 0 0 5px #062d33,inset 0 0 18px #76ffc6,0 0 30px #b1ffbb}
+#main .exercise-screen[data-game="16"] #stim .flight-readout.rxsignal{bottom:8%;min-width:130px;min-height:40px;color:#fbf3df;letter-spacing:.13em;border-color:#cb965e;background:#11202bf7;box-shadow:0 3px 9px #0008}
+#main .exercise-screen[data-game="16"] .launch-bay[data-flight="signal"] .flight-readout{background:#123e33;color:white;border-color:#a4ffc7}
+.launch-bay[data-flight="launched"] .gate-view{animation:gate-transit .92s cubic-bezier(.5,0,.6,1) both}
+#main .launch-bay[data-flight="launched"]::before,#main .launch-bay[data-flight="launched"]::after{display:none}
+@keyframes gate-transit{to{transform:scale(1.85)}}
+.optics-bench{display:grid;place-items:center;background:linear-gradient(#0d06231f,#100c202a),var(--field) center 52%/cover}
+.optics-lens{position:relative;display:grid;place-items:center;width:clamp(100px,14vw,150px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 28%,#343459,#11162f 66%,#514568);border:4px double #c5b1e6;box-shadow:0 0 0 5px #121521a6,0 5px 25px #09031c,0 0 24px #df9efd60}
+.optics-lens::before{content:"";position:absolute;inset:-12px;border:1px dashed #e4d2ffab;border-radius:50%}
+.optics-lens .cipher-seal{width:54%;height:54%;color:#f2e8ff;stroke-width:2.7;filter:drop-shadow(0 0 4px #be95fb90)}
+#main .exercise-screen[data-game="17"] .choice .cipher-seal{width:32px;height:32px;color:#f1e6ff;stroke-width:3}
+.optics-bench[data-lock="matched"] .optics-lens::before{border:2px solid #b8ffef;animation:lens-align .55s ease-out both}
+.optics-bench[data-lock="missed"] .optics-lens::before{border:2px dashed #ffbd8a}
+@keyframes lens-align{from{transform:scale(1.4)}}
+#main .hunter-console{width:100%;padding:0;border:0;border-radius:0;background:linear-gradient(transparent 25%,#071b24 92%),var(--field) center 32%/cover;box-shadow:none}
+#main .hunter-key{padding:clamp(34px,7vw,79px) 14px 10px;align-items:end;gap:9px;color:white;background:linear-gradient(0deg,#0c1e26e6,transparent 77%)}
+#main .hunter-key>div,#main .hunter-key b{text-shadow:0 1px 4px #000,0 0 8px #000}
+#main .hunter-scope{margin:0 clamp(8px,2vw,24px) 14px;padding:8px;gap:2px;background:radial-gradient(ellipse,#153f40cc,#091f29f7),#102b30;border:1px solid #5da9a5;box-shadow:inset 0 0 20px #0005}
+#main .hunter-contact{border:1px solid #75d2ca1f;background:linear-gradient(135deg,#87dfcc08,transparent)}
+#main .hunter-scope::before{background:repeating-radial-gradient(circle,transparent 0 37px,#76bbbd30 38px,transparent 39px);animation:none;inset:-10%}
+#main .hunter-console[data-scan] .hunter-scope::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,#89f7da33,transparent);animation:scope-confirm .7s ease-out both}
+#main .hunter-contact.located{outline:2px solid #cbff9e;outline-offset:-2px;background:#315747}
+@keyframes scope-confirm{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#main .cipher-machine{width:100%;padding:0;border:0;background:#1f2122;border-radius:0}
+#main .cipher-vault{border:0;border-radius:0;min-height:clamp(170px,20vw,260px);padding:18px;background:var(--field) center 46%/cover}
+#main .cipher-vault::before,#main .cipher-vault::after{display:none}
+#main .cipher-dial{width:clamp(86px,12vw,132px);isolation:isolate;border:3px double #e4bf85;background:conic-gradient(#67513e,#ffe4a6,#9a6e4b,#fbe5b0,#67513e)}
+#main .cipher-dial::before{content:"";position:absolute;inset:3px;border-radius:50%;border:5px dotted #71523b}
+#main .cipher-face{background:radial-gradient(circle at 35% 25%,#34435c,#111c31 70%);z-index:1}
+#main .cipher-vault[data-result="open"] .cipher-dial::before{animation:cipher-unlock .7s cubic-bezier(.2,.8,.3,1) both}
+#main .cipher-vault[data-result="open"] .cipher-face{box-shadow:0 0 18px #ffd390}
+#main .cipher-plates{margin:0;padding:7px;gap:4px;background:#1c242f}
+#main .cipher-plate{min-height:38px;background:linear-gradient(150deg,#3e4448,#1e2533 80%);border-color:#a28256}
+#main .cipher-plate.decoded{background:#5a4730;outline:2px solid #ffdc8b}
+@keyframes cipher-unlock{to{transform:rotate(72deg)}}
+@media(max-width:600px){#main .exercise-screen[data-game="16"] #stim .launch-bay,.optics-bench{height:220px}}
+@media(prefers-reduced-motion:reduce){
+ .gate-view,.optics-lens::before,.hunter-scope::after,.cipher-dial::before{animation:none!important}
+}
+body:is(.reduced-motion,.high-contrast) .gate-view,body:is(.reduced-motion,.high-contrast) .optics-lens::before,body:is(.reduced-motion,.high-contrast) .hunter-scope::after,body:is(.reduced-motion,.high-contrast) .cipher-dial::before{animation:none!important}
+.field-result{position:relative;padding:clamp(20px,3.5vw,42px);border:1px solid color-mix(in srgb,var(--trim) 48%,#24252c);border-radius:10px;background:linear-gradient(90deg,#0a111beb 10%,#131926bf 52%,#10131d1c),var(--field) 50% 45%/cover;margin-bottom:16px}
+.field-result h1{color:#fff;margin:.18em 0;font:650 clamp(1.8rem,4vw,3.1rem)/1.05 system-ui;letter-spacing:-.045em}
+.field-result p{color:#f1f2f6;margin:0}
+.field-result small{color:var(--trim);font:600 .73rem/1.5 monospace;letter-spacing:.12em;text-transform:uppercase}
+
+body.in-session .mainwrap:has(.sessionbar:is([data-cover="6"],[data-cover="16"],[data-cover="17"],[data-cover="18"])){transition:none}

@@ -2,7 +2,8 @@ globalThis.NeuroforgeWorkspace = (() => {
   const categories = ["Attention", "Speed", "Language", "Flexibility", "Observer"];
   const color = ["#7cd9d7", "#ffc879", "#c5acff", "#a9d78d", "#a5bff5"];
   const covers = {1:"prism", 2:"glyph", 6:"radar", 12:"wave", 14:"wave", 16:"lightspeed", 24:"cube", 42:"orbit"};
-  const cover = (game, art) => game.id === 29 ? "./assets/reactor-chamber.webp" : game.id === 32 ? "./assets/night-newsroom.webp" : covers[game.id] ? "./assets/arcade/" + covers[game.id] + ".png" : art[`game-${game.id}.webp`];
+  const fields = {6:"station",16:"launch",17:"optics",18:"vault"};
+  const cover = (game, art) => fields[game.id] ? "./assets/field-art/" + fields[game.id] + ".webp" : game.id === 29 ? "./assets/reactor-chamber.webp" : game.id === 32 ? "./assets/night-newsroom.webp" : covers[game.id] ? "./assets/arcade/" + covers[game.id] + ".png" : art[`game-${game.id}.webp`];
   const features = [
     [16, "lightspeed", "Watch for the signal. Hit it the instant it appears."],
     [6, "radar-wide", "Sweep the field and pick out the target hiding in the noise."],
@@ -44,7 +45,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     const ordered = [...curated.map(id=>games[id-1]),...games.filter(g=>!curated.includes(g.id))];
     function feature() {
       const [id,scene,blurb]=features[slide], g=games[id-1];
-      $(".arc-spot").style.setProperty("--scene",`url("${new URL("./assets/arcade/"+scene+".png",document.baseURI).href}")`);
+      $(".arc-spot").style.setProperty("--scene",`url("${new URL(fields[id] ? cover(g,art) : "./assets/arcade/"+scene+".png",document.baseURI).href}")`);
       $(".arc-spot").dataset.scene=scene;
       $(".arc-spot-content").innerHTML=`<span class="arc-feature-tag">${icon("star",13)} Featured game</span><h2>${esc(g.name)}</h2><p>${blurb}</p><div class="arc-hero-actions"><a class="arc-play" href="#/exercise/${id}">${icon("play",14)} Play game</a><span>${icon("clock",14)} ${g.minutes} min</span></div>`;
       $(".arc-dots").innerHTML=features.map((_,i)=>`<i class="${i===slide ? "current" : ""}"></i>`).join("");
