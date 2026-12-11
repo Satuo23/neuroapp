@@ -1,3 +1,4 @@
+import { flankerTrial } from "./flanker.js";
 import "../lexical-reactor.js";
 import "../night-edition.js";
 import { cargoInspection } from "../cargo-inspector.js";
@@ -264,23 +265,8 @@ export function buildTrial(c) {
             : "Read the word itself.",
       };
     }
-    case 2: {
-      const right = coin(), match = coin();
-      const count = [1,2,2,3,3,4,4][level-1];
-      const exposure = [1450,1150,900,700,550,430,330][level-1];
-      const directions = Array.from({length:2*count+1}, (_,i) =>
-        i===count ? right : match ? right : level>=4 && Math.abs(i-count)>1 ? coin() : !right);
-      const row = '<div class="vector-strip" style="--space:'+ (10-level)+'px">'+directions.map((d,i) =>
-        '<i class="vector-arrow'+(i===count?' vector-target':'')+'" role="img" aria-label="'+(d?'Right':'Left')+'" data-dir="'+(d?'right':'left')+'"></i>').join('')+'</div>';
-      return {
-        prompt:"Which way does the middle arrow point?", stim:row,
-        choices:["← Left","Right →"], answer:right?1:0, condition:match?"Congruent":"Incongruent",
-        setup(v){
-          v.ready();
-          v.later(exposure,()=>v.stim('<div class="vector-strip"><b class="vector-fix">+</b></div>'));
-        }
-      };
-    }
+    case 2:
+      return flankerTrial(c, {coin, shuffle});
     case 4: {
       const auditory = mode === "Auditory";
       const waveIndex = Math.floor(n/8);

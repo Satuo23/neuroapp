@@ -269,7 +269,24 @@ let engine;
 function loadEngine() {
   return import("./engine.js").then(module => (engine = module));
 }
-function intro(id) {
+let flankerStyleReady;
+async function loadFlankerView() {
+  flankerStyleReady ??= new Promise((resolve, reject) => {
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = "./assets/flanker/echo.css";
+    sheet.onload = resolve;
+    sheet.onerror = () => {
+      sheet.remove();
+      flankerStyleReady = undefined;
+      reject(new Error("Flanker stylesheet unavailable"));
+    };
+    document.head.append(sheet);
+  });
+  const [view] = await Promise.all([import("./flanker-view.js"), flankerStyleReady]);
+  return view;
+}
+async function intro(id) {
   const g = games[id - 1];
   if (!g) return missing();
   if (!engine) void loadEngine().catch(() => {});
@@ -291,11 +308,18 @@ function intro(id) {
       40: "This is a reflective practice. Observations have no objective accuracy score.",
     }[id] ||
     "Practice effects are specific to the task. Everyday transfer is uncertain, and results are descriptive.";
+  let flanker;
+  if (id === 2) {
+    const requestedRoute = route;
+    try { flanker = await loadFlankerView(); } catch { /* The standard briefing is available offline. */ }
+    if (route !== requestedRoute) return;
+  }
   const opts =
     '<label class="field">Training mode<select id="mode">' +
     g.modes.map((x) => "<option>" + x + "</option>").join("") +
     "</select></label>";
   shell(
+    (flanker ? flanker.flankerBriefing(g, icon("back",15), icon("play",18)) :
     '<a class="backlink" href="#/lab/' +
       l.id +
       '">' +
@@ -313,7 +337,8 @@ function intro(id) {
       g.minutes +
       " min" +
       (g.audio ? " <em>·</em> Audio enabled" : "") +
-      '</p><div class="entry-play"><button class="btn primary" data-quick data-start="' + id + '">' + icon("play",18) + 'Play</button><button class="btn secondary" data-start="' + id + '">Tutorial &amp; practice</button></div></div><div class="game-details"><details class="panel article game-science"><summary>About this game</summary><h2>The science</h2><p>' +
+      '</p><div class="entry-play"><button class="btn primary" data-quick data-start="' + id + '">' + icon("play",18) + 'Play</button><button class="btn secondary" data-start="' + id + '">Tutorial &amp; practice</button></div></div>') +
+      '<div class="game-details"><details class="panel article game-science"><summary>About this game</summary><h2>The science</h2><p>' +
       g.science +
       "</p><h3>Brain networks</h3><p>" +
       (networkNotes[id] || d[0]) +
@@ -328,7 +353,7 @@ function intro(id) {
       '" target="_blank" rel="noreferrer">' +
       ref[0] +
       icon("up", 13) +
-      '</a></details><section class="panel setup"><div class="eyebrow mint">' +
+      '</a></details>' + (flanker ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
       icon("sliders", 14) +
       "SESSION SETUP</div><h2>How to play</h2><p>" +
       g.how +
@@ -343,10 +368,11 @@ function intro(id) {
       (id === 22
         ? '<label class="field">Number difficulty<select id="number-level"><option value="1">Foundation</option><option value="3">Intermediate</option><option value="6">Advanced</option></select></label><label class="field">Response deadline<select id="deadline"><option value="0">Self-paced</option><option value="8">8 seconds</option><option value="4">4 seconds</option></select></label>'
         : "") +
-      '<p class="note">Scored training adjusts to your responses. Practice is unscored.</p></section></div>',
+      '<p class="note">Scored training adjusts to your responses. Practice is unscored.</p></section>') + '</div>',
     g.name,
     "lab/" + l.id,
   );
+  if (flanker) flanker.connectBriefing(root);
   if(id === 4){
     const mode = root.querySelector("#mode");
     mode.addEventListener("change", () => {
@@ -838,8 +864,12 @@ function flightReport(session) {
 }
 async function resultsPage(s) {
   const requestedRoute = route;
-  let report = "";
+  let report = "", flanker, echoResult;
   try {
+    if (s.game === 2) {
+      flanker = await loadFlankerView();
+      echoResult = flanker.flankerResult(s);
+    }
     const {extraReport} = await import("./reports.js");
     report = extraReport(games[s.game - 1], s);
   } catch {
@@ -890,7 +920,7 @@ async function resultsPage(s) {
       " of " + s.trials.length + " correct" + (m.median == null ? "" : " · " + m.median + " ms median correct response") +
       "</p></header>" : "";
   shell(
-    (fieldHeading || editionHeading || lead(
+    (echoResult?.heading || fieldHeading || editionHeading || lead(
       s.assessment
         ? "ASSESSMENT RESULT"
         : s.completed === false
@@ -900,7 +930,7 @@ async function resultsPage(s) {
       "Your recorded performance for " + esc(s.mode.toLowerCase()) + ".",
     )) +
       ((!s.assessment && s.trials.some(t => typeof t.correct === "boolean")) ? streakSummary(s.trials) : "") +
-      progress.best(s,history()) + progress.runReview(s,history()) +
+      progress.best(s,history()) + (echoResult?.detail || "") + progress.runReview(s,history()) +
       (todaySessions().some(x=>x.id===s.id) && activePlan().every(id=>todaySessions().some(x=>x.game===id)) ? progress.programme(history(),activePlan(),games,icon) : "") +
       (accounts.user ? '<p class="note" role="status" data-sync-status>'+esc(accounts.status)+'</p>' : "") +
       stats([s]) +
@@ -950,6 +980,7 @@ async function resultsPage(s) {
     g.name,
     "history",
   );
+  if (echoResult) flanker.connectReplay(root, s);
   progress.celebrate(root);
 }
 function metricDetails(g, s, m) {

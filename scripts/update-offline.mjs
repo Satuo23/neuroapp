@@ -24,7 +24,7 @@ const homeScripts = new Set([
   "accounts", "feedback", "install", "media-map", "progress", "start", "workspace",
   "modules/app", "modules/data", "modules/game-art", "modules/icons", "modules/metrics", "modules/sound",
 ].map(name => `assets/${name}.js`));
-const core = files.filter(file => /\.(html|css|woff2|webmanifest)$/.test(file) || homeScripts.has(file) ||
+const core = files.filter(file => (/\.(html|css|woff2|webmanifest)$/.test(file) && !file.startsWith("assets/flanker/")) || homeScripts.has(file) ||
   /^assets\/arcade\/icon-/.test(file) || homeArt.has(file));
 const digest = createHash("sha256").update(await readFile(path.join(root, "sw.js")));
 for (const file of files) digest.update(file).update(await readFile(path.join(root, file)));

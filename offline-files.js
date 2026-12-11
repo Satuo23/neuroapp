@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "94767332be0b4856",
+  "version": "0a8f154fc1175add",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -70,6 +70,8 @@ self.offlineFiles = {
     "assets/field-art/optics.webp",
     "assets/field-art/station.webp",
     "assets/field-art/vault.webp",
+    "assets/flanker/echo.css",
+    "assets/flanker/observatory.webp",
     "assets/lexical-reactor.js",
     "assets/media/brain.webp",
     "assets/media/clock.mp3",
@@ -91,6 +93,8 @@ self.offlineFiles = {
     "assets/modules/choice-controls.js",
     "assets/modules/content.js",
     "assets/modules/engine.js",
+    "assets/modules/flanker-view.js",
+    "assets/modules/flanker.js",
     "assets/modules/reports.js",
     "assets/modules/trials.js",
     "assets/modules/tutorial.js",

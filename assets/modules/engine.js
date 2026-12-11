@@ -100,7 +100,7 @@ export function launch(game, opt, host, onSave, onExit) {
     lab.color +
     '">' +
     icon(lab.icon, 14) +
-    lab.name +
+    (game.id === 2 ? "Echo Array Observatory" : lab.name) +
     "</div><h1>" +
     game.name +
     '</h1><span class="session-ability">' + esc(game.ability) + '</span></div><div class="session-actions"><a class="btn secondary session-home" href="#/home" data-session-home>' + icon("home", 16) + '<span>Home</span></a><button class="btn secondary" data-session-exit>End session</button></div></div>';
@@ -588,6 +588,7 @@ export function launch(game, opt, host, onSave, onExit) {
       };
       for (const k of [
         "condition",
+        "flankerRow",
         "ruleType",
         "location",
         "size",
@@ -924,7 +925,7 @@ export function launch(game, opt, host, onSave, onExit) {
     }
     if (!t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
       const buttons = [...response.querySelectorAll("[data-choice]")];
-      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal);
+      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:game.id === 2});
     }
     document.addEventListener(
       "keydown",

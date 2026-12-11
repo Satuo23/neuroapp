@@ -2,7 +2,7 @@ globalThis.NeuroforgeWorkspace = (() => {
   const categories = ["Attention", "Speed", "Language", "Flexibility", "Observer"];
   const color = ["#7cd9d7", "#ffc879", "#c5acff", "#a9d78d", "#a5bff5"];
   const covers = {
-    1:"arcade/prism.png", 2:"arcade/glyph.png", 6:"field-art/station.webp",
+    1:"arcade/prism.png", 2:"flanker/observatory.webp", 6:"field-art/station.webp",
     12:"arcade/wave.png", 14:"arcade/wave.png", 16:"raceway/poster.webp",
     17:"field-art/optics.webp", 18:"field-art/vault.webp", 24:"arcade/cube.png",
     29:"reactor-chamber.webp", 32:"night-newsroom.webp", 42:"arcade/orbit.png"

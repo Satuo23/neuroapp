@@ -1,0 +1,72 @@
+const widths = [3, 5, 5, 7, 7, 9, 9];
+const exposures = [1450, 1150, 900, 700, 550, 430, 330];
+const choices = ["← Left", "Right →"];
+const number = value => String(value).padStart(2, "0");
+
+export function flankerArrows(row) {
+  const middle = Math.floor(row.length / 2);
+  return `<div class="echo-arrows" style="--count:${row.length}" role="img" aria-label="${[...row].map(d => d === "R" ? "Right" : "Left").join(", ")}">${[...row].map((d,i) =>
+    `<span aria-hidden="true" class="echo-cell${i === middle ? " echo-centre" : ""}"><i class="echo-arrow" data-dir="${d}">${d === "R" ? "→" : "←"}</i></span>`).join("")}</div>`;
+}
+
+function trace(results, total) {
+  return Array.from({length:total}, (_,i) => {
+    if (i < results.length) return `<i class="${results[i] ? "hit" : "miss"}">${results[i] ? "✓" : "×"}</i>`;
+    return `<i${i === results.length ? ' class="current"' : ""}></i>`;
+  }).join("");
+}
+
+export function flankerTrial(c, {coin, shuffle}) {
+  const {level, mode, index, memory, total, practice} = c;
+  const right = coin();
+  let aligned;
+  if (practice) {
+    aligned = index === 0;
+  } else if (mode === "Interference") {
+    // Seven of the ten scored rows oppose the centre. Never signal which ones in advance.
+    memory.flankerSchedule ??= shuffle(Array.from({length:total}, (_,i) => i >= Math.round(total * .7)));
+    aligned = memory.flankerSchedule[index];
+  } else {
+    aligned = coin();
+  }
+  const width = widths[level-1], middle = (width-1)/2;
+  const row = Array.from({length:width}, (_,i) => {
+    const direction = i === middle || aligned ? right : level >= 4 && Math.abs(i-middle) > 1 ? coin() : !right;
+    return direction ? "R" : "L";
+  }).join("");
+  const results = memory.flankerTrace ??= [];
+  const chain = results.length - results.lastIndexOf(false) - 1;
+  return {
+    prompt:"Which way does the centre arrow point?",
+    choices, answer:Number(right), condition:aligned ? "Congruent" : "Incongruent", flankerRow:row,
+    feedbackMs:400,
+    stim:`<div class="echo-console"><div class="echo-readouts"><span>Signal <b>${number(index+1)} / ${number(total)}</b></span>
+      <span>Level <b>${level} / 7</b></span><span>Exposure <b>${exposures[level-1]} ms</b></span></div>
+      <div class="echo-scope"><div class="echo-ruler" aria-hidden="true"></div>
+      <div class="echo-glass">${flankerArrows(row)}<span class="echo-fix" aria-hidden="true">+</span></div>
+      <div class="echo-ruler" aria-hidden="true"></div></div>
+      <div class="echo-trace-footer"><span>Signal trace</span><div class="echo-trace" aria-hidden="true">${trace(results,total)}</div>
+      <b data-echo-score>Chain ×${chain}</b></div></div>`,
+    setup(view) {
+      const panel = view.area.querySelector(".echo-console");
+      view.ready();
+      view.later(exposures[level-1], () => {
+        panel.classList.add("echo-masked");
+        panel.querySelector(".echo-arrows").setAttribute("aria-hidden", "true");
+      });
+    },
+    reveal(stim, record) {
+      const panel = stim.querySelector(".echo-console");
+      results.push(record.correct === true);
+      panel.classList.remove("echo-masked");
+      panel.querySelector(".echo-arrows").removeAttribute("aria-hidden");
+      panel.dataset.outcome = record.correct ? "hit" : "miss";
+      panel.querySelector(".echo-trace").innerHTML = trace(results,total);
+      const nextChain = record.correct ? chain + 1 : 0;
+      panel.querySelector("[data-echo-score]").textContent = "Chain ×" + nextChain;
+      const direction = right ? "right" : "left";
+      if (nextChain > 0 && nextChain % 3 === 0) return `Signal lock ×${nextChain} · ${record.rt} ms`;
+      return record.correct ? `Signal read · ${direction} · ${record.rt} ms` : `Missed signal · Centre pointed ${direction}`;
+    },
+  };
+}

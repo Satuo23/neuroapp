@@ -1,5 +1,5 @@
 // Two answers are laid out left-to-right. Larger sets keep their swipe-on-card gesture.
-export function bindChoiceControls(area, buttons, isReady, signal) {
+export function bindChoiceControls(area, buttons, isReady, signal, {tapOnRelease = false} = {}) {
   const paired = buttons.length === 2;
   const options = {signal};
   area.classList.add("swipe-enabled");
@@ -61,9 +61,15 @@ export function bindChoiceControls(area, buttons, isReady, signal) {
   }, options);
   area.addEventListener("pointerup", event => {
     if (gesture?.id !== event.pointerId) return;
-    const button = swipedButton(event, 55);
+    const distance = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y);
+    let button = swipedButton(event, 55);
+    // Timed Flanker taps share the swipe release timestamp, including after a previous drag.
+    if (tapOnRelease && gesture.button && distance < 10 &&
+        gesture.button.contains(document.elementFromPoint(event.clientX,event.clientY))) {
+      button = gesture.button;
+    }
     // A drag starting on an answer can also generate a native click on release.
-    suppressClick = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) >= 20;
+    suppressClick = Boolean(button) || distance >= 20;
     gesture = null;
     clearPreview();
     if (button && isReady()) button.click();

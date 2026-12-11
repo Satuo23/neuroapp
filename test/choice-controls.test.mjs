@@ -65,3 +65,30 @@ test("larger answer sets do not accept directional keys or board-wide swipes", t
   pointer("pointerup",180,100);
   assert.deepEqual(selected,[]);
 });
+
+test("a timed Flanker tap scores once on release and leaves the board available for swipes", t => {
+  const area = new EventTarget(), keyboard = new EventTarget(), button = {setAttribute() {},hasAttribute:()=>true};
+  let count = 0;
+  area.classList = {add() {}};
+  area.closest = selector => selector === "button" ? button : null;
+  button.contains = target => target === button;
+  button.click = () => { count++; };
+  keyboard.elementFromPoint = () => button;
+  globalThis.document = keyboard;
+  t.after(() => { delete globalThis.document; });
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  bindChoiceControls(area,[button,{...button}],()=>true,controller.signal,{tapOnRelease:true});
+  const send = (type,x,y) => area.dispatchEvent(Object.assign(new Event(type),
+    {pointerType:"touch",isPrimary:true,pointerId:1,clientX:x,clientY:y}));
+  send("pointerdown",50,80); send("pointerup",52,81);
+  assert.equal(count,1);
+  const nativeClick = Object.assign(new Event("click",{cancelable:true}),{detail:1});
+  area.dispatchEvent(nativeClick);
+  assert.equal(nativeClick.defaultPrevented,true);
+  send("pointerdown",50,80); send("pointerup",53,122);
+  assert.equal(count,1);
+  keyboard.elementFromPoint = () => null;
+  send("pointerdown",50,80); send("pointerup",50,82);
+  assert.equal(count,1);
+});
