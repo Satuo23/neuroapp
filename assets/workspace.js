@@ -1,28 +1,41 @@
 globalThis.NeuroforgeWorkspace = (() => {
   const categories = ["Attention", "Speed", "Language", "Flexibility", "Observer"];
   const color = ["#7cd9d7", "#ffc879", "#c5acff", "#a9d78d", "#a5bff5"];
-  const covers = {1:"prism", 2:"glyph", 6:"radar", 12:"wave", 14:"wave", 16:"lightspeed", 24:"cube", 42:"orbit"};
-  const fields = {6:"station",16:"launch",17:"optics",18:"vault"};
-  const cover = (game, art) => fields[game.id] ? "./assets/field-art/" + fields[game.id] + ".webp" : game.id === 29 ? "./assets/reactor-chamber.webp" : game.id === 32 ? "./assets/night-newsroom.webp" : covers[game.id] ? "./assets/arcade/" + covers[game.id] + ".png" : art[`game-${game.id}.webp`];
+  const covers = {
+    1:"arcade/prism.png", 2:"arcade/glyph.png", 6:"field-art/station.webp",
+    12:"arcade/wave.png", 14:"arcade/wave.png", 16:"raceway/poster.webp",
+    17:"field-art/optics.webp", 18:"field-art/vault.webp", 24:"arcade/cube.png",
+    29:"reactor-chamber.webp", 32:"night-newsroom.webp", 42:"arcade/orbit.png"
+  };
+  const cover = (game,art) => covers[game.id] ? "./assets/" + covers[game.id] : art[`game-${game.id}.webp`];
   const features = [
-    [16, "lightspeed", "Watch for the signal. Hit it the instant it appears."],
-    [6, "radar-wide", "Sweep the field and pick out the target hiding in the noise."],
-    [24, "cube-wide", "Follow the changing rule as you sort shapes, letters, and numbers."]
+    [16, "Launch on the signal. Race from the cloud deck to orbit in ten reactions."],
+    [32, "Work the night desk. Find the meaning, check the evidence, and send your story to print."],
+    [29, "Power the reactor with synonyms, opposites, and words in context."]
   ];
-  function render({games, labs, plan, sessions, all, progress, icon, esc}) {
+  function render({games, labs, plan, sessions, all, progress, icon, esc, art}) {
     const done = new Set(sessions.map(s => s.game));
-    const count = plan.filter(id => done.has(id)).length;
     const rows = plan.map(id => {
       const game = games[id-1];
-      return `<a class="arc-plan-row" href="#/exercise/${id}"><span style="color:${color[game.lab]}">${icon(labs[game.lab].icon,19)}</span><strong>${esc(game.name)}</strong><small>${done.has(id) ? "Complete" : game.minutes+" min"}</small>${icon(done.has(id) ? "check" : "chev",15)}</a>`;
+      return `<a class="arc-plan-row" href="#/exercise/${id}"><span class="plan-icon">${icon(done.has(id)?"check":labs[game.lab].icon,16)}</span><strong>${esc(game.name)}</strong><small>${done.has(id)?"Complete":game.minutes+" min"}</small>${icon("chev",12)}</a>`;
     }).join("");
-    return `<div class="arc-hub">
-      <header class="arc-page-title lab-welcome"><h1>Cognitive Lab</h1><p>Practise attention, listening, and flexible thinking through short games. Pick a game to explore or follow your daily programme.</p></header>
-      ${progress.programme(all,plan,games,icon)}
-      <section class="arc-spot" aria-label="Featured games">
-        <div class="arc-spot-content" aria-live="polite"></div>
-        <div class="arc-slider"><button data-slide="-1" aria-label="Previous featured game">${icon("chev",15)}</button><span class="arc-dots"></span><button data-slide="1" aria-label="Next featured game">${icon("chev",15)}</button></div>
-      </section>
+    const selectors = features.map(([id],i) => {
+      const game=games[id-1];
+      return `<button type="button" data-feature="${i}" aria-pressed="false"><img alt="" src="${cover(game,art)}"><span>${esc(game.name)}</span></button>`;
+    }).join("");
+    return `<div class="arc-hub studio-home ${all.length?"returning":""}">
+      <header class="arc-page-title lab-welcome"><h1>Cognitive Lab</h1><p>Train attention, speed, and language with short daily games.</p></header>
+      <div class="studio-lead">
+        <section class="studio-feature" aria-label="Featured games">
+          <div class="arc-spot"><div class="arc-spot-content" aria-live="polite"></div></div>
+          <div class="feature-picker" aria-label="Select a featured game">${selectors}</div>
+        </section>
+        <section class="studio-programme" aria-label="Daily programme">
+          ${progress.programme(all,plan,games,icon)}
+          <div class="plan-list">${rows}</div>
+          <a class="plan-edit" href="#/programme">Edit programme ${icon("arrow",14)}</a>
+        </section>
+      </div>
       <section class="arc-library" aria-labelledby="arc-library-title">
         <div class="arc-heading"><div><h2 id="arc-library-title">Game library</h2><span class="arc-count">${games.length}</span></div>
         <label class="arc-search">${icon("search",16)}<input type="search" placeholder="Search games" aria-label="Search games"></label></div>
@@ -32,7 +45,6 @@ globalThis.NeuroforgeWorkspace = (() => {
         <div class="arc-empty" hidden><h3>No matching games</h3><p></p><button class="arc-line-btn" data-reset>Show all games</button></div>
         <button class="arc-line-btn arc-more" data-more>Load more games ${icon("plus",15)}</button>
       </section>
-      <section class="arc-plan"><div class="arc-heading"><div><h2>Daily programme</h2><span class="arc-count">${count}/${plan.length}</span></div><a href="#/programme">View plan ${icon("arrow",15)}</a></div>${rows || '<a href="#/programme">Choose your daily games</a>'}</section>
       </div>`;
   }
   function connect(root,{games,labs,icon,esc,art,read,write,all,progress}) {
@@ -41,16 +53,15 @@ globalThis.NeuroforgeWorkspace = (() => {
     let slide = all.length % features.length, lab = -1, limit = 6;
     const stored = read("savedGames", []);
     const saved = new Set(Array.isArray(stored) ? stored : []);
-    const curated = [1,6,24,16,2,42];
+    const curated = [16,6,32,29,17,18];
     const ordered = [...curated.map(id=>games[id-1]),...games.filter(g=>!curated.includes(g.id))];
     function feature() {
-      const [id,scene,blurb]=features[slide], g=games[id-1];
-      $(".arc-spot").style.setProperty("--scene",`url("${new URL(fields[id] ? cover(g,art) : "./assets/arcade/"+scene+".png",document.baseURI).href}")`);
-      $(".arc-spot").dataset.scene=scene;
+      const [id,blurb]=features[slide], g=games[id-1];
+      $(".arc-spot").style.setProperty("--scene",`url("${new URL(cover(g,art),document.baseURI).href}")`);
       $(".arc-spot-content").innerHTML=`<span class="arc-feature-tag">${icon("star",13)} Featured game</span><h2>${esc(g.name)}</h2><p>${blurb}</p><div class="arc-hero-actions"><a class="arc-play" href="#/exercise/${id}">${icon("play",14)} Play game</a><span>${icon("clock",14)} ${g.minutes} min</span></div>`;
-      $(".arc-dots").innerHTML=features.map((_,i)=>`<i class="${i===slide ? "current" : ""}"></i>`).join("");
+      for(const button of root.querySelectorAll("[data-feature]")) button.setAttribute("aria-pressed",String(Number(button.dataset.feature)===slide));
     }
-    for (const b of root.querySelectorAll("[data-slide]")) b.onclick=()=>{slide=(slide+Number(b.dataset.slide)+features.length)%features.length; feature();};
+    for(const button of root.querySelectorAll("[data-feature]")) button.onclick=()=>{slide=Number(button.dataset.feature);feature();};
     const input=$(".arc-search input"),grid=$(".arc-grid");
     function update(focusIndex) {
       const words=input.value.trim().toLowerCase().split(/\s+/);

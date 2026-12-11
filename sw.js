@@ -1,7 +1,12 @@
 const PREFIX = "neuroforge-arcade-" + self.registration.scope + "-";
-const CACHE = PREFIX + "1d1317482657";
+const CACHE = PREFIX + "1bcff6aa7659";
 const FILES = [
   "./index.html",
+  "./assets/raceway.css",
+  "./assets/raceway/canyon.webp",
+  "./assets/raceway/cloud.webp",
+  "./assets/raceway/orbit.webp",
+  "./assets/raceway/poster.webp",
   "./assets/field-art.css",
   "./assets/field-art/launch.webp",
   "./assets/field-art/optics.webp",
