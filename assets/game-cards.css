@@ -52,3 +52,31 @@ body.reduced-motion .card-back {animation:none}
  linear-gradient(140deg,color-mix(in srgb,var(--category) 14%,#121c32),#070d1b)}
 .studio-home .card-illustration {filter:drop-shadow(0 3px 5px #0008) drop-shadow(0 0 8px color-mix(in srgb,var(--category) 65%,transparent))}
 .studio-home .arc-game-info {background:linear-gradient(165deg,#ffffff0b,transparent 65%)}
+
+/* A lit glass frame and raised artwork keep each card legible at small sizes. */
+#main .studio-home .arc-game {
+  background:linear-gradient(158deg,color-mix(in srgb,var(--category) 23%,#18243c),#10192d 45%,#070d1a);
+  border:1px solid color-mix(in srgb,var(--category) 70%,#40516a);
+  box-shadow:inset 0 1px #fff6,inset 0 0 0 4px #ffffff08,0 15px 35px #000b,0 0 24px color-mix(in srgb,var(--category) 22%,transparent);
+}
+.studio-home .arc-game .arc-cover {aspect-ratio:1.75;
+  background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--category) 34%,transparent),transparent 59%),
+  repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 21px),
+  repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 21px),
+  linear-gradient(150deg,color-mix(in srgb,var(--category) 20%,#111b32),#060b19);}
+.studio-home .card-illustration {filter:drop-shadow(0 6px 6px #000b) drop-shadow(0 0 10px color-mix(in srgb,var(--category) 70%,transparent))}
+.studio-home .arc-game-info {background:linear-gradient(170deg,#ffffff10,transparent 60%)}
+.studio-home .arc-category {letter-spacing:.12em;color:var(--category)}
+.studio-home .card-flip {background:linear-gradient(130deg,#263952,#111a2a);box-shadow:inset 0 1px #ffffff2d}
+@media(prefers-reduced-motion:reduce){.studio-home .arc-game:hover .card-illustration{transform:none}}
+body.reduced-motion .studio-home .arc-game:hover .card-illustration{transform:none}
+
+/* Foil edges and layered corner cuts give the library a collectible-card frame. */
+#main .studio-home .arc-game {border-radius:20px;outline:1px solid #ffffff10;outline-offset:-6px}
+.studio-home .arc-game .arc-cover::after {height:3px;background:linear-gradient(90deg,transparent 4%,var(--category) 34%,#fff 50%,var(--category) 66%,transparent 96%);opacity:.75}
+.studio-home .arc-game-info h3 {font-weight:750;letter-spacing:-.035em}
+.studio-home .arc-category {display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--category) 38%,transparent);border-radius:3px;padding:3px 6px;background:#080e19a8}
+.studio-home .arc-duration {background:#080f1ae6;border-color:color-mix(in srgb,var(--category) 45%,transparent);border-radius:4px;padding:4px 7px}
+.studio-home .card-back {background:radial-gradient(circle at 75% 20%,color-mix(in srgb,var(--category) 28%,transparent),transparent 53%),linear-gradient(150deg,#20304a,#080d19)}
+.studio-home .card-back a {display:inline-block;border:1px solid var(--category);border-radius:6px;padding:9px 14px;text-decoration:none;color:var(--category)}
+@media(max-width:660px){.studio-home .arc-category{font-size:8px;letter-spacing:.07em;padding:3px 5px}}
