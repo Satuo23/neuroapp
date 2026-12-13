@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "9c0a54d90017cf46",
+  "version": "8572392fbaa0b07d",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -14,6 +14,7 @@ self.offlineFiles = {
     "assets/cargo-inspector.css",
     "assets/feedback.js",
     "assets/field-art.css",
+    "assets/fleet.css",
     "assets/game-cards.css",
     "assets/graphics.css",
     "assets/holo-field.svg",
@@ -30,7 +31,9 @@ self.offlineFiles = {
     "assets/modules/cases.js",
     "assets/modules/data.js",
     "assets/modules/entitlements.js",
+    "assets/modules/fleet.js",
     "assets/modules/game-art.js",
+    "assets/modules/hangar.js",
     "assets/modules/icons.js",
     "assets/modules/membership.js",
     "assets/modules/metrics.js",
@@ -206,6 +209,7 @@ self.offlineFiles = {
     "assets/ultra/lab-3.svg",
     "assets/ultra/lab-4.svg",
     "assets/universe/atlas.webp",
+    "assets/universe/fleet.webp",
     "assets/universe/scenario-0.webp",
     "assets/universe/scenario-1.webp",
     "assets/universe/scenario-2.webp",

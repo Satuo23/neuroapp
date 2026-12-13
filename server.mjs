@@ -65,9 +65,11 @@ function clientAddress(req){
 }
 const prefKeys=new Set(['settings','plan','savedGames','assessment','vocabulary','acceptedWords']);
 const isObject=v=>v!==null && typeof v==='object' && !Array.isArray(v);
+const validCosmetic=n=>Number.isInteger(n)&&n>=0&&n<4;
 function validSession(s){
   return isObject(s) && typeof s.id==='string' && /^[\w-]{1,80}$/.test(s.id) && Number.isInteger(s.game) && s.game>=1 && s.game<=42 &&
     typeof s.mode==='string' && s.mode.length<=150 && typeof s.date==='string' && Number.isFinite(Date.parse(s.date)) &&
+    (s.ship==null || validCosmetic(s.ship)) && (s.engine==null || validCosmetic(s.engine)) &&
     (s.localDay==null || typeof s.localDay==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s.localDay) && Number.isFinite(Date.parse(s.localDay))) &&
     (s.level==null || Number.isInteger(s.level) && s.level>=1 && s.level<=7) &&
     (s.stairStreak==null || Number.isInteger(s.stairStreak) && s.stairStreak>=0 && s.stairStreak<=2) &&
@@ -86,6 +88,7 @@ function validPref(key,v){
   if(!isObject(v))return false;
   if(key==='settings'){
     return Object.entries(v).every(([k,x])=>k==='finish'?['classic','tide','ember','quasar'].includes(x):
+      (k==='ship'||k==='engine')?validCosmetic(x):
       k==='trail'?typeof x==='string' && /^(sky[0-5])?$/.test(x):
       k==='insignia'?['runs','games','chain','wins','streak','labs','gold','diamond'].includes(x):
       ['name','accent'].includes(k)?typeof x==='string' && x.length<=100:

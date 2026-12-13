@@ -5,6 +5,7 @@ import { icon } from "./icons.js";
 import { stageStyle } from "./stages.js";
 import { tiers,xpStep,levelFor } from "./career.js";
 import { raceButton } from "./race-view.js";
+import { journey,sprite } from "./fleet.js";
 import { waveStats,threats } from "./campaign.js";
 
 const P=globalThis.NeuroforgeProgress;
@@ -15,6 +16,51 @@ const pairs={
   27:[24,2],28:[32,24],29:[32,30],30:[32,29],31:[30,29],32:[38,29],33:[37,32],34:[32,29],
   35:[34,29],36:[33,32],37:[23,32],38:[33,32],39:[29,30],40:[11,2],41:[42,24],42:[41,18]
 };
+const prompts=[
+  "",
+  "Follow the colour cue even when the word disagrees.",
+  "Read the middle arrow before the formation disappears.",
+  "Keep watch from the lighthouse. Respond only to X.",
+  "Route open packets and hold your nerve on the locks.",
+  "Keep your gaze centred and find the diamond at the edge.",
+  "Spot the changing target in three alien landscapes.",
+  "Follow the marked particles as they cross paths.",
+  "Pick up the number sequence after the relay cuts out.",
+  "Hold your focus through a longer watch for X.",
+  "Switch between the large letter and the tiny letters inside it.",
+  "Move your attention between sounds in a guided session.",
+  "Listen for the small change in pitch between two tones.",
+  "Put on headphones and locate the hidden sound.",
+  "Compare two beats and listen for a change in rhythm.",
+  "Track one stream of sound and catch the repeat.",
+  "Wait for the launch cue, then race across three planets.",
+  "Pick the matching symbol as the number of choices grows.",
+  "Use the decoder key to turn each symbol into a number.",
+  "Compare freighter codes and catch the smallest mismatch.",
+  "Track a stream of patterns and spot the target.",
+  "Catch both digits in a stream of letters and recall the order.",
+  "Switch to mental maths. Choose a pace that suits you.",
+  "Read a short passage and find its central idea.",
+  "Watch for the rule change before you classify the next item.",
+  "Use each hint to work out how the objects are sorted.",
+  "Follow the tones and switch channels when the pitch falls.",
+  "Track shapes and tones together in a divided attention test.",
+  "Find a second explanation for the same situation.",
+  "Combine synonyms, opposites and context to evolve the core.",
+  "Connect the closest meanings in a web of words.",
+  "Race the clock to find different words in a category.",
+  "Follow a lead and pick the line that proves your theory.",
+  "Read a full passage and test what you took away.",
+  "Rebuild a sentence or choose its clearest revision.",
+  "Try a translation and compare it with a reference.",
+  "Listen to a passage and pick out the details.",
+  "Reduce a whole idea to a single clear sentence.",
+  "Trace an argument and challenge its weakest claim.",
+  "Check your recall against the definition.",
+  "Reset with a short guided practice by the lake.",
+  "Find the rule that completes the final row of tiles.",
+  "Use what balances on each side to solve for the missing mass."
+];
 function skillMatch(s){
   const early=s.trials.filter(t=>t.note==="Anticipation").length;
   const leak=s.trials.some(t=>t.target===false&&!t.correct);
@@ -38,11 +84,12 @@ export function nextGames(s,c,plan,today=dayKey()){
   if(due)reserved.add(due);
   const byNovelty=(a,b)=>Number(seen.has(a))-Number(seen.has(b))||
     (c.gamesPlayed.get(a)?.runs||0)-(c.gamesPlayed.get(b)?.runs||0);
-  const pool=games.map(g=>g.id).sort(byNovelty);
+  const pool=games.map(g=>g.id).filter(id=>id!==39).sort(byNovelty);
   const [linked,caption]=skillMatch(s);
-  const skill=[linked,...pairs[s.game],...pool.filter(i=>games[i-1].lab===games[s.game-1].lab),...pool].find(allowed);
+  const alternatives=[linked,...pairs[s.game],...pool.filter(i=>games[i-1].lab===games[s.game-1].lab),...pool];
+  const skill=caption&&allowed(linked)?linked:alternatives.find(id=>allowed(id)&&!seen.has(id))||alternatives.find(allowed);
   reserved.add(skill);
-  const picks=[{id:skill,tag:"Skill match",reason:linked===skill&&caption||"Try "+games[skill-1].ability.toLowerCase()+" in a different game."}];
+  const picks=[{id:skill,tag:"Skill match",reason:(linked===skill&&caption)||prompts[skill]}];
   const options=worlds.map((_,i)=>({...sector(c,i),i})).filter(w=>
     !w.complete && (w.i!==5||access().full) && !(w.i===4&&seen.has(40)))
     .sort((a,b)=>b.count-a.count||Number(b.i===games[s.game-1].lab)-Number(a.i===games[s.game-1].lab));
@@ -51,8 +98,8 @@ export function nextGames(s,c,plan,today=dayKey()){
     if(!id)continue;
     const action=w.i===5?"Earn Gold":w.i===4?"Visit the garden":"Finish a run";
     const reason=w.count===2?`${action} to unlock the ${w.finish} trail.`:
-      `${action} in ${w.name} · ${w.count}/3 objectives complete.`;
-    picks.push({id,tag:w.count===2?"Unlock a trail":"World mission",reason});
+      `${action} · ${w.name} · ${w.count}/3 complete.`;
+    picks.push({id,near:w.count===2,tag:w.count===2?"Unlock a trail":"World mission",reason});
     reserved.add(id);break;
   }
   if(picks.length===1){
@@ -67,7 +114,7 @@ export function nextGames(s,c,plan,today=dayKey()){
     picks.push({id:40,tag:"Wind down",reason:"Take two quiet minutes by the lake."});
   }else{
     const id=pool.find(id=>allowed(id)&&games[id-1].lab!==games[s.game-1].lab)||pool.find(allowed);
-    picks.push({id,tag:"Change of pace",reason:"Switch to "+games[id-1].ability.toLowerCase()+" for a fresh challenge."});
+    picks.push({id,tag:"Change of pace",reason:prompts[id]});
   }
   return {picks,progress,total:daily.length};
 }
@@ -115,15 +162,31 @@ function summary(s,a,record,m){
   return {score,unit,label,line};
 }
 
-export function victory(s,player,plan,metrics,raceReady,fresh){
+export function victory(s,player,plan,metrics,raceReady,fresh,collection){
   const a=player.awards.get(s.id);
   if(!a)return "";
   const record=P.recordStatus(s,player.runs);
   const {label,line,score,unit}=summary(s,a,record,metrics);
-  const highlights=[a.tier>a.prevTier?tiers[a.tier]+" mastery":"",...a.unlocks.map(b=>b.name),...a.completed.map(m=>m.name),a.style?.name].filter(Boolean);
+  const event=collection?.events.get(s.id);
+  const loot=event?.rewards||[];
+  const tab=loot.length?(s.game===4?"hangar/bosses":"hangar/ships"):"profile";
+  const highlights=[...loot,a.tier>a.prevTier?tiers[a.tier]+" mastery":"",...a.unlocks.map(b=>b.name),...a.completed.map(m=>m.name),a.style?.name].filter(Boolean);
   const newLevel=a.level>a.prevLevel;
-  const extras=highlights.length?`<a class="vx-prize" href="#/profile">${icon("star",16)} ${esc(highlights[0])}${highlights.length>1?" +"+(highlights.length-1):""}</a>`:"";
+  const reveal=event?.art==null?"":`<a class="vx-collect" href="#/${tab}" aria-label="View ${esc(loot[0])}">${sprite(event.art)}</a>`;
+  const extras=highlights.length?`<a class="vx-prize" title="${esc(highlights.join(" · "))}" href="#/${tab}">${icon("star",16)} ${esc(highlights[0])}${highlights.length>1?" +"+(highlights.length-1):""}</a>`:"";
   const race=!s.ghostId&&raceReady&&canRace(s.game,player.runs);
+  const options=nextGames(s,player,plan);
+  // Keep the first two choices when the next adventure game is already recommended.
+  if(event?.chapter!=null&&collection.stage===event.chapter+1){
+    const chapter=journey[collection.stage];
+    const match=options.picks.find(p=>p.id===chapter.id);
+    if(match){
+      match.reason=chapter.story;
+      match.tag=match===options.picks[2]?"Daily + escape":"Escape · "+(collection.stage+1)+"/4";
+    }else if(!options.picks[1].near){
+      options.picks[1]={id:chapter.id,tag:"Escape · "+(collection.stage+1)+"/4",reason:chapter.story};
+    }
+  }
   const stats=metrics.n?(unit==="%"?s.trials.filter(t=>t.correct).length+"/"+metrics.n+" correct":metrics.accuracy+"% accuracy"):"Practice";
   return `<div class="vx-wrap${fresh?" vx-fresh":""}${record?.improved?" vx-best":""}">
     <section class="vx-hero" data-victory="${s.game}" style="${stageStyle(s.game,true)}">
@@ -135,7 +198,7 @@ export function victory(s,player,plan,metrics,raceReady,fresh){
     <div class="vx-actions">
     ${canPlay(s.game)?`<a href="#/exercise/${s.game}">${icon("play",14)} Play again</a>`:""}
     ${race?`<span class="pace-callout">${raceButton(s)}</span>`:""}
-    </div></section>${suggestionView(nextGames(s,player,plan))}</div>`;
+    ${reveal}</div></section>${suggestionView(options)}</div>`;
 }
 export function connectVictory(root){
   const details=root.querySelector("[data-recap]");
@@ -147,6 +210,25 @@ export function connectVictory(root){
   const bar=root.querySelector(".vx-fresh [data-final]");
   if(!bar||settings.motion||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   const start=Number(bar.dataset.initial),end=Number(bar.dataset.final);
+  const hero=root.querySelector(".vx-hero");
+  const origin=hero.querySelector(".vx-stats b").getBoundingClientRect();
+  const goal=bar.parentElement.getBoundingClientRect();
+  const box=hero.getBoundingClientRect();
+  if(hero.animate&&!document.body.classList.contains("high-contrast")){
+    for(let i=0;i<6;i++){
+      const dot=document.createElement("i");
+      dot.className="vx-spark";
+      hero.appendChild(dot);
+      const x=origin.left-box.left+origin.width*i/6,y=origin.top-box.top;
+      const endX=goal.left-box.left+goal.width*(end%xpStep)/xpStep;
+      const fly=dot.animate([
+        {transform:`translate(${x}px,${y}px) scale(.2)`,opacity:0},
+        {transform:`translate(${x+20-i*7}px,${y-12-i*3}px)`,opacity:1,offset:.34},
+        {transform:`translate(${endX}px,${goal.top-box.top}px) scale(.5)`,opacity:0}
+      ],{delay:i*44,duration:670,easing:"ease-in-out"});
+      fly.onfinish=()=>dot.remove();
+    }
+  }
   let since;
   const tick=now=>{
     if(!bar.isConnected)return;

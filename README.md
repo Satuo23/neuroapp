@@ -58,6 +58,16 @@ Select **Universe** on the home screen or visit `/#/universe`. Pick a world, the
 
 In **Impulse Firewall**, route open packets and wait out both locks in each boss wave. Aim for six correct decisions per wave. **Lightspeed** gives a flight seal for two clean launches per planet. The ships race after your response. **Neural Flanker** adds changing formations and three waypoints. **Signal Hunter** gives a specimen for three correct scans in each biome. **Lexical Reactor** combines Fuse, Invert and Decode to evolve the core. Discoveries accumulate across completed runs. **Context Decoder** offers two cases with choices after clues 2 and 6. A ghost race follows the original route. Standard mode keeps the newsroom edition.
 
+## Victory screens, boss trophies and the Hangar
+
+After a completed training run, choose one of three games near the score. One pick responds to your skill or mistakes, another offers a world goal or adventure chapter, and the third reserves your next daily exercise. If the programme is complete you can wind down or change activity. **Run details** jumps to your measurements and unlocks. A personal best compares like-for-like records, and a ghost rematch has its own score. XP and prizes come from saved results. Reopening the page grants nothing extra.
+
+Open **Hangar** in the navigation or go to `/#/hangar/ships`. Choose a ship and an engine trail independently. Both are visual and sync with account settings. The default Kestrel comes with Plasma. Earn all three Lightspeed seals in one session for Manta, then do it in three sessions across at least two days for Spectre. Ten clean launches unlock Aurora. Stopping two distinct bosses earns Pulse. A weekly crown earns Solar flare. The Lightspeed photo finish shows the two ships and their score-based positions. Correct launches outrank speed.
+
+**Hangar → Bosses** shows permanent trophies and elite crests. Wisp loses its cloak to four consecutive correct decisions. Mirage loses its shields when you clear three of the four consecutive pairs. Overlord loses its armour at six hits, with one repair per mistake until broken. The original requirement of six correct decisions including both locks still applies. Stop all three in one run and meet Sovereign’s weekly objective to earn a crown. It rotates each local Monday between 22 correct decisions, two elite crests and a chain of eight. One crown can be earned per week.
+
+**Hangar → Adventure** opens Escape from Velocity City. Complete Lightspeed, Signal Hunter, Impulse Firewall and Rapid Comparison in that order. Other games between chapters are fine. The first escape unlocks Phoenix. Each escape starts a new route. Existing completed runs and ghost races count when eligible, including past victories. Assessments, tutorials and partial sessions do not advance the adventure.
+
 ## Membership preview
 
 Billing defaults to `preview`. All games and plans are open. Select **Daily programme → Build a session** to choose a focus and length. Review each recommendation before applying the new programme. Open **Membership** to compare the proposed plans. See [Commercial readiness](COMMERCIAL-READINESS.md) for configuration, safeguards, backup and launch checks.

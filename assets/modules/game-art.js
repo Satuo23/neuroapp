@@ -1,4 +1,5 @@
-import { planets,sectorIndex,shipMarkup } from "./campaign.js";
+import {vessel} from "./fleet.js";
+import { planets,sectorIndex } from "./campaign.js";
 import { esc } from "./data.js";
 
 export const firewallCue = {open: "◇", locked: "⊠", high: 650, low: 240};
@@ -163,7 +164,7 @@ export function launchBay(c) {
     '<i class="' + (i === c.index ? 'current' : (splits[i]?.state || 'pending')) + '"></i>').join("");
   return `<button type="button" class="launch-bay race-stage" data-sector="${sector[0]}" data-flight="waiting" aria-label="Launch. Wait for the signal, then tap.">
     <span class="gate-view" aria-hidden="true"></span>
-    ${shipMarkup("nf-vessel")}${c.opt.ghost?shipMarkup("nf-shadow"):""}
+    ${vessel(c.opt.ship,c.opt.engine,"nf-vessel")}${c.opt.ghost?vessel(c.opt.ghost.ship,c.opt.ghost.engine,"nf-shadow"):""}
     <span class="sector-head"><strong>${planets[planet]} · ${["Clouds","Canyon","Rings"][planet]}</strong><small>Gate ${c.index+1} / ${c.total}</small></span>
     <span class="flight-readout"><i class="flight-lamp" aria-hidden="true"></i><b>Hold</b></span>
     <span class="race-track" aria-hidden="true">${track}</span>

@@ -1,3 +1,5 @@
+import { fleet,loadout } from "./fleet.js";
+import { hangarView,connectHangar,shortLink,missionCard,photoFinish } from "./hangar.js";
 import {victory,connectVictory} from "./victory.js";
 import {campaignResult} from "./campaign.js";
 import {caseInfo,caseEnding} from "./cases.js";
@@ -39,6 +41,7 @@ const navGroups = [
     [
       ["home", "Cognitive Lab", "gamepad"],
       ["universe","Universe","atom"],
+      ["hangar","Hangar","layers"],
       ["profile", "Player profile", "star"],
       ["programme", "Daily programme", "calendar"],
       ["analytics", "Performance", "analytics"],
@@ -434,6 +437,8 @@ async function intro(id) {
     "lab/" + l.id,
   );
   if (flanker) flanker.connectBriefing(root);
+  if([4,16].includes(id)&&!assessment)
+    root.querySelector(".game-details").insertAdjacentHTML("beforebegin",shortLink(id,fleet(career(history()))));
   if(id===32){
     const mode=root.querySelector("#mode");
     const brief=document.createElement("div");
@@ -919,6 +924,12 @@ function render() {
     const player=career(history());
     shell(universeView(player,part),"Universe","universe");
     connectUniverse(root,player,toast);
+    root.querySelector(".sky-wrap>header").insertAdjacentHTML("afterend",shortLink(0,fleet(player)));
+  }
+  else if (page === "hangar") {
+    const f=fleet(career(history()));
+    shell(hangarView(f,part),"Hangar","hangar");
+    connectHangar(root,f,toast);
   }
   else if (page === "membership") membership(part);
   else if (page === "profile") profile(part);
@@ -1027,12 +1038,15 @@ async function resultsPage(s) {
   const player=career(all);
   const award=player.awards.get(s.id);
   const review = progress.runReview(s,all);
-  const finale=award && s.completed!==false? victory(s,player,activePlan(),m,!!raceOptions(s,settings.colours),justFinished===s.id):"";
+  const collection=award&&[4,6,16,19].includes(s.game)?fleet(player):null;
+  const finale=award?victory(s,player,activePlan(),m,!!raceOptions(s,settings.colours),justFinished===s.id,collection):"";
+  const journeyReport=collection?missionCard(s,collection):"";
   justFinished=null;
   const racePanel = s.ghostId && s.completed!==false ? raceReport(s,award?.race) : "";
   shell(
     (finale || echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
       (finale && edition ? editionHeading : "") +
+      photoFinish(s,award?.race) + journeyReport +
       rewards(award) + racePanel + expeditionReport(s,player) + campaignResult(s,all) +
       (finale && g.id===16 ? flightReport(s,true) : "") +
       '<div class="row-actions result-actions">' +
@@ -1317,6 +1331,7 @@ document.addEventListener("click", async (e) => {
       }
       if (!a.isConnected || location.hash !== requestedRoute) return;
     }
+    if(id===16&&!opt.assessment)Object.assign(opt,loadout(fleet(career(history())),settings));
     engine.launch(
       games[id - 1],
       opt,

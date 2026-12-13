@@ -1,4 +1,5 @@
-import {biomes,bossBoard,sectorIndex,waveStats} from "./campaign.js";
+import {bossBoard} from "./fleet.js";
+import {biomes,sectorIndex,waveStats} from "./campaign.js";
 import { flankerTrial } from "./flanker.js";
 import "../lexical-reactor.js";
 import "../night-edition.js";
@@ -326,7 +327,7 @@ export function buildTrial(c) {
       // The boss gains a second and then a third data lane each wave.
       const liveLane=practice?lane:lane%(waveIndex+1);
       function board(state, message, points=score, chain=combo) {
-        return '<div class="firewall-console '+state+'" style="--flight:'+duration+'ms">'+(practice?'':bossBoard(waveIndex,log))+'<div class="firewall-hud"><b>'+
+        return '<div class="firewall-console '+state+'" style="--flight:'+duration+'ms">'+(practice?'':bossBoard(waveIndex,log,state,c.memory.bossLog,dayKey()))+'<div class="firewall-hud"><b>'+
           (practice?'Practice '+(n+1)+' / 2':'Wave '+(waveIndex+1)+' / 3')+'</b>'+
           (practice?'<span>Unscored</span>':'<span>'+points+' pts</span><span>×'+chain+' chain</span>')+'</div>'+
           '<div class="firewall-lanes" aria-hidden="true">'+[0,1,2].map(i=>'<div><i></i>'+(i===liveLane&&state==="incoming"?'<em>'+symbol+'</em>':'')+'</div>').join('')+
@@ -352,7 +353,10 @@ export function buildTrial(c) {
           const result=go?(rec.correct?"Packet routed":"Open packet missed"):(rec.correct?"Locked packet blocked":"Locked packet let through");
           rec.note=result;
           el.innerHTML=board(rec.correct?"success":"fault",result,score+earned,chain);
-          if(!practice && log.length===8)return waveStats(log).clear?"Boss stopped · District secured":"Boss escaped · Need 6 hits and both locks";
+          if(!practice && log.length===8){
+            const w=waveStats(log,waveIndex);
+            return w.elite?"Boss stopped · Elite crest":w.clear?"Boss stopped · District secured":"Boss escaped · Need 6 hits and both locks";
+          }
           return rec.correct&&!practice?result+" · +"+earned+" pts":result;
         }
       };

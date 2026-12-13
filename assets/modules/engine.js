@@ -59,6 +59,7 @@ export function launch(game, opt, host, onSave, onExit) {
         ...(opt.ghost && !S.practice ? {ghostId:opt.ghost.id} : {}),
         stairStreak: S.streak,
         game: game.id,
+        ...(game.id===16 ? {ship:opt.ship,engine:opt.engine} : {}),
         mode: opt.mode,
         completed:
           S.trials.length >= S.total ||
@@ -377,6 +378,7 @@ export function launch(game, opt, host, onSave, onExit) {
       total: S.total,
       opt,
     });
+    if (game.id === 4) S.beforeMemory.firewallWaves = S.memory.firewallWaves;
     if (game.id === 29) S.beforeMemory.reactorOrder = S.memory.reactorOrder;
     if (game.id === 32) S.beforeMemory.editionOrder = S.memory.editionOrder;
     const pacedGames = [1,8,10,15,23,24,26,27,29,30,33,34,36,38];
