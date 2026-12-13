@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "c3f1344875fcd383",
+  "version": "9c0a54d90017cf46",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -41,6 +41,7 @@ self.offlineFiles = {
     "assets/modules/stages.js",
     "assets/modules/trends.js",
     "assets/modules/universe.js",
+    "assets/modules/victory.js",
     "assets/motion-games.css",
     "assets/night-edition.css",
     "assets/night-watch.css",
@@ -58,6 +59,7 @@ self.offlineFiles = {
     "assets/ultra.css",
     "assets/unified.css",
     "assets/universe.css",
+    "assets/victory.css",
     "assets/workspace.css",
     "assets/workspace.js",
     "index.html",

@@ -21,11 +21,11 @@ const scenes = [
   { art:"night-newsroom", tint:"#f6ce93", games:[32] },
 ];
 
-export function stageStyle(id) {
+export function stageStyle(id,cover=false) {
   // URLs in CSS custom properties resolve relative to stages.css.
   const original=scenes.find(s=>s.games.includes(id))||scenes[0];
   const k=[4,16,2,6,29,32].indexOf(id);
-  const art=k===-1?original.art:"universe/scenario-"+k,tint=original.tint;
+  const art=(cover&&id===16)||k===-1?original.art:"universe/scenario-"+k,tint=original.tint;
   return `--panorama:url(./${art}.webp);--tint:${tint}`;
 }
 

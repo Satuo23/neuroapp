@@ -1,3 +1,4 @@
+import {victory,connectVictory} from "./victory.js";
 import {campaignResult} from "./campaign.js";
 import {caseInfo,caseEnding} from "./cases.js";
 import { universeLink,universeView,connectUniverse,expeditionReport } from "./universe.js";
@@ -56,6 +57,7 @@ const navGroups = [
 ];
 let route = "",
   result = null,
+  justFinished = null,
   assessment = read("assessment", null),
   query = "",
   filter = "all";
@@ -944,15 +946,17 @@ function streakSummary(trials) {
   }
   return '<div class="arc-run">' + icon("bolt",23) + '<div><small>Best streak this session</small><strong>' + best + ' correct in a row</strong></div></div>';
 }
-function flightReport(session) {
+function flightReport(session,compact=false) {
   const trials = session.trials;
   const clean = trials.filter(t => t.correct && Number.isFinite(t.rt));
   const early = trials.filter(t => !t.correct && t.note === "Anticipation").length;
   const missed = trials.filter(t => !t.correct && (t.note === "Missed signal" || t.choice === "Time expired")).length;
   const best = clean.length ? Math.min(...clean.map(t=>t.rt))+" ms" : "—";
   const status = session.assessment ? "Assessment result" : session.completed === false ? "Partial run" : "Run complete";
-  return `<header class="flight-report"><small>${status} · ${esc(session.mode)}</small><h1>Lightspeed</h1>
-    <div class="flight-stats"><div><b>${best}</b><span>Fastest clean launch</span></div><div><b>${clean.length} / ${trials.length}</b><span>Clean launches</span></div><div><b>${early}</b><span>Early starts</span></div><div><b>${missed}</b><span>Missed gates</span></div></div></header>`;
+  const header=compact ? '<section class="pilot-panel"><h2>Flight data · '+esc(session.mode)+'</h2>' :
+    `<header class="flight-report"><small>${status} · ${esc(session.mode)}</small><h1>Lightspeed</h1>`;
+  return `${header}
+    <div class="flight-stats"><div><b>${best}</b><span>Fastest clean launch</span></div><div><b>${clean.length} / ${trials.length}</b><span>Clean launches</span></div><div><b>${early}</b><span>Early starts</span></div><div><b>${missed}</b><span>Missed gates</span></div></div>${compact?"</section>":"</header>"}`;
 }
 async function resultsPage(s) {
   const requestedRoute = route;
@@ -1023,13 +1027,16 @@ async function resultsPage(s) {
   const player=career(all);
   const award=player.awards.get(s.id);
   const review = progress.runReview(s,all);
-  const racePanel = s.ghostId && s.completed!==false ? raceReport(s,award?.race) :
-    raceOptions(s,settings.colours) && award ? challenge(s) : "";
+  const finale=award && s.completed!==false? victory(s,player,activePlan(),m,!!raceOptions(s,settings.colours),justFinished===s.id):"";
+  justFinished=null;
+  const racePanel = s.ghostId && s.completed!==false ? raceReport(s,award?.race) : "";
   shell(
-    (echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
+    (finale || echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
+      (finale && edition ? editionHeading : "") +
       rewards(award) + racePanel + expeditionReport(s,player) + campaignResult(s,all) +
+      (finale && g.id===16 ? flightReport(s,true) : "") +
       '<div class="row-actions result-actions">' +
-      (nextAssess
+      (finale ? "" : nextAssess
         ? link(
             "exercise/" + nextAssess,
             "Next assessment " + icon("arrow", 14),
@@ -1042,7 +1049,7 @@ async function resultsPage(s) {
               "primary",
             )
           : "") +
-      link("exercise/" + g.id, "Train again", nextAssess || nextPlan ? "outline" : "primary") +
+      (finale?"":link("exercise/" + g.id, "Train again", nextAssess || nextPlan ? "outline" : "primary")) +
       link("history", "Training history", "secondary") +
       link("home", "Return home", "secondary") +
       "</div>" +
@@ -1080,6 +1087,7 @@ async function resultsPage(s) {
     g.name,
     "history",
   );
+  connectVictory(root);
   connectReplay(root,s,award?.race);
   if (echoResult) flanker.connectReplay(root, s);
   progress.celebrate(root);
@@ -1319,6 +1327,7 @@ document.addEventListener("click", async (e) => {
           write("assessment", null);
         }
         result = s;
+        justFinished = s.id;
         const ok = write("sessions", [s, ...history()]);
         location.hash = "/result/" + s.id;
         if (!ok)

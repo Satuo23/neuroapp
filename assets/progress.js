@@ -41,13 +41,18 @@ globalThis.NeuroforgeProgress = (() => {
       .reduce((record,run)=>!record || compare(run,record)>0 ? run : record,null);
     return best ? label(best) : "";
   }
+  function recordStatus(s,all){
+    if(!eligible(s)||s.ghostId)return null;
+    const value=score(s);
+    if(!value)return null;
+    const previous=prior(s,all).map(score).filter(Boolean).reduce((a,b)=>!a||compare(b,a)>0?b:a,null);
+    return {value,previous,improved:!!previous && compare(value,previous)>0};
+  }
   function best(s,all){
     if(!eligible(s) || s.ghostId)return "";
     const value=score(s);
     if(!value)return '<div class="record-panel"><strong>Practice complete</strong><p>'+comparison(s,all)+'</p></div>';
-    const earlier=prior(s,all).map(score).filter(Boolean);
-    const previous=earlier.reduce((a,b)=>!a||compare(b,a)>0?b:a,null);
-    const improved=previous && compare(value,previous)>0;
+    const {previous,improved}=recordStatus(s,all);
     return `<div class="record-panel"><strong>${!previous?"First personal record":improved?"New best!":"Personal best"} </strong><b>${label(!previous||improved?value:previous)}</b><p>${comparison(s,all)}</p></div>`;
   }
   function chain(trials){
@@ -202,5 +207,5 @@ globalThis.NeuroforgeProgress = (() => {
     try{if(sessionStorage.getItem(key)===dayKey(new Date()))return;sessionStorage.setItem(key,dayKey(new Date()));}catch{}
     el.classList.add("celebrate");
   }
-  return {chain,runReview,card,best,personalRecord,abilities,grade,programme,celebrate,dayKey,sessionDay};
+  return {recordStatus,chain,runReview,card,best,personalRecord,abilities,grade,programme,celebrate,dayKey,sessionDay};
 })();
