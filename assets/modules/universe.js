@@ -1,0 +1,132 @@
+import { games,labs,settings,write,esc } from "./data.js";
+import { icon } from "./icons.js";
+import { access,canPlay } from "./membership.js";
+
+export const worlds=[
+  ["The Observatory","Polar relay","Align the telescope, find an alien signal and defend the relay.",[2,6,4],"#85f4ea","Aurora"],
+  ["Velocity City","Orbital courier","Launch from the skyway, identify a cipher and clear the cargo dock.",[16,18,19],"#ffc480","Solar wind"],
+  ["The Infinite Archive","Lost manuscript","Ignite the reactor, solve a mystery and connect the missing concepts.",[29,32,30],"#dbc0ff","Stardust"],
+  ["Quantum District","Crystal lattice","Switch dimensions, reverse a rule and balance the crystal array.",[24,26,42],"#7ef1bd","Prism"],
+  ["Sanctuary","Still waters","Visit the garden on three different days to light its lanterns.",[40,40,40],"#ffaabe","Moon blossom"],
+  ["Celestial Vault","The golden circuit","Earn Gold in all three disciplines to awaken the gate.",[2,16,29],"#ffe292","Eclipse"]
+];
+const serial=n=>String(n+1).padStart(2,"0");
+const colour=w=>worlds[w][4];
+export function sector(player,i) {
+  const [name,mission,blurb,path,tint,finish]=worlds[i];
+  const members=i===5?path:games.filter(g=>g.lab===i).map(g=>g.id);
+  const done=path.map((id,n)=>{
+    const r=player.gamesPlayed.get(id);
+    return i===4 ? (r?.days.size||0)>n : i===5 ? (r?.tier||0)>=3 : !!r;
+  });
+  const count=done.filter(Boolean).length;
+  const discovered=members.filter(id=>player.gamesPlayed.has(id)).length;
+  return {name,mission,blurb,path,tint,finish,members,discovered,done,count,complete:count===3,
+    next:path[done.indexOf(false)]};
+}
+export function currentTrail(c) {
+  const n=worlds.findIndex((_,i)=>settings.trail==="sky"+i);
+  return n>=0 && sector(c,n).complete && (n!==5||access().full) ? n : -1;
+}
+export function universeLink(c) {
+  const n=currentTrail(c);
+  return `<a class="sky-link" style="--sky:${n===-1?"#a7e1ff":colour(n)}" href="#/universe">
+    <span class="sky-orb" aria-hidden="true"></span><b>Universe</b><small>${c.gamesPlayed.size} / ${games.length} explored</small>${icon("chev",14)}</a>`;
+}
+const mapDots=Array.from({length:140},(_,i)=>{
+  const x=(i*83.91+i*i*3.2)%100,y=(i*57.7+i*i*.35)%100;
+  return `<circle fill="${i%8?"#d8e7ff":"#6fdaff"}" opacity="${.24+i%6*.12}" r="${i%11===0?.22:.093}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}"/>`;
+}).join("");
+const positions=[[16,28],[49,30],[82,28],[19,69],[52,71],[84,69]];
+const mobile=[[24,17],[76,20],[25,47],[75,50],[24,77],[75,80]];
+function chart(sectors,now,coords,phone) {
+  const line=(a,b,i)=>{
+    const [x,y]=coords[a],[xx,yy]=coords[b],lit=sectors[a].complete || sectors[b].complete;
+    const d=`M${x},${y} Q${(x+xx)/2 + (x===xx?8:4)},${(y+yy)/2+(i%2?9:-9)} ${xx},${yy}`;
+    return `<path d="${d}" class="${lit?"lit":""} ${a===now||b===now?"current":""}"/>`;
+  };
+  const paths=phone?[[0,1],[1,2],[2,3],[3,4],[4,5],[0,2],[1,3],[3,5],[2,4]]:[[0,1],[1,2],[0,3],[1,3],[1,4],[2,5],[3,4],[4,5],[2,4]];
+  return `<svg class="sky-traces ${phone?"sky-mobile":"sky-wide"}" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${mapDots}<g fill="none">${paths.map(([a,b],i)=>line(a,b,i)).join("")}</g></svg>`;
+}
+function sparks(done) {
+  return `<span class="sky-pips" aria-hidden="true">${done.map(d=>`<i class="${d?"lit":""}"></i>`).join("")}</span>`;
+}
+function info(c,i,w) {
+  const locked=i===5&&!access().full;
+  const ready=w.next && !locked && canPlay(w.next);
+  const isToday=i===4 && c.gamesPlayed.get(40)?.days.has(globalThis.NeuroforgeProgress.dayKey(new Date()));
+  const title=w.complete?"Mission complete":isToday?"Return tomorrow":w.mission;
+  return `<section class="sky-panel" style="--sky:${w.tint}" aria-label="World details">
+    <div class="sky-caption">${icon(i===5?"star":labs[i].icon,16)} ${i===5?"Pro circuit":esc(labs[i].name)} · ${serial(i)}</div>
+    <h2>${w.name}</h2><p>${w.blurb}</p>
+    <div class="sky-objective"><strong>${title}</strong><b>${w.count} / 3</b></div>
+    <ol>${w.path.map((id,k)=>`<li><a href="#/${locked||!canPlay(id)?"membership":"exercise/"+id}">
+      <span class="${w.done[k]?"lit":""}">${w.done[k]?icon("check",14):serial(k)}</span>
+      ${i===4?"Garden visit · Day "+(k+1):esc(games[id-1].name)} ${icon("chev",14)}</a></li>`).join("")}</ol>
+    ${locked?'<a class="sky-go" href="#/membership">Explore Pro</a>':w.complete?
+      `<button class="sky-go" type="button" data-trail="${i}" aria-pressed="${currentTrail(c)===i}">${currentTrail(c)===i?"✓ "+w.finish+" equipped":"Equip "+w.finish+" trail"}</button>`:
+      `<a class="sky-go" href="#/${ready?"exercise/"+w.next:"membership"}">${ready?icon("play",16)+" "+(isToday?"Practise again":games[w.next-1].name):"View Pro access"}</a>`}
+    <small>${w.complete?"Unlocked · "+w.finish+" map trail":icon("star",14)+" Reward · "+w.finish+" map trail"}</small>
+    ${i===5?"":`<a class="sky-more" href="#/lab/${labs[i].id}">All games · ${w.discovered} / ${w.members.length} explored ${icon("arrow",14)}</a>`}
+  </section>`;
+}
+export function universeView(c,id) {
+  const sectors=worlds.map((_,i)=>sector(c,i));
+  const recent=c.runs.at(-1)?.game;
+  const selected=id!==undefined && /^[0-5]$/.test(id)?Number(id):games[recent-1]?.lab||0;
+  const trail=currentTrail(c);
+  return `<div class="sky-wrap" style="--trail:${trail<0?"#99e9ff":colour(trail)}">
+   <header><div><div class="sky-caption">${icon("atom",18)} NeuroForge / Star map</div><h1>Universe</h1></div>
+   <a class="sky-library" href="#/home">${icon("gamepad",16)} Arcade</a></header>
+   <div class="sky-frame"><div class="sky-canvas">
+    <div class="sky-status"><b>${c.gamesPlayed.size} / ${games.length} games</b> <span>${sectors.filter(w=>w.complete).length} / 6 missions</span></div>
+    ${chart(sectors,selected,positions,false)}${chart(sectors,selected,mobile,true)}
+    ${sectors.map((w,i)=>`<button type="button" data-orbit="${i}" aria-label="${w.name}, ${w.count} of 3" aria-pressed="${i===selected}" class="sky-world ${w.discovered?"awake":""} ${w.complete?"illuminated":""}" style="--x:${positions[i][0]}%;--y:${positions[i][1]}%;--mx:${mobile[i][0]}%;--my:${mobile[i][1]}%;--sky:${w.tint};--delay:-${i*1.6}s">
+      <span class="sky-model"><i style="background-position:${i%3*50}% ${i<3?0:100}%"></i></span>
+      <span class="sky-name">${i===5?"<em>PRO</em> ":""}${w.name}${sparks(w.done)}</span></button>`).join("")}
+   </div><div class="sky-detail" aria-live="polite">${info(c,selected,sectors[selected])}</div></div>
+   <p class="sky-foot">Select a world to plot your route. Completed training lights the map. ${trail>=0?worlds[trail][5]+" trail equipped.":""}</p>
+   </div>`;
+}
+export function connectUniverse(root,c,toast) {
+  const view=root.querySelector(".sky-wrap");
+  const detail=view.querySelector(".sky-detail");
+  const list=worlds.map((_,i)=>sector(c,i));
+  view.onclick=e=>{
+    const target=e.target.closest("[data-orbit],[data-trail]");
+    if(!target)return;
+    const i=Number(target.dataset.orbit??target.dataset.trail);
+    if(!list[i])return;
+    const equip=target.hasAttribute("data-trail");
+    if(equip){
+      if(!list[i].complete || (i===5&&!access().full))return;
+      const clear=currentTrail(c)===i;
+      const trail=clear?"":"sky"+i;
+      if(!write("settings",{...settings,trail}) && !globalThis.NeuroforgeAccounts.user)return toast("Check browser storage.");
+      settings.trail=trail;
+      view.style.setProperty("--trail",clear?"#99e9ff":colour(i));
+      view.querySelector(".sky-foot").textContent=clear?"Original trail equipped.":list[i].finish+" trail equipped.";
+      toast(view.querySelector(".sky-foot").textContent);
+    }else{
+      for(const b of view.querySelectorAll("[data-orbit]")) b.setAttribute("aria-pressed",String(b===target));
+      window.history.replaceState(null,"","#/universe/"+i);
+      const graphs=view.querySelectorAll(".sky-traces");
+      graphs[0].outerHTML=chart(list,i,positions,false);
+      graphs[1].outerHTML=chart(list,i,mobile,true);
+    }
+    detail.innerHTML=info(c,i,list[i]);
+    if(equip)detail.querySelector("[data-trail]").focus({preventScroll:true});
+    else if(innerWidth<1080)detail.scrollIntoView({block:"nearest",behavior:settings.motion||matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+  };
+}
+export function expeditionReport(s,c) {
+  if(!c.awards.has(s.id))return "";
+  const lab=games[s.game-1].lab;
+  const goals=[lab,...([2,16,29].includes(s.game)&&access().full?[5]:[])];
+  return goals.map(i=>{
+    const w=sector(c,i);
+    if(!w.path.includes(s.game))return "";
+    const progress=w.complete?w.finish+" trail unlocked":w.count+"/3 objectives";
+    return `<a class="sky-earned" style="--sky:${w.tint}" href="#/universe/${i}">${icon("atom",18)}<b>${w.name}</b> <span>${progress}</span>${icon("chev",14)}</a>`;
+  }).join("");
+}

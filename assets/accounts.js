@@ -1,4 +1,5 @@
 globalThis.NeuroforgeAccounts = (() => {
+  let membership;
   let user=null, prefs={}, records=[], available=false, syncing, status="", lastWrite=0;
   const memoryQueue=new Map();
   const queuePrefix=()=> "nf.pending."+user.id+".";
@@ -67,7 +68,8 @@ globalThis.NeuroforgeAccounts = (() => {
     if(!/^https?:$/.test(location.protocol))return;
     try{
       const state=await request("me");
-      available=true;user=state.user;
+      try{localStorage.setItem("nf.billing-mode",state.membership?.mode||"preview");}catch{}
+      membership=state.membership;available=true;user=state.user;
       if(!user)return;
       prefs=state.prefs;records=state.sessions;
       lastWrite=Number(state.lastWrite)||0;
@@ -76,7 +78,12 @@ globalThis.NeuroforgeAccounts = (() => {
         apply(op);
       }
       void flush();
-    }catch{ /* Guest data is available when the account service is offline. */ }
+    }catch{
+      try{
+        const mode=localStorage.getItem("nf.billing-mode");
+        if(mode && mode!=="preview")membership={mode,full:false,manage:false};
+      }catch{}
+    }
   })();
   const read=(key,fallback)=>key==="sessions"?records:structuredClone(prefs[key]??fallback);
   function write(key,value){
@@ -87,6 +94,77 @@ globalThis.NeuroforgeAccounts = (() => {
     }
     if(JSON.stringify(prefs[key])===JSON.stringify(value))return true;
     return enqueue("preference",key,value);
+  }
+  function privacy(){
+    return `<section class="pilot-panel nf-privacy">
+      <div class="pilot-kicker">Account centre</div><h2>${user?"Recovery & privacy":"Account recovery"}</h2>
+      ${user?`<p>Generate a single-use code while you know your password. Store it in a password manager. A new code replaces the previous one.</p>
+       <form data-private="recovery">
+        <label>Current password<input type="password" required name="password" autocomplete="current-password"></label>
+        <button class="btn secondary">Generate recovery code</button>
+        <output role="status"></output></form>`:
+       `<details><summary>Forgot your password?</summary>
+        <p>Use the recovery code you saved from your account. Resetting signs out every device. A code must have been generated before you lost access.</p>
+        <form data-private="reset-password">
+          <label>Username<input maxlength="32" autocomplete="username" name="name" required></label>
+          <label>Single-use recovery code<input autocomplete="off" name="code" required></label>
+          <label>New password<input type="password" minlength="12" autocomplete="new-password" name="password" required></label>
+          <button class="btn primary">Reset password</button><output role="status"></output>
+        </form></details>`}
+      <h3>Your training data</h3>
+      <p>Guests save sessions on this device. Signed-in players sync records, answers, written reflections and preferences to the NeuroForge server. A login cookie lasts up to 30 days. Unsynced changes can remain on this device until saved. Keep your exports private.</p>
+      <p>Stripe handles payment details when billing is enabled. The app stores billing references and plan status. Deleting training data does not remove payment records held by Stripe or earlier backups.</p>
+      <div class="row-actions"><button class="btn secondary" data-export-account>Download ${user?"account":"guest"} data</button>
+      <a href="#/membership" class="btn secondary">Membership</a></div>
+      <p data-download-note role="status"></p>
+      ${user?`<details><summary>Delete account</summary>
+        <p>This permanently deletes your login, saved training and preferences from the active database. Guest sessions remain in this browser. Cancel any subscription and wait for it to end first.</p>
+        <form data-private="delete-account">
+          <label>Type your username to confirm<input name="confirm" required autocomplete="off"></label>
+          <label>Current password<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="btn outline">Permanently delete account</button><output role="status"></output>
+        </form></details>`:'<details><summary>Clear guest data</summary><p>Remove guest history and preferences from this browser.</p><button class="btn outline" data-clear-local>Clear guest training</button></details>'}
+      </section>`;
+  }
+  const guestKeys=["sessions","settings","plan","savedGames","assessment","vocabulary","acceptedWords"];
+  function connectPrivacy(root,reloadIdentity){
+    for(const form of root.querySelectorAll("[data-private]"))form.onsubmit=async event=>{
+      event.preventDefault();
+      const kind=form.dataset.private,button=form.querySelector("button"),output=form.querySelector("output");
+      if(kind==="delete-account"&&!confirm("Permanently delete your account and all synced training?"))return;
+      button.disabled=true;output.textContent="";
+      try{
+        const value=Object.fromEntries(new FormData(form));
+        if(user)value.owner=user.id;
+        const result=await request(kind,value);
+        form.reset();
+        if(kind==="delete-account"){
+          for(const [key] of pending()){memoryQueue.delete(key);try{localStorage.removeItem(key);}catch{}}
+          return reloadIdentity();
+        }
+        output.textContent=result.code?"Save this code now. It appears only once.\n"+result.code:"Password reset. Sign in above, then generate a new recovery code.";
+      }catch(err){output.textContent=err.message;}finally{button.disabled=false;}
+    };
+    const clear=root.querySelector("[data-clear-local]");
+    if(clear)clear.onclick=()=>{
+      if(!confirm("Permanently remove all guest sessions and preferences from this browser?"))return;
+      for(const key of guestKeys)localStorage.removeItem("nf."+key);
+      location.reload();
+    };
+    root.querySelector("[data-export-account]").onclick=async()=>{
+      const note=root.querySelector("[data-download-note]");
+      try{
+        let data;
+        if(user){
+          if(!await flush())throw Error("Sync your account before exporting.");
+          data=await request("me");if(data.user?.id!==user.id)throw Error("Sign in again to export.");
+        }else data=Object.fromEntries(guestKeys.map(k=>[k,JSON.parse(localStorage.getItem("nf."+k)||"null")]));
+        const link=document.createElement("a");
+        link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+        link.download="NeuroForge-data.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+        note.textContent="Download prepared. Store your copy privately.";
+      }catch(err){note.textContent=err.message;}
+    };
   }
   function view(esc){
     if(user)return `<section class="panel article account-panel"><h1>${esc(user.name)}</h1><p data-sync-status role="status">${esc(status)}</p>
@@ -101,6 +179,7 @@ globalThis.NeuroforgeAccounts = (() => {
   function connect(root){
     const message=root.querySelector("[data-account-message]");
     const reloadIdentity=()=>{try{localStorage.setItem("nf.identity-change",crypto.randomUUID());}catch{}location.replace(location.pathname+location.search+"#/home");location.reload();};
+    connectPrivacy(root,reloadIdentity);
     const form=root.querySelector("[data-account-form]");
     if(form){
       let mode="login";
@@ -109,7 +188,7 @@ globalThis.NeuroforgeAccounts = (() => {
         for(const b of root.querySelectorAll("[data-auth-mode]")){b.className="btn "+(b===button?"primary":"secondary");b.setAttribute("aria-pressed",String(b===button));}
         form.password.autocomplete=mode==="register"?"new-password":"current-password";
         form.password.minLength=mode==="register"?12:1;
-        form.querySelector("[data-account-tip]").textContent=mode==="register"?"Use 3–32 letters, numbers, dots, dashes or underscores for your username and at least 12 characters for your password.":"";
+        form.querySelector("[data-account-tip]").textContent=mode==="register"?"Use 3–32 letters, numbers, dots, dashes or underscores for your username and at least 12 characters for your password. After signing up, open Training account to generate a recovery code.":"";
         form.querySelector("button").textContent=button.textContent;message.textContent="";
       });
       form.onsubmit=async event=>{
@@ -135,5 +214,5 @@ globalThis.NeuroforgeAccounts = (() => {
   window.addEventListener("online",()=>void flush());
   window.addEventListener("focus",()=>{if(user)void flush();});
   window.addEventListener("storage",e=>{if(e.key==="nf.identity-change")location.reload();});
-  return {ready,get user(){return user;},read,write,view,connect,get status(){return status;}};
+  return {ready,request,privacy,get membership(){return membership;},get user(){return user;},read,write,view,connect,get status(){return status;}};
 })();

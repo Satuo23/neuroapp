@@ -1,3 +1,4 @@
+import {cores,nextCore} from "./modules/campaign.js";
 globalThis.LexicalReactor = (() => {
   // Each line supplies a headword, its synonym, its opposite, a foil and a cloze.
   const banks = {
@@ -141,16 +142,23 @@ exhaustive|comprehensive|incomplete|systematic|The ___ catalogue contains every 
     const choices=shuffle([syn,ant,foil]);
     const prompt=["Fuse · Choose the closest synonym","Invert · Choose the opposite","Decode · Infer the marked word’s meaning"][phase];
     const charge=c.memory.charge||0;
+    const coreState=c.memory.coreState||{rank:0,mask:0};
+    const hud=state=>'<div class="nf-elements"><b>'+cores[state.rank]+' core</b>'+["Fuse","Invert","Decode"].map((s,i)=>'<span class="'+(state.mask&(1<<i)?"lit":"")+'">'+s+'</span>').join("")+'</div>';
     const meter=Array.from({length:c.total},(_,i)=>'<i class="'+(i<charge?'on':'')+'"></i>').join('');
     return {target:word,condition:rule,prompt,choices,answer:choices.indexOf(expected),manualContinue:true,
-      stim:'<article class="reactor phase-'+phase+'"><div class="reactor-ring" aria-hidden="true"></div><div class="reactor-core"><small>'+rule+' channel</small><strong>'+esc(word)+'</strong></div><p class="reactor-context">'+(phase===2?esc(sentence).replace("___","<mark>"+esc(word)+"</mark>"):"")+'</p><div class="reactor-charge"><span>Charge <b>'+charge+' / '+c.total+'</b></span><div>'+meter+'</div></div></article>',
-      onAnswer(ok){if(ok)c.memory.charge=charge+1;},
+      stim:'<article class="reactor phase-'+phase+'" data-rank="'+coreState.rank+'">'+hud(coreState)+'<div class="reactor-ring" aria-hidden="true"></div><div class="reactor-core"><small>'+rule+' channel</small><strong>'+esc(word)+'</strong></div><p class="reactor-context">'+(phase===2?esc(sentence).replace("___","<mark>"+esc(word)+"</mark>"):"")+'</p><div class="reactor-charge"><span>Charge <b>'+charge+' / '+c.total+'</b></span><div>'+meter+'</div></div></article>',
+      onAnswer(ok){if(ok)c.memory.charge=charge+1;c.memory.coreState=nextCore(coreState,phase,ok);},
       reveal(stim,rec){
         const core=stim.querySelector(".reactor");
+        const state=c.memory.coreState;
+        core.querySelector(".nf-elements").outerHTML=hud(state);
+        core.dataset.rank=state.rank;
+        const evolved=state.rank>coreState.rank;
+        if(evolved)core.classList.add("evolving");
         core.classList.add(rec.correct?"energized":"vented");
         if(rec.correct){core.querySelectorAll(".reactor-charge i")[charge].classList.add("on");core.querySelector(".reactor-charge b").textContent=(charge+1)+" / "+c.total;}
         core.querySelector(".reactor-context").textContent=sentence.replace("___",word);
-        return (rec.correct?"Core charged. ":"Channel missed. ")+word+" · "+syn+" / opposite · "+ant;
+        return (evolved?cores[state.rank]+" unlocked! ":rec.correct?"Core charged. ":"Channel missed. ")+word+" · "+syn+" / opposite · "+ant;
       }
     };
   }

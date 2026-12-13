@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
+import {DatabaseSync} from 'node:sqlite';
 import {once} from 'node:events';
-import {mkdtemp, rm} from 'node:fs/promises';
+import {mkdtemp, rm, mkdir, copyFile} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -19,9 +20,9 @@ test('accounts keep independent records and preferences across retries and resta
   await new Promise(resolve => reservation.close(resolve));
   const origin = 'http://127.0.0.1:' + port;
   let child;
-  async function start() {
+  async function start(dataDir=directory) {
     child = spawn(process.execPath, [app], {
-      env: {...process.env, PORT: String(port), DATA_DIR: directory, BIND_HOST: '127.0.0.1', PUBLIC_ORIGIN: origin},
+      env: {...process.env, NF_BILLING_MODE:'preview', PORT: String(port), DATA_DIR: dataDir, BIND_HOST: '127.0.0.1', PUBLIC_ORIGIN: origin},
       stdio: ['ignore', 'pipe', 'inherit']
     });
     await new Promise((resolve, reject) => {
@@ -64,7 +65,7 @@ test('accounts keep independent records and preferences across retries and resta
   assert.equal((await write()).status, 200);
   const pref = (first, value) => post('preference', {owner, key: 'plan', value, revision: String(first).padStart(16, '0')+'-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
   const cosmetics = value => post('preference', {owner, key:'settings', value, revision:'0000000000000001-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
-  const selected = {insignia:'chain',finish:'tide',contrast:true};
+  const selected = {insignia:'chain',finish:'tide',trail:'sky3',contrast:true};
   assert.equal((await cosmetics(selected)).status,200);
   assert.equal((await cosmetics({insignia:'unknown'})).status,400);
   assert.equal((await cosmetics({finish:'unknown'})).status,400);
@@ -86,5 +87,50 @@ test('accounts keep independent records and preferences across retries and resta
   assert.equal((await post('logout', {owner}, cookie)).status, 200);
   assert.equal((await me(cookie)).user, null);
   assert.equal((await post('login', {...credentials,password: 'a different password'})).status, 401);
-  assert.equal((await post('login', credentials)).status, 200);
+  const login=await post('login',credentials);
+  assert.equal(login.status,200);
+  const token=login.headers.getSetCookie()[0].split(';')[0];
+  assert.equal((await post('checkout',{owner},token)).status,409);
+  assert.equal((await post('recovery',{owner,password:'wrong password'},token)).status,403);
+  const recovery=async()=> (await (await post('recovery',{owner,password:credentials.password},token)).json()).code;
+  const old=await recovery(),code=await recovery();
+  assert.ok(code.length>=30);
+  assert.equal(JSON.stringify(await me(token)).includes(code),false);
+  const updated={name:credentials.name,password:'different sample passphrase'};
+  const reset=code=>post('reset-password',{...updated,code});
+  assert.equal((await reset(old)).status,400);
+  assert.equal((await reset(code)).status,200);
+  assert.equal((await reset(code)).status,400);
+  assert.equal((await me(token)).user,null);
+  assert.equal((await post('login',credentials)).status,401);
+  const next=await post('login',updated);
+  const fresh=next.headers.getSetCookie()[0].split(';')[0];
+  assert.deepEqual((await me(fresh)).sessions,[session]);
+  const backup=execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/backup.mjs',import.meta.url))],
+    {env:{...process.env,DATA_DIR:directory,NF_BACKUP_DIR:path.join(directory,'backups')},encoding:'utf8'}).trim();
+  const copy=new DatabaseSync(backup,{readOnly:true});
+  try{
+    assert.equal(copy.prepare("PRAGMA integrity_check").get().integrity_check,'ok');
+    assert.deepEqual(JSON.parse(copy.prepare("SELECT body FROM sessions WHERE owner=?").get(owner).body),session);
+  }finally{copy.close();}
+  const erase=confirm=>post('delete-account',{owner,confirm,password:updated.password},fresh);
+  assert.equal((await erase('not-my-name')).status,400);
+  assert.equal((await erase(updated.name)).status,200);
+  assert.equal((await me(fresh)).user,null);
+  assert.equal((await post('login',updated)).status,401);
+  assert.deepEqual((await me(otherCookie)).sessions,[]);
+
+  // Simulate a cold restart with just the snapshot, without the source WAL or SHM.
+  await stop();
+  const restoreDir=path.join(directory,'restore');
+  await mkdir(restoreDir);
+  await copyFile(backup,path.join(restoreDir,'training.sqlite'));
+  await start(restoreDir);
+  const recoveredLogin=await post('login',updated);
+  const restoredToken=recoveredLogin.headers.getSetCookie()[0].split(';')[0];
+  const recoveredState=await me(restoredToken);
+  assert.deepEqual(recoveredState.sessions,[session]);
+  assert.deepEqual(recoveredState.prefs.settings,selected);
+  assert.equal((await post('session',{owner,value:{...session,id:'after-restore'}},restoredToken)).status,200);
+  assert.equal((await me(restoredToken)).sessions.length,2);
 });

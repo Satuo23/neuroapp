@@ -23,7 +23,9 @@ const scenes = [
 
 export function stageStyle(id) {
   // URLs in CSS custom properties resolve relative to stages.css.
-  const {art,tint} = scenes.find(s => s.games.includes(id)) || scenes[0];
+  const original=scenes.find(s=>s.games.includes(id))||scenes[0];
+  const k=[4,16,2,6,29,32].indexOf(id);
+  const art=k===-1?original.art:"universe/scenario-"+k,tint=original.tint;
   return `--panorama:url(./${art}.webp);--tint:${tint}`;
 }
 

@@ -1,0 +1,127 @@
+/* Campaign scenery stays still while timed signals are active. */
+#main .firewall-console{
+  max-width:680px;width:100%;border:1px solid #588cae;border-radius:14px;padding:12px;
+  background:linear-gradient(#08112424,#060c21aa 48%,#080e1af5),url(universe/scenario-0.webp) center 38% / cover}
+.nf-boss{display:flex;align-items:center;gap:12px;min-height:clamp(80px,9vw,130px);position:relative;color:#ffa564;text-align:left}
+.nf-boss.wave-1{color:#ec9fff}.nf-boss.wave-2{color:#ff7482}
+.nf-boss>div{background:#070e22e8;border:1px solid #8394ba66;border-radius:8px;padding:8px}
+.nf-boss>div:last-child{margin-left:auto;text-align:right}
+.nf-boss strong,.nf-boss small{display:block;color:inherit;font:700 clamp(14px,2vw,22px)/1.1 var(--sans)}
+.nf-boss small{color:#ffe7d5;font:600 11px/1.2 var(--mono);margin-bottom:4px}
+.nf-armor{display:flex;gap:3px}
+.nf-armor i{height:8px;flex:1;background:#495474;transform:skew(-14deg)}
+.nf-armor .lit{background:#80ffe3;box-shadow:0 0 9px #63f6ff88}
+.nf-drone{width:22%;max-width:140px;order:0;filter:drop-shadow(0 0 12px currentColor)}
+#main .firewall-lanes{perspective:280px;background:#020819c9;box-shadow:inset 0 0 32px #192a596e;border-color:#89c5ff87}
+#main .firewall-hud{background:#050e21c9;padding:6px;color:#a8f5ff}
+#main .firewall-lanes div{height:clamp(34px,3.3vw,46px);background:repeating-linear-gradient(115deg,#11274460 0 12px,#3155a444 13px 14px,#132b5566 15px 25px)}
+#main .firewall-lanes i{border-color:#83e8ff;box-shadow:0 0 12px #65efff}
+#main .firewall-lanes em{box-shadow:0 0 18px #7eacff80}
+#main .firewall-console p{color:#fbeada!important}
+#main .firewall-console.success{box-shadow:inset 0 0 18px #79ffe842}
+#main .firewall-console.fault{box-shadow:inset 0 0 24px #ff35415c}
+#main .race-stage[data-sector=orbit] .gate-view{background-image:linear-gradient(#07143420,#101e3836),url(universe/scenario-1.webp)}
+#main .race-stage .flight-readout{top:45%;z-index:3}
+#main .race-stage .nf-vessel,#main .race-stage .nf-shadow{pointer-events:none;position:absolute;inset:auto auto 13% 50%;width:clamp(76px,20%,142px);transform:translateX(-50%);color:#e9f6ff;filter:drop-shadow(0 8px 10px #0a152d);overflow:visible}
+#main .race-stage .nf-shadow{display:none;color:#cba8ff;left:72%;opacity:.78;filter:drop-shadow(0 0 14px #cfa2ff)}
+#main .race-stage[data-chase] .nf-shadow{display:block}
+#main .race-stage:has(.nf-shadow) .nf-vessel{left:28%}
+.nf-jet{filter:drop-shadow(0 0 4px #60efff)}
+#main .race-stage[data-flight=launched] .nf-jet{transform:scaleY(3);transform-origin:center 86%}
+@keyframes nf-takeoff{10%{translate:0 6px}100%{translate:0 -19vh;scale:.37}}
+@keyframes nf-shield{35%{scale:.85;filter:drop-shadow(0 0 15px #7affe7)}}
+#main .echo-scope[data-formation]{background:linear-gradient(#08182935,#03173245),url(universe/scenario-2.webp) 50% 50% / cover;min-height:clamp(190px,25vw,340px);align-content:center;overflow:hidden}
+#main .echo-glass{background:linear-gradient(90deg,#061726cd,#061a28e8 47%,#051724c9);border:1px solid #b6ffe096;border-radius:10px;min-height:clamp(90px,9vw,130px);box-shadow:inset 0 0 22px #4ee4da23}
+#main .echo-ruler{opacity:.75;filter:brightness(1.4)}
+#main .echo-cell{translate:0 calc(var(--offset,0)*clamp(6px,.8vw,11px))}
+#main .echo-centre:before{content:"";position:absolute;inset:6% 1%;border-radius:16%;box-shadow:inset 0 0 16px #82faff28;border:1px solid #8de7ed44;pointer-events:none}
+.nf-compass{position:absolute;inset:9px 12px auto;color:#c2faff;display:flex;justify-content:space-between;font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 2px 5px black}
+.nf-compass>*{background:#071621dc;border-radius:4px;padding:3px 7px}
+#main .echo-console[data-bearing] .echo-glass{box-shadow:0 0 18px #86f5e275}
+#main .echo-console[data-bearing=L] .echo-glass{border-left:4px solid #93ffe8}
+#main .echo-console[data-bearing=R] .echo-glass{border-right:4px solid #93ffe8}
+#main .echo-console[data-bearing=U] .echo-glass{border-top:4px solid #93ffe8}
+#main .echo-console[data-bearing=D] .echo-glass{border-bottom:4px solid #93ffe8}
+#main .hunter-console[data-biome]{position:relative;background:#081829;isolation:isolate}
+#main .hunter-console[data-biome]:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#02132612,#09162577 65%,#031729),url(universe/scenario-3.webp) center 21% / cover}
+#main .hunter-console[data-biome="1"]:before{filter:hue-rotate(60deg);background-position:20% center}
+#main .hunter-console[data-biome="2"]:before{filter:hue-rotate(296deg);background-position:90% 58%}
+.nf-zone{display:flex;align-items:center;justify-content:space-between;padding:12px;color:#f7edff;font:600 13px var(--mono);gap:5px}
+.nf-zone>*{padding:5px 9px;background:#0f1030e8;border-radius:6px}
+#main .hunter-console .hunter-key{padding-top:clamp(30px,6vw,68px);background:linear-gradient(transparent,#071727c9)}
+#main .hunter-console .hunter-scope{background:#041627f5;border-color:#5684a2;box-shadow:inset 0 0 50px #34558038}
+#main .hunter-console .hunter-contact{border-radius:9px;border-color:#bbe9ff25}
+#main .hunter-console .hunter-contact.located{box-shadow:inset 0 0 15px #beffcb77;outline:2px solid #aeffda}
+#main .reactor[data-rank]{padding-top:clamp(78px,9vw,122px);background:linear-gradient(#030e1d11,#06091c55 72%,#0a1227ef),url(universe/scenario-4.webp) center/cover}
+#main .reactor[data-rank] .reactor-ring{height:220px;width:220px;top:41px}
+#main .reactor[data-rank="1"] .reactor-ring{border:3px double #8efffa;box-shadow:0 0 44px #4bfafa80}
+#main .reactor[data-rank="2"] .reactor-ring{border:6px double #ce9aff;box-shadow:0 0 0 12px #b78eff44,0 0 50px #d69aff}
+#main .reactor[data-rank="3"] .reactor-ring{border:6px double #ffca66;box-shadow:0 0 0 14px #ffd97e77,0 0 74px #fff4a3}
+.nf-elements{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:6px;color:#bbcee1;padding:10px;background:#050e21cc;justify-content:center;font:12px var(--mono)}
+.nf-elements b{margin-right:auto;color:#e4f7ff}
+.nf-elements span{border:1px solid #6c7393;padding:6px 8px;border-radius:22px}
+.nf-elements span.lit{background:#beffe6;color:#0c2342;border-color:white;box-shadow:0 0 11px #4cf6d766}
+#main .reactor-charge{background:#08132dda;padding:8px;border-radius:10px}
+.nf-case-brief{flex-basis:100%;font:italic 17px/1.45 Georgia,serif;color:#ffe0b6}
+.detective .edition-window{background-image:url(universe/scenario-5.webp);background-position:50% 55%}
+.detective .edition-page{background-color:#e9d6ad}
+.detective .edition-mast{font-size:clamp(22px,2.8vw,40px)!important}
+.detective .edition-folio{font-size:11px;letter-spacing:.035em}
+body.in-session .sessionbar[data-cover="32"]:has(+section .detective):before,.nf-investigation{background:linear-gradient(90deg,#0a191af5,#08161682),url(universe/scenario-5.webp) center / cover!important}
+.nf-fork{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nf-fork strong{grid-column:1/-1;font:600 17px/1.4 Georgia,serif;color:#ffda97}
+#main .nf-fork button{white-space:normal;min-height:49px;line-height:1.25;background:#242b32;color:#ffdfb4;border-color:#c29d6d;border-radius:7px}
+.nf-log{margin:16px 0}
+.nf-trophies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nf-trophies>div{display:grid;justify-items:center;text-align:center;gap:6px;color:#b2c1d6;background:#0b1323;border:1px solid #45536d;padding:13px 6px;border-radius:12px}
+.nf-trophies>div.obtained{color:#ffdc9c;border-color:#a38556;background:linear-gradient(120deg,#3a2a26,#181c30)}
+.nf-trophies span{font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced-motion,.high-contrast) #main .race-stage[data-chase=missed] .nf-shadow,body:not(.reduced-motion,.high-contrast) #main .race-stage[data-flight=launched] :is(.nf-vessel,.nf-shadow){animation:nf-takeoff .74s ease-in forwards}
+ body:not(.reduced-motion,.high-contrast) #main .race-stage[data-chase=ahead] .nf-shadow,body:not(.reduced-motion,.high-contrast) #main .race-stage[data-chase=behind] .nf-vessel{animation-delay:var(--split,0ms)}
+ body:not(.reduced-motion,.high-contrast) .firewall-console.success .nf-drone,body:not(.reduced-motion,.high-contrast) .reactor.evolving .reactor-ring{animation:nf-shield .6s ease}
+}
+@media(max-width:640px){
+ .nf-boss{min-height:68px;gap:6px}
+ .nf-boss>div{padding:6px}
+ .nf-boss small,.nf-elements{font-size:10px}
+ .nf-drone{width:19%}
+ #main .firewall-console{padding:7px}
+ #main .echo-scope[data-formation]{min-height:173px;padding:27px 6px 12px}
+ .nf-compass{inset:3px 6px auto;font-size:9px}
+ .nf-zone{font-size:11px;padding:8px}
+ .nf-elements{gap:4px;padding:7px}
+ .nf-elements span{padding:5px}
+ #main .reactor[data-rank] .reactor-ring{height:168px;width:168px}
+ .nf-trophies{gap:5px;font-size:13px}
+ .nf-trophies span{font-size:11px}
+ .nf-trophies strong{overflow-wrap:anywhere;max-width:100%}
+ #main .sector-head strong{font-size:13px}
+ #main .sector-head small{font-size:10px}
+}
+body.high-contrast #main :is(.echo-scope,.hunter-console,.firewall-console,.reactor-core,.nf-elements){background:#03111c!important}
+body.high-contrast #main .hunter-console:before{display:none}
+body.high-contrast #main .echo-glass{background:black}
+@media(min-width:621px){
+ body.in-session #main .sessionbar[data-cover="2"]{min-height:110px;padding:16px 26px}
+ body.in-session #main .sessionbar[data-cover="2"] h1{font-size:36px}
+ #main .echo-scope[data-formation]{min-height:clamp(180px,25vh,264px);padding-block:25px 12px;gap:10px}
+ #main .echo-glass{min-height:118px}
+}
+@media(min-width:621px) and (max-height:800px){
+ body.in-session #main .sessionbar[data-cover="2"]{min-height:80px;padding:9px 18px}
+ body.in-session #main .sessionbar[data-cover="2"] h1{font-size:29px}
+ #main .echo-scope[data-formation]{min-height:160px;padding:23px 8px 6px;gap:3px}
+ #main .echo-glass{min-height:99px}
+ #main .echo-cell{translate:0 calc(var(--offset,0)*7px)}
+}
+
+
+#main .echo-review-glass .echo-cell{translate:0 calc(var(--offset,0)*5px)}
+#main .echo-review-glass{padding-block:20px}
+@keyframes nf-award{from{translate:0 5px;box-shadow:0 0 22px #fad68955}to{translate:0 0;box-shadow:0 0 0 transparent}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced-motion,.high-contrast) .nf-trophies .obtained{animation:nf-award .55s ease-out both}
+ body:not(.reduced-motion,.high-contrast) .nf-trophies .obtained:nth-child(2){animation-delay:.12s}
+ body:not(.reduced-motion,.high-contrast) .nf-trophies .obtained:nth-child(3){animation-delay:.24s}
+}

@@ -7,7 +7,7 @@ const number = value => String(value).padStart(2, "0");
 export function flankerBriefing(g, backIcon, playIcon) {
   return `<div class="echo-brief"><a class="backlink" href="#/lab/attention">${backIcon} Attention Mastery</a>
     <header class="echo-hero"><div class="echo-hero-copy"><small class="echo-kicker">Echo Array Observatory</small>
-    <h1>Neural<br><em>Flanker</em></h1><p>Read the centre arrow before the signal fades. The arrows beside it can point the other way.</p></div></header>
+    <h1>Neural<br><em>Flanker</em></h1><p>Read the centre arrow before the signal fades. The formation changes as you level up. Read two signals correctly at each waypoint to lock your course.</p></div></header>
     <section class="echo-launch" aria-label="Launch settings"><div class="echo-mode"><label for="mode">Training mode</label>
     <select id="mode">${g.modes.map(mode=>`<option${mode === "Compass" ? " selected" : ""}>${esc(mode)}</option>`).join("")}</select>
     <p data-echo-mode>Four directions. Press an arrow key, tap a direction, or swipe across the scope.</p></div>
@@ -38,8 +38,9 @@ function validRow(row) {
 
 function reading(trial) {
   const row = trial.flankerRow;
+  const layout=["wedge","split","echelon"].includes(trial.formation)?trial.formation:"line";
   const direction = directionNames[row[(row.length-1)/2]].toLowerCase();
-  return `<div class="echo-review-glass">${flankerArrows(row)}</div><p><strong>${trial.correct ? "Signal read" : "Missed signal"}</strong>
+  return `<div class="echo-review-glass">${flankerArrows(row,layout)}</div><p><strong>${trial.correct ? "Signal read" : "Missed signal"}</strong>
     · Centre ${direction} · You chose ${esc(trial.choice || "—")}${Number.isFinite(trial.rt) ? " · " + Math.round(trial.rt) + " ms" : ""}</p>`;
 }
 

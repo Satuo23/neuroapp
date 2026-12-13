@@ -41,7 +41,26 @@ The server checks the incoming Host against `PUBLIC_ORIGIN` and checks the Origi
 - An active signed-in game can queue results during a network interruption. The app retries when connectivity returns. **Training account → Sync now** refreshes the account on demand. A fresh offline launch uses guest training until the server is reachable.
 - Personal records compare completed scored runs of the same game, mode and setup. Higher accuracy wins. Faster median correct response time breaks a tie. Partial sessions still appear in Training History. Baseline assessments stay separate from training records.
 - **Training History → Export CSV** downloads trial measurements. The **Install app** button uses the supported browser’s install prompt or displays device instructions.
-- Account access uses usernames and passwords. The application currently has no email-based password recovery or subscription billing.
+- Open **Training account → Recovery & privacy** to generate a single-use recovery code. Store it separately. Resetting a password requires this code and signs out every device. Account recovery by email is unavailable. This screen also offers a private JSON export and account deletion.
+
+## Universe and the six campaigns
+
+Select **Universe** on the home screen or visit `/#/universe`. Pick a world, then select an objective to open a game. Completed runs from the existing history illuminate worlds immediately. Finish three objectives and equip that world's trail. Change or remove the trail on the same panel. The arcade and search remain available from Home.
+
+| Destination | Trail | Mission |
+| --- | --- | --- |
+| The Observatory | Aurora | Complete Neural Flanker, Signal Hunter and Impulse Firewall |
+| Velocity City | Solar wind | Complete the three speed games shown on the map |
+| The Infinite Archive | Stardust | Finish Lexical Reactor, Context Decoder and the third language objective |
+| Quantum District | Prism | Complete the three rule-switching and reasoning games |
+| Sanctuary | Moon blossom | Practise on three different local days |
+| Celestial Vault | Eclipse | Reach Gold or higher in Neural Flanker, Lightspeed and Lexical Reactor |
+
+In **Impulse Firewall**, route open packets and wait out both locks in each boss wave. Aim for six correct decisions per wave. **Lightspeed** gives a flight seal for two clean launches per planet. The ships race after your response. **Neural Flanker** adds changing formations and three waypoints. **Signal Hunter** gives a specimen for three correct scans in each biome. **Lexical Reactor** combines Fuse, Invert and Decode to evolve the core. Discoveries accumulate across completed runs. **Context Decoder** offers two cases with choices after clues 2 and 6. A ghost race follows the original route. Standard mode keeps the newsroom edition.
+
+## Membership preview
+
+Billing defaults to `preview`. All games and plans are open. Select **Daily programme → Build a session** to choose a focus and length. Review each recommendation before applying the new programme. Open **Membership** to compare the proposed plans. See [Commercial readiness](COMMERCIAL-READINESS.md) for configuration, safeguards, backup and launch checks.
 
 ## Player profile and ghost races
 
@@ -49,7 +68,7 @@ Open **Player profile** to track weekly missions, mastery and XP. Every complete
 
 XP, mastery and rewards are calculated from session IDs and saved trials. No migration is required. Reloading or importing the same session does not duplicate rewards. Assessments, tutorial rounds and unfinished sessions do not earn XP. Scored games award Bronze at 70%, Silver at 85% and Gold at 95%. Three Gold runs unlock Platinum. Five Gold runs across three or more days unlock Diamond. For detection games with both targets and non-targets, the hit and hold rates have equal weight.
 
-For a quick race, complete **Lightspeed → Visual** and select **Race your ghost** on the results screen. A race repeats the mode, setup and recorded difficulty levels with fresh prompts. Accuracy decides the winner, then median time on correct responses. A race saves its own trials and a reference to the original session. It contributes to activity, XP and mastery while keeping adaptive difficulty and personal records separate. The replay shows the scores after each round. Older records missing the required round details stay in history.
+For a quick race, complete **Lightspeed → Visual** and select **Race your ghost** on the results screen. A race repeats the mode, setup and recorded difficulty levels with fresh prompts where applicable. Detective cases replay the same evidence. Accuracy decides the winner, then median time on correct responses. A race saves its own trials and a reference to the original session. It contributes to activity, XP and mastery while keeping adaptive difficulty and personal records separate. The replay shows the scores after each round. Older records missing the required round details stay in history.
 
 Open **Performance → Track your training** to compare up to 12 completed runs with the same game, mode, variant and colour cue setting. Select accuracy, median time or time spread, then tap a point or move the slider to inspect a result. The comparison uses the first and last runs shown. Average level provides context when the game has adapted. Missing times are never counted as zero. Time spread is the sample standard deviation of at least three timed correct responses.
 

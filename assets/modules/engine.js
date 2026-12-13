@@ -580,7 +580,9 @@ export function launch(game, opt, host, onSave, onExit) {
       for (const k of [
         "windowSeconds",
         "condition",
+        "lead",
         "flankerRow",
+        "formation",
         "ruleType",
         "location",
         "size",
@@ -645,6 +647,19 @@ export function launch(game, opt, host, onSave, onExit) {
         response.innerHTML = '<div class="scene-result" role="status"><b>' +
           esc(outcome) + '</b>' + (milestone ? '<small>' + esc(milestone) + '</small>' : '') + explanation + '</div>';
         const practiceDelay = S.practice && auto ? t.practiceTimeoutFeedbackMs : undefined;
+        if (t.fork) {
+          response.insertAdjacentHTML("beforeend",'<div class="nf-fork"><strong>Which lead will you follow?</strong>'+
+            t.fork.labels.map((label,k)=>'<button type="button" class="btn secondary" data-lead="'+k+'">'+esc(label)+'</button>').join("")+'</div>');
+          const buttons=[...response.querySelectorAll("[data-lead]")];
+          let selected=false;
+          for(const b of buttons)b.onclick=()=>{
+            if(selected||!active())return;
+            selected=true;t.fork.choose(+b.dataset.lead);next();
+          };
+          bindChoiceControls(area,buttons,()=>active()&&!selected,controller.signal);
+          buttons[0].focus({preventScroll:true});
+          return;
+        }
         if ((S.practice && practiceDelay === undefined) || t.manualContinue) {
           response.insertAdjacentHTML("beforeend", '<button class="btn primary" data-next>Continue ' + icon("arrow",14) + '</button>');
           response.querySelector("[data-next]").onclick = next;

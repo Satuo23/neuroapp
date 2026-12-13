@@ -1,3 +1,4 @@
+import {biomes,bossBoard,sectorIndex,waveStats} from "./campaign.js";
 import { flankerTrial } from "./flanker.js";
 import "../lexical-reactor.js";
 import "../night-edition.js";
@@ -321,11 +322,14 @@ export function buildTrial(c) {
       const instruction = go ? "Press Route packet or Space before the gate." : "Wait for the firewall to block it.";
       const signalLabel = auditory ? "Listen for the pitch" : go ? "Incoming open packet "+open : "Incoming locked packet "+locked;
       const lane = ri(0,2);
+      const log = (c.memory.bossLog??=[[],[],[]])[waveIndex];
+      // The boss gains a second and then a third data lane each wave.
+      const liveLane=practice?lane:lane%(waveIndex+1);
       function board(state, message, points=score, chain=combo) {
-        return '<div class="firewall-console '+state+'" style="--flight:'+duration+'ms"><div class="firewall-hud"><b>'+
+        return '<div class="firewall-console '+state+'" style="--flight:'+duration+'ms">'+(practice?'':bossBoard(waveIndex,log))+'<div class="firewall-hud"><b>'+
           (practice?'Practice '+(n+1)+' / 2':'Wave '+(waveIndex+1)+' / 3')+'</b>'+
           (practice?'<span>Unscored</span>':'<span>'+points+' pts</span><span>×'+chain+' chain</span>')+'</div>'+
-          '<div class="firewall-lanes" aria-hidden="true">'+[0,1,2].map(i=>'<div><i></i>'+(i===lane&&state==="incoming"?'<em>'+symbol+'</em>':'')+'</div>').join('')+
+          '<div class="firewall-lanes" aria-hidden="true">'+[0,1,2].map(i=>'<div><i></i>'+(i===liveLane&&state==="incoming"?'<em>'+symbol+'</em>':'')+'</div>').join('')+
           '</div><div class="firewall-meter" aria-hidden="true"><i></i></div><p>'+message+'</p></div>';
       }
       return {
@@ -340,6 +344,7 @@ export function buildTrial(c) {
           });
         },
         reveal(el,rec) {
+          log.push({target:go,correct:rec.correct});
           const chain = rec.correct ? combo+1 : 0;
           const earned = rec.correct ? 100+Math.min(50,(chain-1)*10) : 0;
           c.memory.firewallCombo=chain;
@@ -347,6 +352,7 @@ export function buildTrial(c) {
           const result=go?(rec.correct?"Packet routed":"Open packet missed"):(rec.correct?"Locked packet blocked":"Locked packet let through");
           rec.note=result;
           el.innerHTML=board(rec.correct?"success":"fault",result,score+earned,chain);
+          if(!practice && log.length===8)return waveStats(log).clear?"Boss stopped · District secured":"Boss escaped · Need 6 hits and both locks";
           return rec.correct&&!practice?result+" · +"+earned+" pts":result;
         }
       };
@@ -412,8 +418,10 @@ export function buildTrial(c) {
         ["split ring", "M8 4a9 9 0 0 0 0 16m8 0a9 9 0 0 0 0-16M12 8v8"]
       ];
       const colours = [["cyan","#6ef5fa","C"],["amber","#ffd379","A"],["violet","#d7aaff","V"]];
-      const shape = level-1, hue = shape % colours.length;
-      const [cols,rows] = [[4,3],[4,4],[5,4],[5,5],[6,5],[6,6],[7,6]][shape];
+      const zone=practice?0:sectorIndex(n);
+      const shape=(level-1+zone*2)%shapes.length, hue=(shape+zone)%colours.length;
+      const scans=c.memory.scans??=[0,0,0];
+      const [cols,rows] = [[4,3],[4,4],[5,4],[5,5],[6,5],[6,6],[7,6]][level-1];
       const size = cols*rows, exists = c.memory.ghostSignals?.[n] ?? coin(), hit = exists ? ri(0,size-1) : -1;
       const conjunction = mode === "Conjunction search";
       const glyph = (s,h) => '<span class="hunter-glyph" style="color:'+colours[h][1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[s][1]+'"/></svg>'+(settings.colours?'<sup>'+colours[h][2]+'</sup>':'')+'</span>';
@@ -425,10 +433,13 @@ export function buildTrial(c) {
         return '<span class="hunter-contact">'+glyph(s,h)+'</span>';
       });
       const shuffled = shuffle(contacts.map((html,i)=>({html,target:i===hit})));
-      const board = '<div class="hunter-console"><div class="hunter-key">'+glyph(shape,hue)+'<div><small>Target signature</small><strong>'+callsign+'</strong></div><b>LV '+level+'</b></div><div class="hunter-scope" style="--cols:'+cols+'">'+shuffled.map(c=>c.html).join("")+'</div></div>';
+      const board = '<div class="hunter-console" data-biome="'+zone+'"><div class="nf-zone"><b>'+biomes[zone]+'</b><span>Scans · '+Math.min(3,scans[zone])+'/3</span></div><div class="hunter-key">'+glyph(shape,hue)+'<div><small>Target signature</small><strong>'+callsign+'</strong></div><b>LV '+level+'</b></div><div class="hunter-scope" style="--cols:'+cols+'">'+shuffled.map(c=>c.html).join("")+'</div></div>';
       return binary("Is the target signal present?",board,exists,"Present","Absent",{
         condition:mode,target:exists,size:size+" items",
         reveal(stim,rec){
+          if(rec.correct)scans[zone]++;
+          const tally=stim.querySelector(".nf-zone span");
+          tally.textContent=scans[zone]>=3?"Specimen secured":"Scans · "+scans[zone]+"/3";
           stim.querySelector(".hunter-console").dataset.scan = exists ? "located" : "clear";
           const index=shuffled.findIndex(c=>c.target);
           if(index>=0)stim.querySelectorAll(".hunter-contact")[index].classList.add("located");
@@ -785,7 +796,7 @@ export function buildTrial(c) {
       return {
         prompt: mode === "Auditory" ? "Hold until the tone, then tap" : "Hold until Launch, then tap",
         stim: launchBay(c),
-        reveal: (el,rec) => flightResult(el,rec,c.memory),
+        reveal: (el,rec) => flightResult(el,rec,c.memory,c.opt.ghost?.trials[n]),
         choices: ["Respond"],
         answer: 0,
         check: (choice) => onset && choice === 0,

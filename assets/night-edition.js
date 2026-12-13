@@ -1,3 +1,4 @@
+import { caseStep } from "./modules/cases.js";
 // Each dispatch has an ambiguous word, three lines of copy and three readings.
 // The evidence index points to the line that distinguishes the intended reading.
 globalThis.NeuroforgeEdition = (() => {
@@ -38,7 +39,8 @@ globalThis.NeuroforgeEdition = (() => {
     ["lead","Reporting",["The witness offered a [lead].","The reporter opened a notebook.","A bus ticket pointed to a station nobody had checked."],2,["Clue to pursue","Opening paragraph","Position in front"]]
   ];
   function trial(c, {history, shuffle, esc}) {
-    if (!c.memory.editionOrder) {
+    const file=caseStep(c);
+    if (!file && !c.memory.editionOrder) {
       const seen = new Map();
       if (!c.practice) {
         for (const session of history().filter(s => s.game === 32)) {
@@ -51,8 +53,8 @@ globalThis.NeuroforgeEdition = (() => {
       c.memory.editionOrder = c.practice ? practice.map(d => d[0]) :
         shuffle(dispatches.map(d => d[0])).sort((a,b) => (seen.get(a)||0) - (seen.get(b)||0));
     }
-    const word = c.memory.editionOrder[c.index];
-    const [, desk, lines, evidenceIndex, readings] = (c.practice ? practice : dispatches).find(d => d[0] === word);
+    const word = file?.row[0] ?? c.memory.editionOrder[c.index];
+    const [, desk, lines, evidenceIndex, readings] = file?.row ?? (c.practice ? practice : dispatches).find(d => d[0] === word);
     const strip = text => text.replace(/\[|\]/g,"");
     const meaningChoices = shuffle(readings);
     const evidenceChoices = shuffle(lines.map(strip));
@@ -63,12 +65,12 @@ globalThis.NeuroforgeEdition = (() => {
     const story = lines.map((line, i) => '<span data-line="' + i + '">' +
       esc(line).replace("[" + esc(word) + "]","<mark>" + esc(word) + "</mark>") + "</span>").join(" ");
     const t = {
-      condition: "Night Edition", target: word, answer: 0, choices: meaningChoices,
+      condition: file?"Evidence":"Night Edition", lead:file?.lead, fork:file?.fork, target: word, answer: 0, choices: meaningChoices,
       prompt: "What does “" + word + "” mean here?",
-      stim: '<article class="edition"><div class="edition-window" aria-hidden="true"></div>' +
-        '<div class="edition-page"><div class="edition-mast">The Night Edition</div>' +
-        '<div class="edition-folio"><span>' + esc(desk) + '</span><span>Dispatch ' + String(c.index+1).padStart(2,"0") +
-        '</span></div><p class="edition-copy">' + story + '</p><div class="edition-seal" hidden>Published</div></div></article>',
+      stim: '<article class="edition '+(file?"detective":"")+'"><div class="edition-window" aria-hidden="true"></div>' +
+        '<div class="edition-page"><div class="edition-mast">'+(file?esc(desk):"The Night Edition")+'</div>' +
+        '<div class="edition-folio"><span>' + esc(file?.place||desk) + '</span><span>'+(file?'Clue ':'Dispatch ') + String(c.index+1).padStart(2,"0") +
+        '</span></div><p class="edition-copy">' + story + '</p><div class="edition-seal" hidden>'+(file?"Filed":"Published")+'</div></div></article>',
       setup(v) {
         v.area.querySelector(".response-title").textContent = "1 / 2 · Choose the meaning";
         v.ready();
@@ -103,14 +105,15 @@ globalThis.NeuroforgeEdition = (() => {
         return false;
       },
       check: () => !assisted,
-      annotate: () => assisted ? "Published with a retry" : "Published on the first try",
+      annotate: () => (file?file.place:"Published")+(assisted?" with a retry":" on the first try"),
       reveal(stim) {
         stim.querySelector(".edition").classList.add("printed");
         stim.querySelector('[data-line="'+evidenceIndex+'"]').classList.add("sourced");
         stim.querySelector(".edition-seal").hidden = false;
         const arena = stim.closest(".arena");
         arena.querySelector(".trialmessage").textContent = "";
-        arena.querySelector("#prompt").textContent = "Dispatch in print";
+        arena.querySelector("#prompt").textContent = file?"Evidence filed":"Dispatch in print";
+        if(file)return file.ending || (assisted?"Recovered with a hint":"Evidence secured")+" · "+word+" — "+readings[0];
         return assisted ? "Published with a retry" : "Published on the first try";
       },
       manualContinue: true

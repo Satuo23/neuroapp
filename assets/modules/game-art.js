@@ -1,3 +1,4 @@
+import { planets,sectorIndex,shipMarkup } from "./campaign.js";
 import { esc } from "./data.js";
 
 export const firewallCue = {open: "◇", locked: "⊠", high: 650, low: 240};
@@ -155,13 +156,15 @@ const sectors = [
   ["cloud", "Cloud deck"], ["canyon", "Canyon pass"], ["orbit", "Orbital approach"]
 ];
 export function launchBay(c) {
-  const sector = sectors[Math.min(2, Math.floor(3 * c.index / c.total))];
+  const planet=sectorIndex(c.index);
+  const sector=sectors[planet];
   const splits = c.memory.flightSplits || [];
   const track = Array.from({length:c.total}, (_,i) =>
     '<i class="' + (i === c.index ? 'current' : (splits[i]?.state || 'pending')) + '"></i>').join("");
   return `<button type="button" class="launch-bay race-stage" data-sector="${sector[0]}" data-flight="waiting" aria-label="Launch. Wait for the signal, then tap.">
     <span class="gate-view" aria-hidden="true"></span>
-    <span class="sector-head"><strong>${sector[1]}</strong><small>Gate ${c.index+1} / ${c.total}</small></span>
+    ${shipMarkup("nf-vessel")}${c.opt.ghost?shipMarkup("nf-shadow"):""}
+    <span class="sector-head"><strong>${planets[planet]} · ${["Clouds","Canyon","Rings"][planet]}</strong><small>Gate ${c.index+1} / ${c.total}</small></span>
     <span class="flight-readout"><i class="flight-lamp" aria-hidden="true"></i><b>Hold</b></span>
     <span class="race-track" aria-hidden="true">${track}</span>
   </button>`;
@@ -170,7 +173,7 @@ export function signalFlight(stage) {
   stage.dataset.flight = "signal";
   stage.querySelector(".flight-readout b").textContent = "Launch";
 }
-export function flightResult(stim,record,memory) {
+export function flightResult(stim,record,memory,ghost) {
   const stage = stim.querySelector(".race-stage");
   const splits = memory.flightSplits || (memory.flightSplits = []);
   const previous = splits.filter(s=>s.state==="clean").at(-1);
@@ -180,7 +183,16 @@ export function flightResult(stim,record,memory) {
   stage.dataset.flight = record.correct ? "launched" : state;
   stage.querySelector(".race-track .current").className = state;
   stage.querySelector(".flight-readout b").textContent = record.correct ? record.rt+" ms" : state==="early" ? "Early" : "Missed";
+  if(ghost && !record.correct && ghost.correct)stage.dataset.chase="missed";
   if (!record.correct) return state==="early" ? "Early launch · wait for the signal" : "Missed gate · launch before the window closes";
+  if(ghost) {
+    if(ghost.correct && !Number.isFinite(ghost.rt))return "Clean launch · Ghost time unavailable";
+    if(!ghost.correct)return "Clean launch · Ghost missed";
+    const gap=ghost.rt-record.rt;
+    stage.style.setProperty("--split",Math.min(280,Math.abs(gap))+"ms");
+    stage.dataset.chase=gap>0?"ahead":gap===0?"even":"behind";
+    return gap===0?"Dead heat":Math.abs(gap)+" ms "+(gap>0?"ahead of":"behind")+" ghost";
+  }
   if (!previous) return "Clean launch · "+record.rt+" ms";
   const delta = record.rt-previous.rt;
   return delta===0 ? "Matched your last clean launch" : Math.abs(delta)+" ms "+(delta<0?"faster":"slower")+" than your last clean launch";

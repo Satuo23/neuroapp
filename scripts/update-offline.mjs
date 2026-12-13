@@ -21,6 +21,7 @@ const homeArt = new Set([
 ]);
 const homeScripts = new Set([
   "accounts", "feedback", "install", "media-map", "progress", "start", "workspace",
+  "modules/campaign","modules/cases","modules/universe","modules/membership","modules/entitlements",
   "modules/trends", "modules/career", "modules/pilot", "modules/races", "modules/race-view",
   "modules/app", "modules/stages", "modules/data", "modules/game-art", "modules/icons", "modules/metrics", "modules/sound",
 ].map(name => `assets/${name}.js`));

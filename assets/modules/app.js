@@ -1,3 +1,8 @@
+import {campaignResult} from "./campaign.js";
+import {caseInfo,caseEnding} from "./cases.js";
+import { universeLink,universeView,connectUniverse,expeditionReport } from "./universe.js";
+import { access,canPlay,canRace,plansView,connectPayment,coachPanel,connectCoach } from "./membership.js";
+import { availablePlan } from "./entitlements.js";
 import { comparisonPanel, connectTrends, trendGroups } from "./trends.js";
 import { badges, career, styleFor } from "./career.js";
 import { topics, variantFor, raceOptions } from "./races.js";
@@ -16,20 +21,23 @@ import {
   write,
   esc,
   history,
-  activePlan,
+  activePlan as savedPlan,
   todaySessions,
+  dayKey,
   gameType,
 } from "./data.js";
 import { icon } from "./icons.js";
 import { metrics, renderChart } from "./metrics.js";
 import { tone, unlock, stopAudio } from "./sound.js";
 const accounts = globalThis.NeuroforgeAccounts, progress = globalThis.NeuroforgeProgress;
+const activePlan=()=>availablePlan(savedPlan(),access().full);
 const root = document.querySelector("#app");
 const navGroups = [
   [
     "Workspace",
     [
       ["home", "Cognitive Lab", "gamepad"],
+      ["universe","Universe","atom"],
       ["profile", "Player profile", "star"],
       ["programme", "Daily programme", "calendar"],
       ["analytics", "Performance", "analytics"],
@@ -42,6 +50,7 @@ const navGroups = [
       ["assessment", "Assessment Centre", "assessment"],
       ["library", "Knowledge Library", "book"],
       ["history", "Training History", "history"],
+      ["membership","Membership","layers"],
     ],
   ],
 ];
@@ -184,7 +193,8 @@ function dashboard() {
   const workspace = globalThis.NeuroforgeWorkspace;
   const context = { read, write, games, labs, plan: activePlan(), sessions: todaySessions(), all:history(), progress, icon, esc, art: NFassets };
   const player = career(context.all);
-  context.pilotLink = pilotLink(player);
+  context.pilotLink = `<div class="sky-shortcuts">${universeLink(player)}${pilotLink(player)}</div>`;
+  context.canPlay=canPlay;
   context.finish = styleFor(settings.finish,player.level).id;
   context.mastery = player.gamesPlayed;
   shell(workspace.render(context), "Cognitive Lab", "home");
@@ -339,6 +349,7 @@ function trainingOptions(id) {
 async function intro(id) {
   const g = games[id - 1];
   if (!g) return missing();
+  if (!canPlay(id)) return membership();
   if (!engine) void loadEngine().catch(() => {});
   const l = labs[g.lab],
     d = domainScience[g.lab],
@@ -421,6 +432,13 @@ async function intro(id) {
     "lab/" + l.id,
   );
   if (flanker) flanker.connectBriefing(root);
+  if(id===32){
+    const mode=root.querySelector("#mode");
+    const brief=document.createElement("div");
+    brief.className="nf-case-brief";mode.closest("label").after(brief);
+    const showCase=()=>{brief.textContent=caseInfo(mode.value)?.intro||"The Night Edition · Read ten newsroom dispatches and find the evidence.";};
+    mode.addEventListener("change",showCase);showCase();
+  }
   const previous = history().filter(s => s.game === id).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   if (previous.length && !assessment) {
     const record = document.createElement("div");
@@ -493,10 +511,11 @@ function programme() {
             "</span>",
         )
         .join("") +
-      "</div></section></div>",
+      "</div></section></div>" + coachPanel(),
     "Daily Programme",
   );
   progress.celebrate(root);
+  if(access().full)connectCoach(root,career(history()),programme,toast);
 }
 function modal(title, body) {
   document.querySelector("dialog")?.remove();
@@ -516,7 +535,7 @@ function editPlan() {
   modal(
     "Edit daily sequence",
     '<p>Select up to six exercises. Choose the games you want to train today.</p><div class="checklist">' +
-      games
+      games.filter(g=>canPlay(g.id))
         .map(
           (g) =>
             '<label><input type="checkbox" value="' +
@@ -611,7 +630,7 @@ function analytics() {
         )
         .join("") +
       "</select></label>" +
-      stats(ss) + comparisonPanel(groups) + raceHistory(player.races) +
+      stats(ss) + (access().full ? comparisonPanel(groups) : '<a class="pilot-more" href="#/membership">Unlock advanced training comparisons with Pro →</a>') + raceHistory(player.races) +
       '<a href="#/profile/races" class="pilot-more">Beat your ghost ' + icon("arrow",16) + '</a>' +
       progress.abilities(ss,games,labs) +
       '<section class="panel article"><div class="panel-heading"><h2>Response time over trials</h2><span class="section-meta">MILLISECONDS</span></div>' +
@@ -876,6 +895,10 @@ function missing() {
     "Page unavailable",
   );
 }
+function membership(part) {
+  shell(plansView(part),"Membership","membership");
+  connectPayment(root);
+}
 function render() {
   const next = location.hash.replace(/^#\/?/, "") || "home";
   if (engine?.sessionActive()) engine.stopSession();
@@ -890,6 +913,12 @@ function render() {
   if (page === "home") dashboard();
   else if (page === "lab") labPage(part);
   else if (page === "exercise") intro(Number(part));
+  else if (page === "universe") {
+    const player=career(history());
+    shell(universeView(player,part),"Universe","universe");
+    connectUniverse(root,player,toast);
+  }
+  else if (page === "membership") membership(part);
   else if (page === "profile") profile(part);
   else if (page === "programme") programme();
   else if (page === "analytics") analytics();
@@ -897,7 +926,7 @@ function render() {
   else if (page === "assessment") assessmentPage();
   else if (page === "library") library();
   else if (page === "account") {
-    shell(accounts.view(esc),"Training account");accounts.connect(root);
+    shell(accounts.view(esc)+accounts.privacy(),"Training account");accounts.connect(root);
   }
   else if (page === "settings") settingsPage();
   else if (page === "result") {
@@ -972,7 +1001,8 @@ async function resultsPage(s) {
     (id) => !todaySessions().some((s) => s.game === id),
   );
   const edition = s.game === 32 && s.variant === "Night Edition";
-  const editionHeading = edition ? '<header class="edition-result"><small>Context Decoder · ' +
+  const detective=edition&&caseInfo(s.mode);
+  const editionHeading = detective ? `<header class="edition-result nf-investigation"><small>Context Decoder · ${s.completed?"Case closed":"Investigation paused"}</small><h1>${esc(s.mode)}</h1><p>${s.trials.filter(t=>t.correct).length} / ${s.trials.length} clues solved first try</p>${s.completed?`<p>${esc(caseEnding(s))}</p>`:""}</header>` : edition ? '<header class="edition-result"><small>Context Decoder · ' +
     (s.completed === false ? 'Partial edition' : 'Edition complete') +
     '</small><h1>The Night Edition</h1><p>' + s.trials.filter(t => t.correct).length + ' of ' + s.trials.length +
     ' dispatches published on the first try.</p></header>' : "";
@@ -990,13 +1020,14 @@ async function resultsPage(s) {
     <summary>Review missed answers · ${corrections.length}</summary>
     <ul>${corrections.join("")}</ul></details>` : "";
   const all=history();
-  const award=career(all).awards.get(s.id);
+  const player=career(all);
+  const award=player.awards.get(s.id);
   const review = progress.runReview(s,all);
   const racePanel = s.ghostId && s.completed!==false ? raceReport(s,award?.race) :
     raceOptions(s,settings.colours) && award ? challenge(s) : "";
   shell(
     (echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
-      rewards(award) + racePanel +
+      rewards(award) + racePanel + expeditionReport(s,player) + campaignResult(s,all) +
       '<div class="row-actions result-actions">' +
       (nextAssess
         ? link(
@@ -1234,6 +1265,11 @@ document.addEventListener("click", async (e) => {
     const source = race && history().find(s=>s.id===a.dataset.race);
     const id = race ? source?.game : Number(a.dataset.start);
     if (!games[id-1]) return;
+    if(!canPlay(id) || (race && !canRace(id,history()))){
+      location.hash="/membership";
+      if(race)toast("Free includes one completed ghost race per day.");
+      return;
+    }
     const opt = race ? raceOptions(source,settings.colours) : trainingOptions(id);
     if (!opt) {toast("This run is unavailable for the current settings.");return;}
     opt.quick = race || a.hasAttribute("data-quick");
@@ -1253,12 +1289,17 @@ document.addEventListener("click", async (e) => {
       opt.mode = games[id - 1].modes[0];
       opt.assessment = assessment;
     }
-    if (!engine || race) {
+    const checkAccess=accounts.user&&access().mode!=="preview";
+    if (!engine || race || checkAccess) {
       const buttons = [...root.querySelectorAll("[data-start],[data-race]")];
       buttons.forEach(button => { button.disabled = true; });
       if ((games[id - 1].audio || opt.mode.includes("Auditory")) && settings.volume) void unlock();
       const requestedRoute = location.hash;
       try {
+        if(checkAccess){
+          try{await accounts.request("launch",{owner:accounts.user.id,game:id,race,day:dayKey()});}
+          catch(error){toast(error.message);return;}
+        }
         await Promise.all([loadEngine(),id===2 ? loadFlankerView() : null]);
       } catch {
         toast("Game files could not load. Check your connection and try again.");

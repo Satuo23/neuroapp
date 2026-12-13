@@ -1,0 +1,51 @@
+# NeuroForge commercial readiness
+
+## Current release
+
+**Keep `NF_BILLING_MODE=preview` for the public preview.** Preview is the default. It opens all 42 games, personalised plans, advanced comparisons, unlimited ghost races and the Celestial Vault. The server refuses checkout, billing portal and webhook requests in preview. No price or billing credentials are bundled.
+
+The proposed Free plan includes 15 games, the six campaigns, five main worlds, daily training, baseline assessment, basic results and one completed ghost race per local day. Pro adds the rest of the library, advanced comparisons, personalised plans, unlimited races, the Vault and its Eclipse trail. The selection and limit are in `assets/modules/entitlements.js`. Existing history remains available after a downgrade. A saved programme temporarily uses its accessible games or a three-game fallback.
+
+## Review before charging anyone
+
+| Area | Implemented and checked locally | Still required for a paid launch |
+| --- | --- | --- |
+| Accounts | Salted scrypt password hashes, random hashed session tokens, HttpOnly cookies, HTTPS Secure cookies, same-origin JSON writes, throttling and a restrictive script policy | Verify HTTPS headers, trusted proxy address and realistic traffic limits on the actual host. Review account support, abuse monitoring and incident response. |
+| Recovery | Password-confirmed issue of a single-use code. Only its digest is stored. Replacing a code invalidates the previous one. Reset revokes all sessions. | Decide how to help players who lose both the password and the code. There is no email or staff reset. |
+| Privacy | Account and guest exports, deletion with confirmation, local guest clearing, no account API responses in offline cache | Publish terms and a privacy notice with the operator, contact, legal basis, audience, retention periods and processors. Review written reflections as sensitive content. Define retention and deletion across backups and provider records. |
+| Storage | SQLite on one persistent disk. A local restore from an online snapshot retained sign-in, history and preferences and accepted new sessions. | Schedule encrypted off-host copies, set retention and monitor disk space. Rehearse a full service restore and measure recovery time. |
+| Payments | Hosted Stripe Checkout, customer portal, server-side subscription state and signed webhook handling tested with simulated responses | Configure products, disclosures, renewal terms, cancellation, refunds, tax, support and actual Stripe tests. Reconcile missed webhooks before enabling charges. |
+| Audio and input | Chromium emulation exercised offline speech playback, keyboard input and touch gestures | Check actual phones, browser and installed app modes, audio routing, interruptions and latency using the checklist below. |
+
+### Limits of access control
+
+The server owns membership state. It checks signed-in launches, the selected game and completed race count. Guest limits are local to each browser. The game code, art, offline data and trend calculations run on the device. Session upload accepts historical and queued records, and the daily count uses the player's local date. This design permits modified clients, unsynced races or simultaneous launches to bypass usage limits. Decide whether strict paid quotas require server-issued race reservations and server-hosted Pro content. Offline starts use guest training until sign-in is available. Signed-in progress queued offline may remain on the original device until it syncs. Clear device data separately when retiring a shared device.
+
+### Stripe test environment
+
+1. Use an isolated staging origin and database. Create a recurring price in Stripe test mode. Enable the customer portal with cancellation and payment method updates. Keep one configured subscription price for this version.
+2. In the host's secret manager, set `NF_BILLING_MODE=test`, `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and `STRIPE_WEBHOOK_SECRET`. Use test credentials and the signing secret for this endpoint. Keep all secrets outside source control. Set `PUBLIC_ORIGIN` to the exact staging origin.
+3. Deliver `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted` to `/api/stripe/webhook`. Use the Stripe API version `2025-06-30.basil`. Forward the raw body and signature unmodified.
+4. Create a staging account. Check that Free games open and Pro games show Membership. Complete a test checkout. Refresh after webhook delivery. Confirm access on a second device and open the portal. Exercise cancellation, renewal, failed payment, expiry, duplicate delivery, a lost connection after payment and a delayed webhook.
+5. Settle the product price and display the recurring amount, currency, interval and cancellation terms in the product before launch. This build displays the provider's price during hosted checkout. Review the test results and disclosures before configuring a separate HTTPS deployment with `NF_BILLING_MODE=live` and the matching live price, key and webhook secret.
+
+Checkout redirects never grant access. A signed event triggers retrieval of the current subscription from Stripe. Customer, account, environment and price must match. Only active and trialing subscriptions with unexpired periods grant Pro. Unresolved subscriptions and open checkouts can block deletion. After charging begins, preserve the configured billing service during maintenance so players can still manage subscriptions. Changing to preview does not cancel existing subscriptions. Stripe retains its own financial records. The local event ledger retains identifiers for deduplication and removes older entries on subsequent deliveries.
+
+### Backup and restore drill
+
+Run the backup under the service account, using the same `DATA_DIR` as the running server. Use a private destination outside public files.
+
+```sh
+DATA_DIR=/var/data/neuroforge NF_BACKUP_DIR=/private/snapshots node scripts/backup.mjs
+```
+
+The command uses SQLite online backup, includes committed WAL changes and checks integrity, foreign keys and core tables before renaming the completed snapshot. It prints the new path. The file contains account secrets in hashed form, login records, training data and billing references. Restrict access and encrypt copies. The command does not upload, schedule or prune backups.
+
+For a drill, copy one snapshot into a fresh private directory as `training.sqlite`. Use a separate local origin, `NF_BILLING_MODE=preview` and an isolated test database containing sample players. Start the server with this directory and check sign-in, history, settings, trails and a new saved run. Never combine a restored file with stale WAL or SHM files. For disaster recovery, stop writes first, preserve the prior volume, invalidate restored login sessions and recovery codes, reconcile account erasures and billing changes since the snapshot, then verify before receiving traffic.
+
+### Device acceptance checks
+
+- On recent iOS Safari and Android Chrome, repeat in a browser tab and the installed app. Use speaker, wired and Bluetooth output where available. Start with a user tap.
+- Test Reversal Protocol, Auditory Stroop, Impulse Firewall, Lightspeed and every audio-only mode. Verify distinct signals, volume, pause, mute, headset routing and return from a call or background interruption. Compare timing with the same device and output.
+- Save the full library and relaunch offline. Check speech, sound cues and recovery when connectivity returns. A decoded buffer in automation cannot establish audible output or hardware latency.
+- At 390 px test map selection, the six launch screens, text readability, all four arrow directions, left/right choices, reduced motion and high contrast. Review a full run and verify that feedback follows the response.
