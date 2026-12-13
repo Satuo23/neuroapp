@@ -1,3 +1,4 @@
+import { homeExtras,eventRow,eventFor,mobileNav,trophyCount,trophyShelf } from "./frontier.js";
 import { fleet,loadout } from "./fleet.js";
 import { hangarView,connectHangar,shortLink,missionCard,photoFinish } from "./hangar.js";
 import {victory,connectVictory} from "./victory.js";
@@ -143,7 +144,7 @@ function shell(content, title, active = route) {
     esc(title) +
     '</b></div><div class="header-status"><span class="date">' + dateText() + '</span><a class="account-link" aria-label="Training account" href="#/account">' + icon("user",14) + '<span>' + esc(accounts.user?.name || "Sign in") + '</span></a><button type="button" class="arc-install" data-install>' + icon("download",15) + '<span>Install app</span></button></div></header><main id="main" tabindex="-1">' +
     content +
-    "</main></div>";
+    "</main></div>" + (["home","hangar","profile","universe","programme","analytics"].includes(active)?mobileNav(active):"");
   globalThis.NeuroforgeInstall?.sync();
   document.body.classList.toggle("workspace-home", active === "home");
   document.title = title + " · NEUROFORGE";
@@ -202,12 +203,14 @@ function dashboard() {
   context.canPlay=canPlay;
   context.finish = styleFor(settings.finish,player.level).id;
   context.mastery = player.gamesPlayed;
+  homeExtras(context,player,fleet(player));
   shell(workspace.render(context), "Cognitive Lab", "home");
   workspace.connect(root, context);
 }
 function profile(part) {
   const player=career(history());
-  shell(profileView(player,part,accounts.user),"Player profile","profile");
+  shell(profileView(player,part,accounts.user,trophyCount()),"Player profile","profile");
+  if(!part||part==="overview")root.querySelector(".pilot-nav").insertAdjacentHTML("afterend",trophyShelf());
   connectDock(root,player.runs);
   const filters=root.querySelectorAll("[data-mastery-filter]");
   for(const button of filters) button.onclick=()=>{
@@ -439,6 +442,8 @@ async function intro(id) {
   if (flanker) flanker.connectBriefing(root);
   if([4,16].includes(id)&&!assessment)
     root.querySelector(".game-details").insertAdjacentHTML("beforebegin",shortLink(id,fleet(career(history()))));
+  if(!assessment && eventFor(id))
+    root.querySelector(".game-details").insertAdjacentHTML("beforebegin",eventRow(eventFor(id),false));
   if(id===32){
     const mode=root.querySelector("#mode");
     const brief=document.createElement("div");
@@ -906,7 +911,35 @@ function membership(part) {
   shell(plansView(part),"Membership","membership");
   connectPayment(root);
 }
+let stopEvent, eventCSS;
+function loadEventStyles(){
+  return eventCSS??=new Promise((resolve,reject)=>{
+    const link=document.createElement("link");
+    link.rel="stylesheet";
+    link.href="./assets/specials.css";
+    link.onload=resolve;
+    link.onerror=()=>{link.remove();eventCSS=null;reject(Error("Event styles unavailable"));};
+    document.head.append(link);
+  });
+}
+async function playEvent(page){
+  const signal=new AbortController();
+  stopEvent=()=>signal.abort();
+  shell('<p role="status">Loading adventure…</p>',"Special events","hangar");
+  try{
+    const [{startEvent}]=await Promise.all([import("./specials.js"),loadEventStyles()]);
+    if(signal.signal.aborted)return;
+    shell('<div class="ft-game"></div>',"Special events","hangar");
+    startEvent(page,root.querySelector(".ft-game"),signal.signal,toast);
+  }catch(error){
+    if(!signal.signal.aborted){
+      console.error(error);
+      shell('<p>Adventure unavailable. Check your connection and try again.</p>'+link("home","Back to the arcade"),"Special events");
+    }
+  }
+}
 function render() {
+  stopEvent?.();stopEvent=null;
   const next = location.hash.replace(/^#\/?/, "") || "home";
   if (engine?.sessionActive()) engine.stopSession();
   document.body.classList.remove("in-session", "menu-open");
@@ -918,6 +951,7 @@ function render() {
   route = next;
   const [page, part] = route.split("/");
   if (page === "home") dashboard();
+  else if (["circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);
   else if (page === "exercise") intro(Number(part));
   else if (page === "universe") {
@@ -925,10 +959,11 @@ function render() {
     shell(universeView(player,part),"Universe","universe");
     connectUniverse(root,player,toast);
     root.querySelector(".sky-wrap>header").insertAdjacentHTML("afterend",shortLink(0,fleet(player)));
+    root.querySelector(".sky-wrap").insertAdjacentHTML("beforeend",eventRow());
   }
   else if (page === "hangar") {
     const f=fleet(career(history()));
-    shell(hangarView(f,part),"Hangar","hangar");
+    shell(hangarView(f,part)+eventRow(),"Hangar","hangar");
     connectHangar(root,f,toast);
   }
   else if (page === "membership") membership(part);
@@ -1045,8 +1080,9 @@ async function resultsPage(s) {
   const racePanel = s.ghostId && s.completed!==false ? raceReport(s,award?.race) : "";
   shell(
     (finale || echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
-      (finale && edition ? editionHeading : "") +
-      photoFinish(s,award?.race) + journeyReport +
+      photoFinish(s,award?.race) +
+      (finale ? '<details class="ft-review"><summary>Full run details and rewards</summary>':"") +
+      (finale && edition ? editionHeading : "") + journeyReport +
       rewards(award) + racePanel + expeditionReport(s,player) + campaignResult(s,all) +
       (finale && g.id===16 ? flightReport(s,true) : "") +
       '<div class="row-actions result-actions">' +
@@ -1097,7 +1133,7 @@ async function resultsPage(s) {
       s.trials.length +
       " responses</summary>" +
       s.trials.map(getRow).join("") +
-      '</details></section>',
+      '</details></section>' + (finale ? '</details>' : ''),
     g.name,
     "history",
   );
@@ -1292,11 +1328,12 @@ document.addEventListener("click", async (e) => {
       if(race)toast("Free includes one completed ghost race per day.");
       return;
     }
-    const opt = race ? raceOptions(source,settings.colours) : trainingOptions(id);
+    const reward=a.hasAttribute("data-fly");
+    const opt = race ? raceOptions(source,settings.colours) : reward ? {mode:"Visual",variant:""} : trainingOptions(id);
     if (!opt) {toast("This run is unavailable for the current settings.");return;}
     opt.quick = race || a.hasAttribute("data-quick");
     const inAssessment =
-      !race && assessment &&
+      !reward && !race && assessment &&
       id ===
         [16, 2, 24].find(
           (g) =>
@@ -1331,7 +1368,16 @@ document.addEventListener("click", async (e) => {
       }
       if (!a.isConnected || location.hash !== requestedRoute) return;
     }
-    if(id===16&&!opt.assessment)Object.assign(opt,loadout(fleet(career(history())),settings));
+    if(id===16&&!opt.assessment){
+      const f=fleet(career(history()));
+      if(reward){
+        const ship=Number(a.dataset.fly);
+        if(!f.ships[ship])return;
+        settings.ship=ship;
+        if(!write("settings",settings))toast("Ship equipped for this visit.");
+      }
+      Object.assign(opt,loadout(f,settings));
+    }
     engine.launch(
       games[id - 1],
       opt,
@@ -1350,7 +1396,7 @@ document.addEventListener("click", async (e) => {
             "Browser storage is full. This result is available for this visit.",
           );
       },
-      () => race ? render() : intro(id),
+      () => race || reward ? render() : intro(id),
     );
   }
 });

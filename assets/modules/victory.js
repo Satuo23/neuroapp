@@ -5,7 +5,7 @@ import { icon } from "./icons.js";
 import { stageStyle } from "./stages.js";
 import { tiers,xpStep,levelFor } from "./career.js";
 import { raceButton } from "./race-view.js";
-import { journey,sprite } from "./fleet.js";
+import { journey,sprite,ships } from "./fleet.js";
 import { waveStats,threats } from "./campaign.js";
 
 const P=globalThis.NeuroforgeProgress;
@@ -119,11 +119,28 @@ export function nextGames(s,c,plan,today=dayKey()){
   return {picks,progress,total:daily.length};
 }
 
-export function suggestionView({picks,progress,total}){
-  return `<section class="vx-section" aria-labelledby="vx-prompt">
-   <div class="vx-title"><h2 id="vx-prompt">Choose your next game</h2>
+function storyPick(pick,n){
+  const final=n===3;
+  return `<a class="vx-card fx-passage ft-continue" data-pick="${pick.id}" href="#/exercise/${pick.id}" style="${stageStyle(pick.id,true)}">
+   <small>${pick.tag} · ${final?"Final chapter":"Chapter "+(n+1)+" / 4"}</small>
+   ${final?sprite(7):""}<div><h3>${journey[n].name}</h3>
+   <p>${final?"Clear the last shipment to unlock Phoenix.":journey[n].story}</p></div>
+   <strong class="ft-go">Play ${games[pick.id-1].name} ${icon("arrow",18)}</strong></a>`;
+}
+function shipReveal(i){
+  return `<section class="ft-unlock"><small>${i===3?"Adventure complete · Velocity City":"Flight seals collected"}</small>
+    <div class="ft-ship">${sprite(i+4)}</div><div><small>${ships[i].title} unlocked</small>
+    <h2>${ships[i].name}</h2><p>${i===3?"All four chapters cleared. ":""}Your first flight awaits.</p>
+    <button type="button" class="ft-go" data-start="16" data-quick data-fly="${i}">Fly ${ships[i].name} in Lightspeed ${icon("arrow",18)}</button>
+    <a href="#/hangar/ships">View in Hangar</a></div></section>`;
+}
+export function suggestionView({picks,progress,total,story,unlock}){
+  const lead=story?storyPick(picks[0],story):"";
+  const others=story?picks.slice(1):picks;
+  return `${lead}<section class="vx-section ${story?"ft-more":""}" aria-labelledby="vx-prompt">
+   <div class="vx-title"><h2 id="vx-prompt">${story||unlock?"More to play":"Choose your next game"}</h2>
     <a href="#/programme">${icon(progress===total?"check":"calendar",15)} Daily ${progress}/${total}</a></div>
-   <div class="vx-grid">${picks.map(({id,tag,reason},n)=>`<a class="vx-card" data-pick="${id}" href="#/exercise/${id}" style="${stageStyle(id,true)}">
+   <div class="vx-grid">${others.map(({id,tag,reason},n)=>`<a class="vx-card" data-pick="${id}" href="#/exercise/${id}" style="${stageStyle(id,true)}">
      <div class="vx-scene"></div><div class="vx-inner"><div class="vx-tag">${icon(["focus","atom","calendar"][n],15)} ${esc(tag)} · ${games[id-1].minutes} min</div>
      <h3>${esc(games[id-1].name)}</h3><p>${esc(reason)}</p></div><span class="vx-go">${icon("arrow",17)}</span>
    </a>`).join("")}</div>
@@ -176,20 +193,22 @@ export function victory(s,player,plan,metrics,raceReady,fresh,collection){
   const extras=highlights.length?`<a class="vx-prize" title="${esc(highlights.join(" · "))}" href="#/${tab}">${icon("star",16)} ${esc(highlights[0])}${highlights.length>1?" +"+(highlights.length-1):""}</a>`:"";
   const race=!s.ghostId&&raceReady&&canRace(s.game,player.runs);
   const options=nextGames(s,player,plan);
-  // Keep the first two choices when the next adventure game is already recommended.
+  // Preserve the current chapter even when a nearby unlock competes for its slot.
   if(event?.chapter!=null&&collection.stage===event.chapter+1){
-    const chapter=journey[collection.stage];
-    const match=options.picks.find(p=>p.id===chapter.id);
-    if(match){
-      match.reason=chapter.story;
-      match.tag=match===options.picks[2]?"Daily + escape":"Escape · "+(collection.stage+1)+"/4";
-    }else if(!options.picks[1].near){
-      options.picks[1]={id:chapter.id,tag:"Escape · "+(collection.stage+1)+"/4",reason:chapter.story};
-    }
+    const {id}=journey[collection.stage];
+    const daily=options.picks[2].id===id;
+    const remaining=options.picks.filter(p=>p.id!==id);
+    if(remaining.length===3)remaining.splice(remaining[1].near?0:1,1);
+    options.picks=[{id,tag:daily?"Daily + escape":"Escape"},...remaining];
+    options.story=collection.stage;
   }
+  const acquired=ships.findIndex(c=>loot.includes(c.name+" ship"));
+  const unlock=acquired>0&&fresh;
+  options.unlock=unlock;
+  const bonus=s.game===4?`<a class="ft-challenge" href="#/revenge">${sprite(3)}<span><small>Optional boss battle</small><strong>Sovereign’s Revenge</strong></span>${icon("arrow",18)}</a>`:"";
   const stats=metrics.n?(unit==="%"?s.trials.filter(t=>t.correct).length+"/"+metrics.n+" correct":metrics.accuracy+"% accuracy"):"Practice";
   return `<div class="vx-wrap${fresh?" vx-fresh":""}${record?.improved?" vx-best":""}">
-    <section class="vx-hero" data-victory="${s.game}" style="${stageStyle(s.game,true)}">
+    ${unlock&&!options.story?shipReveal(acquired):""}<section class="vx-hero" data-victory="${s.game}" style="${stageStyle(s.game,true)}">
     <div class="vx-over">${icon("star",16)} ${esc(games[s.game-1].name)} · ${label}</div>
     <h1>${esc(score)} <small>${unit}</small></h1><p>${esc(line)}</p>
     <div class="vx-stats">${stats} <b>+${a.gain} XP</b> ${extras}</div>
@@ -198,13 +217,16 @@ export function victory(s,player,plan,metrics,raceReady,fresh,collection){
     <div class="vx-actions">
     ${canPlay(s.game)?`<a href="#/exercise/${s.game}">${icon("play",14)} Play again</a>`:""}
     ${race?`<span class="pace-callout">${raceButton(s)}</span>`:""}
-    ${reveal}</div></section>${suggestionView(options)}</div>`;
+    ${reveal}</div></section>${unlock&&options.story?`<button class="ft-flight" type="button" data-start="16" data-quick data-fly="${acquired}">${sprite(acquired+4)} ${ships[acquired].name} unlocked · Fly now ${icon("arrow",16)}</button>`:""}
+    ${!options.story?bonus:""}${suggestionView(options)}${options.story?bonus:""}</div>`;
 }
 export function connectVictory(root){
   const details=root.querySelector("[data-recap]");
   if(!details)return;
   details.onclick=()=>{
-    const target=root.querySelector(".pilot-reward");
+    const target=root.querySelector(".ft-review");
+    if(!target)return;
+    target.open=true;
     target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:"center"});
   };
   const bar=root.querySelector(".vx-fresh [data-final]");

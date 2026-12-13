@@ -1,4 +1,5 @@
 // Node 24+. Run behind an HTTPS reverse proxy for a public deployment.
+import {newSave,validAdventure} from './assets/modules/frontier-state.js';
 import http from 'node:http';
 import {createBilling} from './commerce.mjs';
 import {inPlan,dailyRaces} from './assets/modules/entitlements.js';
@@ -63,13 +64,13 @@ function clientAddress(req){
   }
   return peer;
 }
-const prefKeys=new Set(['settings','plan','savedGames','assessment','vocabulary','acceptedWords']);
+const prefKeys=new Set([...Object.keys(newSave),'settings','plan','savedGames','assessment','vocabulary','acceptedWords']);
 const isObject=v=>v!==null && typeof v==='object' && !Array.isArray(v);
-const validCosmetic=n=>Number.isInteger(n)&&n>=0&&n<4;
+const validCosmetic=(n,limit=4)=>Number.isInteger(n)&&n>=0&&n<limit;
 function validSession(s){
   return isObject(s) && typeof s.id==='string' && /^[\w-]{1,80}$/.test(s.id) && Number.isInteger(s.game) && s.game>=1 && s.game<=42 &&
     typeof s.mode==='string' && s.mode.length<=150 && typeof s.date==='string' && Number.isFinite(Date.parse(s.date)) &&
-    (s.ship==null || validCosmetic(s.ship)) && (s.engine==null || validCosmetic(s.engine)) &&
+    (s.ship==null || validCosmetic(s.ship,6)) && (s.engine==null || validCosmetic(s.engine)) &&
     (s.localDay==null || typeof s.localDay==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s.localDay) && Number.isFinite(Date.parse(s.localDay))) &&
     (s.level==null || Number.isInteger(s.level) && s.level>=1 && s.level<=7) &&
     (s.stairStreak==null || Number.isInteger(s.stairStreak) && s.stairStreak>=0 && s.stairStreak<=2) &&
@@ -83,12 +84,13 @@ function validSession(s){
 }
 function validPref(key,v){
   if(!prefKeys.has(key))return false;
+  if(Object.hasOwn(newSave,key))return validAdventure(key,v);
   if(key==='plan'||key==='savedGames')return Array.isArray(v)&&v.length<=(key==='plan'?6:42)&&v.every(i=>Number.isInteger(i)&&i>=1&&i<=42);
   if(key==='assessment')return v===null || typeof v==='string' && /^[\w-]{1,80}$/.test(v);
   if(!isObject(v))return false;
   if(key==='settings'){
     return Object.entries(v).every(([k,x])=>k==='finish'?['classic','tide','ember','quasar'].includes(x):
-      (k==='ship'||k==='engine')?validCosmetic(x):
+      k==='ship'?validCosmetic(x,6):k==='engine'?validCosmetic(x):
       k==='trail'?typeof x==='string' && /^(sky[0-5])?$/.test(x):
       k==='insignia'?['runs','games','chain','wins','streak','labs','gold','diamond'].includes(x):
       ['name','accent'].includes(k)?typeof x==='string' && x.length<=100:

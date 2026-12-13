@@ -1,4 +1,5 @@
 const paths = {
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
   bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',
   gamepad: '<path d="M7 7h10q3 0 4 5l1 5q0 4-3 2l-4-3H9l-4 3q-3 2-3-2l1-5q1-5 4-5zM6 11v4m-2-2h4m8-1h.1m2 2h.1"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>',

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { newSave } from '../assets/modules/frontier-state.js';
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
@@ -65,11 +66,19 @@ test('accounts keep independent records and preferences across retries and resta
   assert.equal((await write()).status, 200);
   const pref = (first, value) => post('preference', {owner, key: 'plan', value, revision: String(first).padStart(16, '0')+'-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
   const cosmetics = value => post('preference', {owner, key:'settings', value, revision:'0000000000000001-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
-  const selected = {insignia:'chain',finish:'tide',trail:'sky3',contrast:true,ship:1,engine:3};
+  const books={circuit:{...newSave.circuit(),races:6,cups:5},revenge:{...newSave.revenge(),wins:3},
+    transmission:{...newSave.transmission(),lead:1,step:4}};
+  for(const [key,value] of Object.entries(books)){
+    const save=entry=>post('preference',{owner,key,value:entry,revision:'0000000000000001-34aa88de-da6b-4c1a-8902-facae24b9320'},cookie);
+    assert.equal((await save(value)).status,200);
+    assert.equal((await save({...value,at:-1})).status,400);
+    assert.deepEqual((await me(cookie)).prefs[key],value);
+  }
+  const selected = {insignia:'chain',finish:'tide',trail:'sky3',contrast:true,ship:5,engine:3};
   assert.equal((await cosmetics(selected)).status,200);
   assert.equal((await cosmetics({insignia:'unknown'})).status,400);
   assert.equal((await cosmetics({finish:'unknown'})).status,400);
-  assert.equal((await cosmetics({ship:4})).status,400);
+  assert.equal((await cosmetics({ship:6})).status,400);
   assert.equal((await cosmetics({engine:-1})).status,400);
   assert.equal((await post("session",{owner,value:{...session,ship:"invalid"}},cookie)).status,400);
   assert.equal((await post('session',{owner,value:{...session,ghostId:session.id}},cookie)).status,400);
@@ -134,6 +143,7 @@ test('accounts keep independent records and preferences across retries and resta
   const recoveredState=await me(restoredToken);
   assert.deepEqual(recoveredState.sessions,[session]);
   assert.deepEqual(recoveredState.prefs.settings,selected);
+  for(const [key,value] of Object.entries(books))assert.deepEqual(recoveredState.prefs[key],value);
   assert.equal((await post('session',{owner,value:{...session,id:'after-restore'}},restoredToken)).status,200);
   assert.equal((await me(restoredToken)).sessions.length,2);
 });

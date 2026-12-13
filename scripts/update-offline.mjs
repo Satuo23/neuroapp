@@ -21,11 +21,11 @@ const homeArt = new Set([
 ]);
 const homeScripts = new Set([
   "accounts", "feedback", "install", "media-map", "progress", "start", "workspace",
-  "modules/fleet","modules/hangar","modules/victory","modules/campaign","modules/cases","modules/universe","modules/membership","modules/entitlements",
+  "modules/frontier-state","modules/frontier","modules/fleet","modules/hangar","modules/victory","modules/campaign","modules/cases","modules/universe","modules/membership","modules/entitlements",
   "modules/trends", "modules/career", "modules/pilot", "modules/races", "modules/race-view",
   "modules/app", "modules/stages", "modules/data", "modules/game-art", "modules/icons", "modules/metrics", "modules/sound",
 ].map(name => `assets/${name}.js`));
-const core = files.filter(file => (/\.(html|css|woff2|webmanifest)$/.test(file) && !file.startsWith("assets/flanker/")) || homeScripts.has(file) ||
+const core = files.filter(file => (/\.(html|css|woff2|webmanifest)$/.test(file) && !file.startsWith("assets/flanker/") && file!=="assets/specials.css") || homeScripts.has(file) ||
   /^assets\/arcade\/icon-/.test(file) || homeArt.has(file));
 const digest = createHash("sha256").update(await readFile(path.join(root, "sw.js")));
 for (const file of files) digest.update(file).update(await readFile(path.join(root, file)));

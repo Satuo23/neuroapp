@@ -126,7 +126,7 @@ globalThis.NeuroforgeAccounts = (() => {
         </form></details>`:'<details><summary>Clear guest data</summary><p>Remove guest history and preferences from this browser.</p><button class="btn outline" data-clear-local>Clear guest training</button></details>'}
       </section>`;
   }
-  const guestKeys=["sessions","settings","plan","savedGames","assessment","vocabulary","acceptedWords"];
+  const guestKeys=["circuit","revenge","transmission","sessions","settings","plan","savedGames","assessment","vocabulary","acceptedWords"];
   function connectPrivacy(root,reloadIdentity){
     for(const form of root.querySelectorAll("[data-private]"))form.onsubmit=async event=>{
       event.preventDefault();
@@ -168,7 +168,7 @@ globalThis.NeuroforgeAccounts = (() => {
   }
   function view(esc){
     if(user)return `<section class="panel article account-panel"><h1>${esc(user.name)}</h1><p data-sync-status role="status">${esc(status)}</p>
-      <div class="row-actions"><button class="btn secondary" data-sync>Sync now</button><button class="btn secondary" data-import>Import guest sessions from this device</button><button class="btn outline" data-logout>Sign out</button></div><p data-account-message role="status"></p></section>`;
+      <div class="row-actions"><button class="btn secondary" data-sync>Sync now</button><button class="btn secondary" data-import>Import guest progress from this device</button><button class="btn outline" data-logout>Sign out</button></div><p data-account-message role="status"></p></section>`;
     return `<section class="panel article account-panel"><h1>Your training account</h1><p>Save your records and pick up training on another device.</p>
       <div class="row-actions"><button class="btn primary" data-auth-mode="login" aria-pressed="true">Sign in</button><button class="btn secondary" data-auth-mode="register" aria-pressed="false">Create account</button></div>
       <form data-account-form><label class="field">Username<input name="username" autocapitalize="none" spellcheck="false" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_.\\-]{2,31}" required></label>
@@ -202,8 +202,16 @@ globalThis.NeuroforgeAccounts = (() => {
         try{
           const guest=JSON.parse(localStorage.getItem("nf.sessions")||"[]");
           const known=new Set(records.map(s=>s.id));const fresh=guest.filter(s=>s?.id&&!known.has(s.id));
-          write("sessions",fresh);message.textContent=await flush()?`${fresh.length} guest sessions imported.`:"Import pending.";
-        }catch{message.textContent="Could not import guest sessions.";}
+          const {validAdventure,newSave}=await import("./modules/frontier-state.js");
+          write("sessions",fresh);
+          let count=0;
+          for(const key of Object.keys(newSave)){
+            const guestSave=JSON.parse(localStorage.getItem("nf."+key)||"null");
+            // Never replace a signed-in save with a checkpoint from a shared device.
+            if(!prefs[key]&&validAdventure(key,guestSave)){write(key,guestSave);count++;}
+          }
+          message.textContent=await flush()?`${fresh.length} sessions and ${count} adventures imported. Existing adventure saves were kept.`:"Import pending.";
+        }catch{message.textContent="Could not import guest progress.";}
       };
       root.querySelector("[data-logout]").onclick=async()=>{
         if(!await flush())return;

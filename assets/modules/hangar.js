@@ -9,7 +9,7 @@ const count=(n,goal)=>Math.min(n,goal)+"/"+goal;
 function shipPanel(f,previewOnly=false){
   const {ship,engine}=loadout(f,settings),craft=ships[ship],trail=engines[engine];
   const shipGoals=["Standard issue","Earn all three flight seals in one Lightspeed run.",
-    `All three seals in ${count(f.seals,3)} runs on ${count(f.days.size,2)} days.`,"Finish Escape from Velocity City."];
+    `All three seals in ${count(f.seals,3)} runs on ${count(f.days.size,2)} days.`,"Finish Escape from Velocity City.","Win three planetary cups.","Win all five planetary cups."];
   const engineGoals=["Standard issue",count(f.clean,10)+" clean launches",count(f.trophies.filter(Boolean).length,2)+" bosses defeated","Defeat Sovereign"];
   const header=`<section class="fx-hero fx-ship" style="--hue:${craft.color}">
     <div>${heading("Lightspeed · "+craft.title,craft.name)}
@@ -17,7 +17,7 @@ function shipPanel(f,previewOnly=false){
     <div class="fx-podium">${vessel(ship,engine)}</div>
   </section>`;
   if(previewOnly)return header;
-  return header+`<div class="fx-heading"><h2>Spacecraft</h2><small>${f.ships.filter(Boolean).length} / 4 collected</small></div>
+  return header+`<div class="fx-heading"><h2>Spacecraft</h2><small>${f.ships.filter(Boolean).length} / ${ships.length} collected</small></div>
   <div class="fx-grid">${ships.map((x,i)=>`<button type="button" class="fx-item" style="--hue:${x.color}" data-ship-choice="${i}" aria-pressed="${ship===i}" ${f.ships[i]?"":"disabled"}>
     <div class="fx-art">${sprite(i+4)}</div><b>${x.name}</b><small>${f.ships[i]?ship===i?"✓ Equipped":"Equip ship":shipGoals[i]}</small></button>`).join("")}</div>
   <div class="fx-heading"><h2>Engine trails</h2><small>Cosmetic only</small></div>
@@ -105,7 +105,7 @@ export function missionCard(s,f){
   if(chapter!=null){
     const next=journey[chapter+1];
     const href=next&&f.stage===chapter+1?"exercise/"+next.id:"hangar/"+(next?"escape":"ships");
-    block=`<a class="fx-link fx-passage" href="#/${href}">${sprite(7)}<div>
+    block=`<a class="fx-link fx-chapter" href="#/${href}">${sprite(7)}<div>
     <b>${next?"Escape · "+(chapter+1)+"/4 · "+journey[chapter].name:"Escaped from Velocity City"}</b>
     <small>${journey[chapter].win} ${next&&f.stage===chapter+1?"Next · "+games[next.id-1].name:""}</small></div>${icon("chev",18)}</a>`;
   }

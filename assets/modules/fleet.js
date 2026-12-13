@@ -1,4 +1,5 @@
-import { dayKey } from "./data.js";
+import { adventure } from "./frontier-state.js";
+import { dayKey,read } from "./data.js";
 
 export const bosses=[
   {name:"Wisp",power:"Phase cloak",goal:4,rule:"Chain four correct decisions to break the cloak.",quote:"Catch me between blinks.",color:"#89f4f7"},
@@ -10,7 +11,9 @@ export const ships=[
   {name:"Kestrel",title:"Scout",color:"#ffc18a"},
   {name:"Manta",title:"Interceptor",color:"#82f8ed"},
   {name:"Spectre",title:"Star racer",color:"#dfb1ff"},
-  {name:"Phoenix",title:"Legendary",color:"#ffdb7e"}
+  {name:"Phoenix",title:"Legendary",color:"#ffdb7e"},
+  {name:"Tempest",title:"Legendary",color:"#68f5ef"},
+  {name:"Solstice",title:"Legendary",color:"#ffb287"}
 ];
 export const engines=[
   {name:"Plasma",color:"#7de4ff"},
@@ -65,7 +68,7 @@ export function defence(trials,day){
 
 // Walk the same deduplicated chronological training log that grants XP.
 // A run advances at most one chapter. Visits to history never write progress.
-export function fleet(player,today=dayKey()){
+export function fleet(player,today=dayKey(),cups=adventure(read,'circuit').cups){
   const trophies=[0,0,0],elite=[0,0,0],weeks=new Set(),days=new Set(),events=new Map();
   let stage=0,laps=0,clean=0,seals=0;
   const contract=sovereign(today);
@@ -125,14 +128,18 @@ export function fleet(player,today=dayKey()){
     events.set(s.id,event);
   }
   return {trophies,elite,contract,weeks,days,events,stage,laps,seals,clean,
-    ships:[true,!!seals,seals>=3&&days.size>=2,!!laps],
+    ships:[true,!!seals,seals>=3&&days.size>=2,!!laps,cups>=3,cups>=5],
     engines:[true,clean>=10,trophies.filter(Boolean).length>=2,!!weeks.size]};
 }
 export function loadout(state,prefs){
   const pick=(items,key)=>Number.isInteger(key)&&items[key]?key:0;
   return {ship:pick(state.ships,prefs.ship),engine:pick(state.engines,prefs.engine)};
 }
+export function insignia(index){
+  return `<i class="fx-sprite ft-icon" aria-hidden="true" style="--col:${(index%4)*100/3}%;--row:${index>=4?100:0}%"></i>`;
+}
 export function sprite(id){
+  if(id>=8)return insignia(id-3);
   return `<i class="fx-sprite" aria-hidden="true" style="--col:${(id%4)*100/3}%;--row:${id>=4?100:0}%"></i>`;
 }
 export function vessel(ship,engine,kind=""){

@@ -13,7 +13,7 @@ const engravings = {
   crown:'<path d="m30 39 13 9 9-15 9 15 13-9-6 22H36Zm7 25h30v5H37Z"/>',
   gem:'<path d="m29 47 10-11h26l10 11-23 24Z"/><path d="m29 47h46m-23 24L42 47l10-12 10 12-10 24" stroke="#2e2251" stroke-width="2.4" fill="none"/>'
 };
-const stamp=(key,color)=>`<svg aria-hidden="true" class="pilot-stamp" viewBox="0 0 104 104" style="color:${color}">
+export const stamp=(key,color)=>`<svg aria-hidden="true" class="pilot-stamp" viewBox="0 0 104 104" style="color:${color}">
   <path d="m5 40 10-6 6 13 2 26L8 55l8 4ZM99 40l-10-6-6 13-2 26 15-18-8 4Z" fill="currentColor" opacity=".7"/>
   <path fill="#151c36" stroke="currentColor" stroke-width="2" d="M52 5 89 26V72L52 98 15 72V26Z"/>
   <path fill="currentColor" d="m16 26 36-20 36 20-36 9Z" opacity=".8"/>
@@ -98,12 +98,12 @@ function collection(c) {
     <small role="status" data-sync-status></small></section>`;
 }
 
-export function profileView(c,section,user) {
+export function profileView(c,section,user,trophies=0) {
   const badge=pinned(c);
   const name=user?.name||settings.name||"Guest";
   const pages={overview:"Overview",mastery:"Mastery",styles:"Card finishes",races:"Ghost races"};
   const tab=Object.hasOwn(pages,section)?section:"overview";
-  const stats=[[c.totals.runs,"Sessions"],[c.days,"Active days"],[c.earned.size,"Badges"],[c.totals.wins,"Ghost wins"]];
+  const stats=[[c.totals.runs,"Sessions"],[c.days,"Active days"],[c.earned.size+trophies,"Badges"],[c.totals.wins,"Ghost wins"]];
   return `<div class="pilot">
     <section class="pilot-hero">
       <div class="pilot-kicker">${icon("star",15)} Player profile</div>
@@ -120,7 +120,7 @@ export function profileView(c,section,user) {
       <p>Race your last completed run for each compatible mode, or open an older result to challenge it. Difficulty follows the recorded level in each round. Questions can vary. Most correct wins, then lower median correct time. Ghost races leave your adaptive level and training records separate. Timing can vary by device.</p>
     </details>
     <a class="pilot-more" href="#/account">${user?"Manage training account":"Guest profile · Sign in to sync"} ${icon("arrow",16)}</a>
-    ${!user?'<p class="pilot-note">Guest progress stays in this browser. After signing in, use Import guest sessions to transfer it.</p>':""}
+    ${!user?'<p class="pilot-note">Guest progress stays in this browser. After signing in, use Import guest progress to transfer your games.</p>':""}
   </div>`;
 }
 

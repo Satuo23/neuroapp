@@ -82,12 +82,27 @@ globalThis.NeuroforgeWorkspace = (() => {
     </svg>`;
   }
 
+  // Engrave additional metalwork as this game gains mastery. Keep the cover visible.
+  function engraving(rank){
+    if(!rank)return "";
+    const edge='<path d="M0 57V18L19 1h75m172 0h75l18 18v38m0 90v41l-18 17h-75m-172 0H19L1 187v-40"/>';
+    const stars=Array.from({length:18},(_,i)=>
+      `<path transform="rotate(${20*i} 180 103)" d="m180 7 3 7-3 3-3-3Z"/>`).join("");
+    return `<svg class="ft-engraving" aria-hidden="true" viewBox="0 0 360 206" preserveAspectRatio="none">
+      <g stroke="currentColor" stroke-width="2.5" fill="none">${edge}
+        ${rank>1?'<path d="M6 34V22L22 6h41m234 0h41l16 16v12m0 137v13l-16 16h-41m-234 0H22L6 184v-13"/>':""}
+        ${rank>2?'<path d="M94 1h30l9 7h30l17 11 17-11h30l9-7h30M94 205h30l9-7h30l17-11 17 11h30l9 7h30"/>':""}</g>
+      <g fill="currentColor">${rank>=3?'<path d="m180 2 6 5-6 5-6-5zm0 192 6 5-6 5-6-5z"/>':""}
+      ${rank>=4?'<g class="ft-stars" opacity=".75">'+stars+'</g>':""}
+      ${rank===5?'<path d="m0 66 9 19 4 18-4 18-9 19zm360 0-9 19-4 18 4 18 9 19z"/><path d="M19 76l4 22 10 5-10 5-4 22-4-22-9-5 9-5zm322 0 4 22 10 5-10 5-4 22-4-22-9-5 9-5z"/>':""}</g>
+    </svg>`;
+  }
   const features = [
     [16, "Launch on the signal. Race from the cloud deck to orbit in ten reactions."],
     [32, "Work the night desk. Find the meaning, check the evidence, and send your story to print."],
     [29, "Power the reactor with synonyms, opposites, and words in context."]
   ];
-  function render({games, labs, plan, sessions, all, progress, icon, esc, art, pilotLink, finish}) {
+  function render({games, labs, plan, sessions, all, progress, icon, esc, art, pilotLink, finish, resume, extra}) {
     const done = new Set(sessions.map(s => s.game));
     const rows = plan.map(id => {
       const game = games[id-1];
@@ -95,12 +110,12 @@ globalThis.NeuroforgeWorkspace = (() => {
     }).join("");
     const selectors = features.map(([id],i) => {
       const game=games[id-1];
-      return `<button type="button" data-feature="${i}" aria-pressed="false"><img alt="" src="${thumbnail(game,art,80)}"><span>${esc(game.name)}</span></button>`;
+      return `<button type="button" aria-label="Feature ${esc(game.name)}" data-feature="${i}" aria-pressed="false"><img alt="" src="${thumbnail(game,art,80)}"><span>${esc(game.name)}</span></button>`;
     }).join("");
-    return `<div data-finish="${finish}" class="arc-hub studio-home ${all.length?"returning":""}">
+    return `<div data-finish="${finish}" class="arc-hub studio-home ${resume?"ft-continuing":""} ${all.length?"returning":""}">
       <header class="arc-page-title lab-welcome"><div><h1>Cognitive Lab</h1><p>Train attention, speed, and language with short daily games.</p></div>${pilotLink}</header>
       <div class="studio-lead">
-        <section class="studio-feature" aria-label="Featured games">
+        ${resume}<section class="studio-feature" aria-label="Featured games">
           <div class="arc-spot"><div class="arc-spot-content" aria-live="polite"></div></div>
           <div class="feature-picker" aria-label="Select a featured game">${selectors}</div>
         </section>
@@ -110,7 +125,7 @@ globalThis.NeuroforgeWorkspace = (() => {
           <a class="plan-edit" href="#/programme">Edit programme ${icon("arrow",14)}</a>
         </section>
       </div>
-      <section class="arc-library" aria-labelledby="arc-library-title">
+      ${extra}<section class="arc-library" aria-labelledby="arc-library-title">
         <div class="arc-heading"><div><h2 id="arc-library-title">Game library</h2><span class="arc-count">${games.length}</span></div>
         <label class="arc-search">${icon("search",16)}<input type="search" placeholder="Search games" aria-label="Search games"></label></div>
         <div class="arc-filters" aria-label="Game filters">
@@ -142,8 +157,8 @@ globalThis.NeuroforgeWorkspace = (() => {
       const matches=ordered.filter(g=>(lab===-1 || (lab===5 ? saved.has(g.id) : g.lab===lab)) && words.every(w=>(g.name+" "+g.ability+" "+labs[g.lab].name).toLowerCase().includes(w)));
       grid.innerHTML=matches.slice(0,limit).map(g=>{
         const palette = cardPalette(g.id);
-        return `<article class="arc-game card-type-${g.lab}" style="--category:${color[g.lab]};--card-primary:${palette.primary};--card-secondary:${palette.secondary}">
-        <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover">${cardArt(g)}<span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
+        return `<article data-tier="${mastery.get(g.id)?.tier||0}" class="arc-game card-type-${g.lab}" style="--category:${color[g.lab]};--card-primary:${palette.primary};--card-secondary:${palette.secondary}">
+        <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover">${cardArt(g)}<img class="ft-cover" alt="" src="./assets/sleeves/${g.id}.webp" loading="lazy" decoding="async">${engraving(mastery.get(g.id)?.tier)}<span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
         <div class="arc-game-info"><span class="arc-category"><i></i>${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${canPlay(g.id)?icon("play",13)+" Play":"Pro"}</span></a>
         <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p tabindex="0">${esc(g.how)}</p><a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}">${icon("play",13)} Play</a></div>
         <button class="card-flip" type="button" data-flip aria-expanded="false" aria-label="Show details for ${esc(g.name)}">Details ↻</button>

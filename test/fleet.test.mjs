@@ -61,7 +61,7 @@ test("ship and engine unlocks use clean launches, distinct training days and val
  assert.deepEqual(loadout(empty,{ship:3,engine:2}),{ship:0,engine:0});
  const one=run(16),two=run(16,1),three=run(16,2);
  const f=fleet(career([one,two,three]));
- assert.deepEqual(f.ships,[true,true,false,false]);
+ assert.deepEqual(f.ships,[true,true,false,false,false,false]);
  assert.deepEqual(f.engines,[true,true,false,false]);
  const more=fleet(career([one,two,run(16,3,monday)]));
  assert.ok(more.ships[2]);

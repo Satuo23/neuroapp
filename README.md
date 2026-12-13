@@ -37,7 +37,7 @@ The server checks the incoming Host against `PUBLIC_ORIGIN` and checks the Origi
 
 ## Player data
 
-- Guest training is stored in the current browser. From a signed-in account, **Import guest sessions from this device** copies guest sessions into that account. Repeating an import keeps a single copy of each record. To import history from an earlier edition, use the same browser and web origin where it was recorded.
+- Guest training is stored in the current browser. From a signed-in account, **Import guest progress from this device** copies guest sessions and fills empty adventure saves. It keeps checkpoints already on the account. Repeating an import keeps a single copy of each record. To import history from an earlier edition, use the same browser and web origin where it was recorded.
 - An active signed-in game can queue results during a network interruption. The app retries when connectivity returns. **Training account → Sync now** refreshes the account on demand. A fresh offline launch uses guest training until the server is reachable.
 - Personal records compare completed scored runs of the same game, mode and setup. Higher accuracy wins. Faster median correct response time breaks a tie. Partial sessions still appear in Training History. Baseline assessments stay separate from training records.
 - **Training History → Export CSV** downloads trial measurements. The **Install app** button uses the supported browser’s install prompt or displays device instructions.
@@ -83,6 +83,18 @@ For a quick race, complete **Lightspeed → Visual** and select **Race your ghos
 Open **Performance → Track your training** to compare up to 12 completed runs with the same game, mode, variant and colour cue setting. Select accuracy, median time or time spread, then tap a point or move the slider to inspect a result. The comparison uses the first and last runs shown. Average level provides context when the game has adapted. Missing times are never counted as zero. Time spread is the sample standard deviation of at least three timed correct responses.
 
 Races are available in 33 games. Focus Endurance, Attention Training Technique, Rule Architect and the six reflection, writing and self-rated exercises lack a comparable fixed course or objective score. A change to colour cues can also make a previous run ineligible.
+
+## Special events
+
+Open **Cognitive Lab → Special events**, or find an event in the Hangar. The home banner resumes the most recently advanced unfinished adventure. The daily programme has its own checklist.
+
+- **Planetary Cups** at `#/circuit` is a visual Lightspeed championship. Tap on LAUNCH or press Space. Each sector uses the mean of three clean launches. A miss or anticipation loses the sector. Win two sectors to unlock the next planet. Cups three and five award Tempest and Solstice.
+- **Sovereign’s Revenge** at `#/revenge` is a standalone duel. Follow the marked lane. Tap OPEN in the first two phases, then tap LOCK in the final phase. A checkpoint requires five correct decisions out of six and both decoys left untouched. The weekly Firewall crown still follows its original rules.
+- **The Last Transmission** at `#/transmission` is a five-chapter investigation. Select a tape and use the Evidence folder to verify a verdict. Reopening the case keeps the endings you collected.
+
+These three events save separate account preferences or guest checkpoints. They do not affect training XP, personal records, adaptive levels, daily goals or ghost comparisons. Choosing **Fly now** equips the ship and starts a normal Visual Lightspeed session. Closing a running event discards its partial phase, race or chapter.
+
+Game covers load in the library as compressed WebP files. Mastery adds engravings, metallic borders and animated foil to individual cards. Reduced motion removes animation. Run details and previously earned rewards remain available in Training History.
 
 ## Offline play and release size
 
