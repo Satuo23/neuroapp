@@ -13,7 +13,7 @@ function ledger(entries) {
 
 export function nightWatch(c, {pick, ri}) {
   const {index, level, practice, total, memory} = c;
-  const target = practice ? index === 0 : index % 5 === 1 || Math.random() < .1;
+  const target = practice ? index === 0 : memory.ghostSignals?.[index] ?? (index % 5 === 1 || Math.random() < .1);
   const letter = target ? "X" : pick([..."ABCEFHJKMNRSTV"]);
   const log = memory.watch ??= {caught:0, alarms:0, missed:0, recent:[]};
   const percent = Math.round(100 * index / total);

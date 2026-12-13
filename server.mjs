@@ -67,6 +67,7 @@ function validSession(s){
     (s.localDay==null || typeof s.localDay==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s.localDay) && Number.isFinite(Date.parse(s.localDay))) &&
     (s.level==null || Number.isInteger(s.level) && s.level>=1 && s.level<=7) &&
     (s.stairStreak==null || Number.isInteger(s.stairStreak) && s.stairStreak>=0 && s.stairStreak<=2) &&
+    (s.ghostId==null || typeof s.ghostId==='string' && /^[\w-]{1,80}$/.test(s.ghostId) && s.ghostId!==s.id) &&
     (s.variant==null || typeof s.variant==='string' && s.variant.length<=150) &&
     (s.completed==null || typeof s.completed==='boolean') &&
     (s.assessment==null || typeof s.assessment==='string' && /^[\w-]{1,80}$/.test(s.assessment)) &&
@@ -80,7 +81,9 @@ function validPref(key,v){
   if(key==='assessment')return v===null || typeof v==='string' && /^[\w-]{1,80}$/.test(v);
   if(!isObject(v))return false;
   if(key==='settings'){
-    return Object.entries(v).every(([k,x])=>['name','accent'].includes(k)?typeof x==='string' && x.length<=100:
+    return Object.entries(v).every(([k,x])=>k==='finish'?['classic','tide','ember','quasar'].includes(x):
+      k==='insignia'?['runs','games','chain','wins','streak','labs','gold','diamond'].includes(x):
+      ['name','accent'].includes(k)?typeof x==='string' && x.length<=100:
       ['volume','level','deadline','voiceRate'].includes(k)?(typeof x==='number' || typeof x==='string' && /^[0-9.]+$/.test(x)) && Number.isFinite(Number(x)) && String(x).length<=8 :
       ['stereo','motion','contrast','colours','spoken','transcript'].includes(k) && typeof x==='boolean');
   }

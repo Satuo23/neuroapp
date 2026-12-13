@@ -1,0 +1,363 @@
+/* Pilot profile, rewards and recorded pace. All visual motion is opt-in via media query. */
+.pilot,.pilot-panel,.pilot-reward,.pace-callout,.pace-hud,.pilot-link {
+  --ice:#9cf4e7;--lilac:#c3b5ff;--muted:#b5c4dd;--rim:#374460;
+  color:#f6f8ff;font-family:var(--sans);font-variant-numeric:tabular-nums;
+}
+.pilot {max-width:1210px;margin:auto}
+.pilot-stamp {display:block;flex:none;width:54px;height:54px;filter:drop-shadow(0 4px 7px #0006)}
+.pilot-bar {border-radius:5px;overflow:hidden;height:6px;background:#41506a6e}
+.pilot-bar i {height:100%;display:block;border-radius:inherit;background:linear-gradient(90deg,#77c2ff,#94ffdb)}
+#main .lab-welcome {display:flex;gap:18px;align-items:center;justify-content:space-between}
+.pilot-link {
+  display:flex;gap:10px;align-items:center;flex:none;padding:8px 14px 8px 8px;
+  background:radial-gradient(ellipse at 22% 100%,#29405d,#131c30 84%);border:1px solid #5d7898;border-radius:15px;
+}
+.pilot-link b,.pilot-link span {display:block;line-height:1.3}
+.pilot-link b {font-size:14px;letter-spacing:-.01em}
+.pilot-link span {color:var(--ice);font-size:12px;margin:2px 0 6px}
+.pilot-link .pilot-bar {height:4px;min-width:112px}
+#main .pilot-link .icon {color:#c1dbff;width:16px}
+.pilot :is(h1,h2,h3,p),.pilot-panel :is(h2,p),.pace-callout p {margin:0;color:inherit}
+#main .pilot-hero {
+  position:relative;isolation:isolate;overflow:hidden;border:1px solid #536891;
+  background:linear-gradient(90deg,#070b1aee 0%,#080e22b3 29%,transparent 64%),url("./worlds/pilot.webp") right 30% / cover no-repeat,#0a1021;
+  border-radius:24px;padding:clamp(22px,3.35vw,52px);min-height:clamp(325px,27vw,420px);
+  box-shadow:inset 0 0 0 5px #d9e9ff0a,0 14px 42px #03071344;
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+}
+.pilot-hero::after {
+  content:"";position:absolute;pointer-events:none;inset:14px;border:1px solid #a3bde65c;z-index:-1;border-radius:14px;
+  mask-image:linear-gradient(90deg,black,transparent 10%,transparent 88%,black);
+}
+.pilot-kicker {display:flex;align-items:center;gap:8px;color:var(--ice);font:600 11px/1.3 var(--mono);letter-spacing:.18em;text-transform:uppercase}
+#main .pilot-hero h1 {max-width:60%;font-size:clamp(42px,4.6vw,72px);font-weight:730;line-height:1.06;letter-spacing:-.05em;margin:14px 0 8px;overflow-wrap:anywhere;text-shadow:0 2px 24px #020920b8}
+.pilot-rank {font-size:18px;color:#e5ebff}
+.pilot-rank span {color:var(--ice);padding:0 4px}
+.pilot-meter {display:grid;grid-template-columns:1fr auto;gap:9px;color:#f7fbff;align-items:center}
+.pilot-meter span {color:var(--ice);font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.07em}
+.pilot-meter span+span {color:#dfebff;letter-spacing:.01em;font-weight:500}
+.pilot-meter .pilot-bar {grid-column:1/-1}
+.pilot-hero .pilot-meter {width:min(47%,410px);margin:28px 0}
+.pilot-hero .pilot-bar {height:8px;background:#c1dfff33;box-shadow:0 1px 3px #0006}
+.pilot-stats {display:flex;flex-wrap:wrap;gap:0;min-width:min(50%,450px);text-shadow:0 2px 8px #020814}
+.pilot-stats>div {flex:auto;display:grid;gap:3px;padding-inline:18px;border-left:1px solid #969bba66}
+.pilot-stats>div:first-child {padding-left:0;border:0}
+.pilot-stats b {font-size:clamp(22px,2vw,30px);line-height:1;letter-spacing:-.05em}
+.pilot-stats span {font-size:13px;color:#e4ebfc}
+#main .pilot-nav {
+  display:flex;justify-content:flex-start;align-items:center;gap:clamp(12px,3vw,40px);padding:0;margin:12px 0 20px;
+  border-bottom:1px solid #334159;
+}
+.pilot-nav a {padding:16px 0 14px;color:var(--muted);font-size:15px;font-weight:550;border-bottom:3px solid transparent}
+.pilot-nav a[aria-current] {color:var(--ice);border-color:currentColor}
+.pilot-pair {display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pilot-panel,.pilot-reward,.pace-callout,.pilot-styles button,.pilot-badge,.pilot-mastery a {
+  padding:clamp(18px,2.3vw,30px);min-width:0;border-radius:18px;border:1px solid var(--rim);
+  background:linear-gradient(125deg,#172239,#0d1526 73%);box-shadow:inset 0 1px #ffffff0a;
+}
+#main .pilot-panel h2,#main .pilot-shelf h2 {color:#f6f8ff;letter-spacing:-.04em;line-height:1.18;font-size:clamp(24px,2vw,32px);margin:8px 0 14px;font-weight:670}
+#main .pilot-panel p,.pilot-shelf>p,.pilot-rules p,.pilot-note {color:#d5dff1;font-size:15px;line-height:1.6;margin:8px 0 14px}
+.pilot-panel small,.pace-callout small {font-size:13px;line-height:1.5;color:var(--muted)}
+.pilot-week {background:radial-gradient(ellipse at 0% 40%,#173247,#121e33 55%,#10172b)}
+.pilot-mission {display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:11px 0;color:#f3f8ff}
+.pilot-mission+.pilot-mission {border-top:1px solid #41516a70}
+.pilot-mission:last-child {padding-bottom:0}
+.pilot-mission>div:last-child {text-align:right;color:var(--ice)}
+.pilot-mission b,.pilot-mission span,.pilot-mastery b,.pilot-mastery span {display:block;font-size:15px}
+.pilot-mission span,.pilot-mastery span {font-size:13px;color:var(--muted);margin:4px 0}
+.pilot-mission .pilot-bar {height:4px;margin-top:10px}
+.pilot-mission.is-earned .pilot-bar i {background:#aefaac}
+.pilot-mission:hover b,.pilot-nav a:hover,.pilot-more:hover,.pace-history a:hover {color:#a0f6ef}
+.pilot-shelf {margin:28px 0}
+.pilot-shelf h2 span {color:var(--muted);font-size:14px;letter-spacing:0;display:inline-block;padding-left:8px;font-weight:450}
+.pilot-badges,.pilot-styles {display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pilot-badge {position:relative;overflow:hidden;padding:18px 12px;text-align:center;background:linear-gradient(170deg,#192337,#101725)}
+.pilot-badge.is-earned {
+  background:radial-gradient(ellipse at top,color-mix(in srgb,var(--metal) 19%,#10152a),#0d1526 82%);
+  border-color:color-mix(in srgb,var(--metal) 53%,#182a49);
+}
+.pilot-badge .pilot-stamp {width:94px;height:94px;margin:0 auto 12px;color:var(--metal)}
+.pilot-badge:not(.is-earned) .pilot-stamp {filter:saturate(.3);opacity:.55}
+.pilot-badge h3 {font-size:17px;letter-spacing:-.02em}
+.pilot-badge p {font-size:13px;margin:6px 0;line-height:1.35;color:var(--muted)}
+.pilot-badge small {color:var(--muted);font:11px var(--mono)}
+.pilot-badge.is-earned small {color:var(--metal)}
+.pilot-styles button {color:inherit;display:flex;flex-direction:column;text-align:left;align-items:stretch;padding:12px;gap:10px}
+.pilot-styles button[aria-pressed=true] {border-color:var(--ice);box-shadow:0 0 0 2px #8df7d62b}
+.pilot-styles button[disabled] {opacity:1;cursor:default}
+.pilot-styles button[disabled] strong {background:#152236;color:#c7d7e7}
+.pilot-styles b {font-size:18px}
+.pilot-styles span {font-size:14px;line-height:1.4;color:var(--muted)}
+.pilot-styles strong {display:block;text-align:center;margin-top:auto;font-size:13px;line-height:1.4;background:#213951;color:var(--ice);border-radius:9px;padding:11px 5px}
+.pilot-styles .foil-sample {position:relative;display:grid;overflow:hidden;place-items:center;aspect-ratio:1.55;border:1px solid #4b617d;border-radius:12px;background:radial-gradient(ellipse,#284565,#131629);color:var(--card-primary)}
+.foil-sample svg {position:relative;z-index:1;width:120%;max-width:none;filter:drop-shadow(0 4px 8px #02030a)}
+.pilot-filter,.pilot-loot,.pace-repeat {display:flex;gap:9px;flex-wrap:wrap}
+.pilot-filter {margin:16px 0}
+.pilot-filter button,.pace-scrub button {
+  min-height:40px;color:#d6e1ef;background:#101c32;border:1px solid #415677;
+  font-size:14px;border-radius:9px;padding:8px 12px;
+}
+.pilot-filter button[aria-pressed=true],.pace-scrub button:hover {background:#28445c;border-color:var(--ice);color:var(--ice)}
+.pilot-mastery {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.pilot-mastery a {display:grid;align-items:center;grid-template-columns:52px 1fr auto;gap:12px;padding:16px;color:inherit}
+.pilot-mastery a[hidden] {display:none}
+.pilot-mastery a>.icon {justify-self:center;color:var(--metal)}
+.pilot-mastery b {margin-top:4px}
+.pilot-mastery small {color:var(--metal);font:12px var(--mono)}
+.pilot-mastery span {line-height:1.4}
+.pilot-rules {margin:24px 0 12px;border-block:1px solid var(--rim);padding:16px 0}
+.pilot-rules summary {font-size:15px;color:#e6eeff;cursor:pointer}
+.pilot-more {display:inline-flex;align-items:center;gap:10px;padding:10px 0;color:var(--ice);font-size:15px}
+
+/* Equippable library art. The underlying game illustrations remain distinct. */
+[data-finish="tide"] {--rim-foil:#60eae0;--foil:repeating-radial-gradient(ellipse at 20% 190%,transparent 0 12px,#a7fffb32 12.5px 13.5px,transparent 14px 19px),linear-gradient(136deg,#151744 4%,#065472 40%,#3d918e 54%,#154062 64%,#10162d 91%)}
+[data-finish="ember"] {--rim-foil:#ffb775;--foil:repeating-linear-gradient(0deg,#15091a33 0 3px,transparent 4px 9px),radial-gradient(circle at 82% 55%,#ffec9c 0%,#ee885e 21%,#ae4558 21.5%,#561530 32%,#171328 67%)}
+[data-finish="quasar"] {--rim-foil:#c3a3ff;--foil:repeating-conic-gradient(from 41deg at 25% 80%,#ffffff17 0 12deg,transparent 13deg 24deg),linear-gradient(32deg,#351a65,#9373e4 26%,#473075 38%,#071033 60%,#834dd1)}
+#main .studio-home[data-finish]:not([data-finish="classic"]) .arc-game {border-color:var(--rim-foil)}
+#main .studio-home[data-finish]:not([data-finish="classic"]) .arc-game .arc-cover,
+#main .pilot-styles button:not([data-finish="classic"]) .foil-sample {background:var(--foil);border-color:var(--rim-foil)}
+#main .studio-home :is(.run-medal.platinum,.run-medal.diamond) {color:#8fffe5}
+#main .studio-home .run-medal.diamond {color:#dfbeff}
+
+/* Debrief */
+.pilot-reward,.pace-callout,.pace-history,.pace-report {margin-block:16px}
+.pilot-pair>.pace-history {margin:0}
+.pilot-reward {padding:14px 20px;background:radial-gradient(ellipse at 5% 10%,#173c42,#121d33 76%);border-color:#406872}
+.pilot-reward-row {display:grid;align-items:center;gap:24px;grid-template-columns:1fr minmax(210px,38%) auto;color:inherit}
+.pilot-reward-row>div:first-child,.pilot-loot span,.pilot-loot a {display:flex;align-items:center;gap:12px}
+.pilot-reward-row strong {font-size:24px;letter-spacing:-.035em;color:var(--ice)}
+.pilot-reward-row small {display:block;color:#d9edff;font-size:14px}
+.pilot-reward details {color:var(--muted);margin-top:9px}
+.pilot-reward summary,.pilot-reward details p {font-size:13px;line-height:1.5;cursor:pointer;margin:0}
+.pilot-loot {margin-top:12px}
+.pilot-loot span,.pilot-loot a {
+  padding:7px 12px;gap:7px;font-size:13px;color:#ffdfa3;border-radius:9px;background:#090f1d82;
+}
+.pilot-loot .pilot-stamp {width:29px;height:29px}
+.pilot-loot a {color:var(--ice);border:1px solid #467c81}
+.pace-callout {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:linear-gradient(125deg,#272644,#141c30)}
+.pace-callout b {font-size:21px;letter-spacing:-.03em}
+.pace-callout p {font-size:15px;margin:5px 0}
+#main .pace-dock {
+  background:linear-gradient(100deg,#13162cf7 3%,#141932ae 65%,#281e441f),linear-gradient(0deg,#11162c 4%,#11162b99 57%,transparent),
+    url("./worlds/station.webp") right top / cover no-repeat,#161b36;display:flex;align-items:flex-start;flex-direction:column;
+}
+#main .pace-dock .pilot-kicker,.pace-report .pilot-kicker {color:#cfc5ff}
+#main .pace-dock p {max-width:40ch;color:#e3efff}
+.pace-dock label {display:grid;width:100%;min-width:0;gap:6px;color:#e1dafd;font-size:13px}
+#main .pace-dock select {font-size:14px;background-color:#111b32f5;border:1px solid #8474bc;padding:10px 26px 10px 12px;min-width:0;width:100%;max-width:100%;color:white;border-radius:9px;min-height:44px}
+.pace-dock small {display:block;max-width:54ch;margin-top:auto;padding-top:16px;color:#d2d9f4}
+#main .pace-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;flex:none;
+  min-height:48px;padding:10px 18px 10px 12px;border-radius:11px;font:650 15px var(--sans);
+  background:linear-gradient(110deg,#e4daff,#b9afff);color:#171337;border:1px solid #eae4ff;
+  box-shadow:0 4px 20px #08042377,inset 0 1px #ffffff80;
+}
+#main .pace-button:hover {background:#fff}
+.pace-button .pace-ship {width:42px;height:22px;color:#6855ae}
+#main .pace-repeat button+button {background:#211d39;color:#e3dcff;border-color:#756ca4}
+#main .pace-repeat button+button .pace-ship {color:#c1afff}
+.pace-button:disabled {opacity:.6}
+.pace-hud {
+  display:grid;grid-template-columns:minmax(152px,24%) 1fr;gap:20px;
+  align-items:center;border-top:1px solid #384967;padding:10px 18px;background:#0c1729;
+}
+.pace-split {display:grid;grid-template-columns:auto auto;align-items:center;justify-content:start;gap:4px 8px}
+.pace-split b,.pace-split span {font-size:13px;color:var(--lilac)}
+.pace-split span {color:var(--muted)}
+.pace-split small {grid-column:span 2;color:#dce3fc;font-size:11px}
+.pace-lane {--trail:#85f6e8;display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:8px;font-size:14px;color:var(--trail);min-height:25px}
+.pace-ghost {--trail:#cab0ff}
+.pace-track {height:4px;border-radius:4px;background:#8396b645;position:relative;margin:0 12px}
+.pace-track div {height:100%;position:relative;border-radius:inherit;background:linear-gradient(90deg,transparent,currentColor)}
+.pace-track svg {position:absolute;top:50%;right:0;transform:translate(50%,-50%);width:35px;filter:drop-shadow(0 0 4px currentColor)}
+.pace-lane strong {text-align:right;font-weight:640;white-space:nowrap}
+#main .pace-report h2 {font-size:clamp(28px,3.2vw,44px);margin-bottom:4px}
+.pace-report {background:linear-gradient(142deg,#181c32,#0e1322 65%,#1a1732);border-color:#615589}
+.pace-playback {
+  padding:20px;margin:14px 0;border:1px solid #485d7b;border-radius:13px;isolation:isolate;
+  background:linear-gradient(#061021a8,#0e1534db 67%,#080e21ef),url("./worlds/station.webp") center / cover;
+}
+.pace-playback .pace-lane {min-height:54px;font-size:16px;gap:20px}
+.pace-playback .pace-track {margin-inline:24px}
+.pace-playback .pace-track svg {width:72px}
+.pace-playback .pace-track::before {
+  content:"";position:absolute;inset:-19px 0;
+  background:repeating-linear-gradient(90deg,#d7ebff40 0 1px,transparent 1px 10%);border-right:2px dashed #fff7;
+}
+.pace-playback .pace-track div {box-shadow:0 0 18px currentColor}
+.pace-step,.pace-scrub {display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;font-size:14px}
+.pace-step span {color:#d5ddf1;white-space:pre-wrap}
+.pace-scrub button {min-width:82px}
+#main .pace-scrub input {width:100%;min-width:0;accent-color:#bfa9ff;cursor:pointer;min-height:36px;padding:0}
+.pace-table>div {display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:center;gap:12px;padding:11px 0;font-size:15px;border-bottom:1px solid #314058}
+.pace-table>div:first-child {font:12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.pace-table>div>:not(:first-child) {text-align:right}
+.pace-table>div>:last-child {color:var(--lilac)}
+.pace-good,.pace-table>div:first-child b {color:var(--ice)}
+.pace-report>small {display:block;margin:10px 0 18px}
+.pace-history a {display:grid;grid-template-columns:1fr 1fr auto;align-items:center;border-top:1px solid var(--rim);color:#eef4ff;padding:13px 0;gap:10px;font-size:14px}
+.pace-history small {display:block;margin-top:4px}
+.pace-history a>span:nth-child(2) {text-align:right}
+@media(max-width:1070px) {
+  .pilot-badges,.pilot-styles {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pilot-mission {gap:9px}
+  .pilot-mission .pilot-stamp {width:40px;height:40px}
+}
+@media(max-width:790px) {
+  .pilot-pair {grid-template-columns:1fr}
+  .pilot-stats>div {padding-inline:12px}
+  .pilot-hero .pilot-meter {width:min(60%,340px)}
+  #main .pilot-hero {background-position:80% top}
+}
+@media(max-width:610px) {
+  #main .lab-welcome {display:grid;grid-template-columns:1fr;gap:10px}
+  .pilot-link {padding:6px 12px 6px 6px;gap:8px;border-radius:11px}
+  .pilot-link .pilot-stamp {width:36px;height:36px}
+  .pilot-link>div {display:grid;flex:1;grid-template-columns:1fr auto;gap:5px}
+  .pilot-link b {font-size:13px}
+  .pilot-link span {font-size:12px;margin:0}
+  .pilot-link .pilot-bar {grid-column:1/-1;height:3px}
+  #main .pilot-hero {
+    min-height:327px;border-radius:17px;padding:20px 16px;justify-content:flex-end;
+    background:linear-gradient(0deg,#0c1226 21%,#0a1122af 44%,#050a1a22 75%,transparent),
+      linear-gradient(90deg,#0b0f25ab,transparent 68%),url("./worlds/pilot.webp") 89% 0 / auto 73% no-repeat,#0a1021;
+  }
+  .pilot-hero::after {inset:7px}
+  #main .pilot-hero h1 {max-width:100%;font-size:clamp(30px,8vw,42px);margin:10px 0 4px}
+  .pilot-hero .pilot-kicker,.pilot-rank {text-shadow:0 1px 5px black}
+  .pilot-hero .pilot-kicker {font-size:10px}
+  .pilot-rank {font-size:15px}
+  .pilot-hero .pilot-meter {width:100%;margin:19px 0}
+  .pilot-meter span {font-size:11px}
+  .pilot-stats {width:100%}
+  .pilot-stats>div {padding-inline:7px}
+  .pilot-stats>div:last-child {padding-right:0}
+  .pilot-stats b {font-size:20px}
+  .pilot-stats span {font-size:11px}
+  #main .pilot-nav {gap:5px;justify-content:space-between;margin:4px 0 14px}
+  .pilot-nav a {font-size:clamp(11px,3.2vw,14px);white-space:nowrap;letter-spacing:-.02em}
+  .pilot-badges,.pilot-styles {gap:9px}
+  .pilot-badge {padding:14px 7px}
+  .pilot-badge .pilot-stamp {width:74px;height:74px}
+  .pilot-badge h3 {font-size:15px}
+  .pilot-badge p,.pilot-styles span {font-size:12px}
+  .pilot-styles b {font-size:16px}
+  .pilot-badge small {font-size:10px}
+  .pilot-mission b {font-size:14px}
+  .pilot-mission span {font-size:12px}
+  .pilot-panel,.pilot-reward,.pace-callout {padding:16px;border-radius:15px}
+  .pilot-reward-row {grid-template-columns:1fr auto;gap:12px}
+  .pilot-reward-row .pilot-meter {grid-row:2;grid-column:span 2}
+  .pilot-reward-row .pilot-stamp {width:40px;height:40px}
+  .pilot-reward-row strong {font-size:21px}
+  .pilot-loot {gap:6px}
+  .pilot-loot span,.pilot-loot a {font-size:12px}
+  #main .pace-button {width:100%}
+  .pace-dock [data-pace-target] {width:100%}
+  .pace-hud {display:block;padding:9px 12px}
+  .pace-split {display:flex;gap:10px;margin-bottom:4px;flex-wrap:wrap}
+  .pace-split small {margin-left:auto}
+  .pace-lane {grid-template-columns:48px 1fr 58px;font-size:12px;min-height:21px}
+  .pace-track svg {width:30px}
+  .pace-playback {padding:12px}
+  .pace-playback .pace-lane {font-size:13px;gap:4px;min-height:40px}
+  .pace-playback .pace-track {margin-inline:14px}
+  .pace-playback .pace-track svg {width:42px}
+  .pace-step {display:grid;gap:4px;font-size:13px}
+  .pace-scrub {margin-top:8px}
+  .pace-table>div {font-size:13px;gap:6px}
+}
+@media(max-width:370px) {
+  #main .pilot-nav {flex-wrap:wrap}
+  .pilot-nav a {font-size:12px;flex:1 1 43%;padding:10px}
+  .pilot-mission {grid-template-columns:1fr auto}
+  .pilot-mission .pilot-stamp {display:none}
+  .pilot-stats>div {padding-inline:4px}
+  .pilot-stats span {font-size:10px}
+}
+@keyframes badge-rise {from{transform:scale(.9) translateY(4px)}to{transform:none}}
+@keyframes foil-glint {0%,25%{transform:translateX(-150%) skew(-20deg)}88%,100%{transform:translateX(180%) skew(-20deg)}}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.reduced-motion,.high-contrast) .pilot-badge.is-earned .pilot-stamp,
+  body:not(.reduced-motion,.high-contrast) .pilot-reward .pilot-stamp {animation:badge-rise .48s ease-out}
+  body:not(.reduced-motion,.high-contrast) .pilot-badge.is-earned::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg,transparent,#ffffff24,transparent);
+    animation:foil-glint 1.45s ease-in-out both;
+  }
+  body:not(.reduced-motion,.high-contrast) .pace-playback .pace-track div {transition:width .3s ease-out}
+  body:not(.reduced-motion,.high-contrast) .pilot-link {transition:border-color .2s}
+}
+.pilot-link:hover,.pilot-mastery a:hover,.pilot-styles button:not([disabled]):hover {border-color:var(--ice)}
+#main :is(.pilot,.pilot-link,.pace-report,.pace-callout,.pilot-reward) :focus-visible,#main .pilot-link:focus-visible {outline:3px solid #fff;outline-offset:2px}
+body.high-contrast #main :is(.pilot-hero,.pilot-panel,.pilot-reward,.pace-callout,.pace-playback,.pilot-link,.pilot-mastery a,.pilot-badge,.pilot-styles button) {color:#fff;background:#020710;border-color:#fff;--muted:#fff}
+body.high-contrast #main .pilot-styles button[aria-pressed=true] {outline:3px solid white}
+@media(forced-colors:active) {
+  #main :is(.pilot-hero,.pilot-panel,.pace-playback) {background:Canvas}
+  .pilot-bar i,.pace-track div {background:CanvasText;forced-color-adjust:none}
+  .pilot-nav a[aria-current],.pilot-filter [aria-pressed=true],.pilot-styles [aria-pressed=true] {outline:2px solid Highlight}
+}
+
+.pilot-name {max-width:60%;display:flex;align-items:center;gap:12px}
+.pilot-name .pilot-stamp {width:clamp(50px,5.2vw,78px);height:auto}
+#main .pilot-hero .pilot-name h1 {max-width:100%;min-width:0}
+.pilot-badge {display:flex;flex-direction:column;align-items:center;gap:8px}
+.pilot-badge .pilot-stamp {margin-bottom:0}
+.pilot-badge [data-insignia] {
+  width:90%;margin-top:auto;min-height:44px;border:1px solid #677690;border-radius:11px;
+  font:600 14px var(--sans);color:#fff;background:#0d182a;
+}
+.pilot-badge [data-insignia]:hover {border-color:var(--metal)}
+.pilot-badge [data-insignia][aria-pressed=true] {color:#0c1025;background:var(--metal);border-color:white}
+#main .stage-banner + .game-details .pace-callout {margin:0}
+@media(max-width:700px) {
+  .pilot-name {gap:8px;max-width:100%}
+  .pilot-name .pilot-stamp {width:43px}
+}
+.pace-highlight,.pace-highlight b {display:flex;align-items:center;gap:6px}
+.pace-highlight {
+  min-height:44px;width:100%;font-size:13px;padding:7px 10px;color:#e3e6ff;flex-wrap:wrap;
+  margin:8px 0;background:#252c49;border:1px solid #525970;border-radius:10px;text-align:left;
+}
+.pace-highlight b {color:var(--ice);margin-left:auto}
+.pace-highlight:hover {border-color:var(--ice)}
+#main .echo-launch .entry-record {flex-basis:100%}
+#main>.pilot-more {color:#9cf4e7}
+
+/* Training trends */
+.run-trend {margin-block:18px;background:radial-gradient(ellipse at 92% 0,#253455aa,transparent 50%),linear-gradient(138deg,#121f36,#0c1320)}
+.trend-header,.trend-readout,.trend-dates {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.trend-header label {display:grid;width:min(420px,100%);min-width:0;font-size:13px;color:var(--muted);gap:5px}
+#main .trend-header select {width:100%;min-width:0;min-height:44px;padding-inline:10px 24px;border:1px solid #546987;border-radius:10px;font-size:15px;background-color:#0e1728;color:#fff}
+.trend-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.trend-metrics button {display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;color:#e1eafe;border:1px solid #435877;background:#0e162aab;border-radius:12px;padding:16px}
+.trend-metrics button[aria-pressed=true] {border-color:var(--series);background:color-mix(in srgb,var(--series) 10%,#101c2d)}
+.trend-metrics b {color:var(--series);font-size:clamp(21px,2vw,32px);letter-spacing:-.04em;line-height:1.15;overflow-wrap:anywhere}
+.trend-metrics span {font-size:14px}
+.trend-metrics button:disabled {opacity:1;cursor:default}
+.trend-plot {cursor:crosshair;padding:24px 22px 22px 82px;background:linear-gradient(180deg,#080e1a99,#22305977);border:1px solid #384664;border-radius:14px}
+.trend-graph {height:clamp(116px,15vw,195px);position:relative;color:var(--series);border-bottom:1px solid #576077;background:repeating-linear-gradient(180deg,#7788bc54 0 1px,transparent 1px 25%)}
+.trend-graph svg,.trend-cursor {position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 7px color-mix(in srgb,currentColor 50%,transparent))}
+.trend-graph i {position:absolute;width:11px;height:11px;background:#111a32;border:2px solid;border-radius:50%;transform:translate(-50%,-50%)}
+.trend-graph i.selected {background:currentColor;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 22%,transparent);outline:1px solid white}
+.trend-cursor {width:1px;border-left:1px dashed currentColor;opacity:.5}
+.trend-graph small {position:absolute;top:0;right:calc(100% + 14px);transform:translateY(-50%);white-space:nowrap;font-size:12px}
+.trend-graph small+small {top:100%}
+.trend-dates {color:var(--muted);font-size:12px;margin-top:8px}
+#main .run-trend input[type=range] {display:block;width:100%;min-height:36px;accent-color:var(--series);cursor:pointer}
+.trend-readout {font-size:14px;color:#efefff}
+.trend-readout a {display:flex;align-items:center;gap:8px;min-height:40px;color:var(--series)}
+.run-trend :focus-visible {outline:2px solid white;outline-offset:2px}
+body.high-contrast .run-trend .trend-metrics button[aria-pressed=true] {outline:2px solid white}
+@media(max-width:680px) {
+  .trend-metrics {gap:5px}
+  .trend-metrics button {padding:12px 6px;gap:5px}
+  .trend-metrics b {font-size:clamp(15px,4.8vw,22px)}
+  .trend-metrics span,.trend-metrics small {font-size:11px;line-height:1.35}
+  .trend-plot {padding:18px 16px 18px 64px}
+  .trend-graph small {font-size:10px}
+  .trend-graph i {width:9px;height:9px}
+  .trend-readout {font-size:13px;gap:2px}
+  #main .trend-header select {font-size:16px}
+}

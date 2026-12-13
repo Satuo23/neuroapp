@@ -14,7 +14,8 @@ globalThis.NeuroforgeProgress = (() => {
     const hits=scored.filter(t=>t.correct);
     return {accuracy:100*hits.length/scored.length,ms:median(hits.map(t=>t.rt).filter(Number.isFinite))};
   }
-  const same=(a,b)=>a.game===b.game && a.mode===b.mode && (a.variant||"")===(b.variant||"");
+  // Replaying a fixed course must not reset or replace the adaptive personal record.
+  const same=(a,b)=>!a.ghostId && !b.ghostId && a.game===b.game && a.mode===b.mode && (a.variant||"")===(b.variant||"");
   function compare(a,b){
     if(a.accuracy!==b.accuracy)return a.accuracy-b.accuracy;
     return Number.isFinite(a.ms)&&Number.isFinite(b.ms)?b.ms-a.ms:0;
@@ -24,6 +25,7 @@ globalThis.NeuroforgeProgress = (() => {
     return ordered(all).filter(p=>p.id!==s.id && Date.parse(p.date)<=Date.parse(s.date) && same(s,p));
   }
   function comparison(s,all){
+    if(s?.ghostId)return "Ghost race complete. See your split times in Training History.";
     if(!s)return "Complete a game to start your training history.";
     const previous=prior(s,all).at(-1);
     if(!previous)return "First completed session in this game and mode.";
@@ -40,7 +42,7 @@ globalThis.NeuroforgeProgress = (() => {
     return best ? label(best) : "";
   }
   function best(s,all){
-    if(!eligible(s))return "";
+    if(!eligible(s) || s.ghostId)return "";
     const value=score(s);
     if(!value)return '<div class="record-panel"><strong>Practice complete</strong><p>'+comparison(s,all)+'</p></div>';
     const earlier=prior(s,all).map(score).filter(Boolean);
@@ -87,8 +89,17 @@ globalThis.NeuroforgeProgress = (() => {
     }
     return {value:result.accuracy,balanced:false};
   }
-  function medal(value){
-    const tier = value>=95?"Gold":value>=85?"Silver":value>=70?"Bronze":"";
+  function grade(s){
+    let scored=0,hits=0;
+    for(const trial of s.trials){
+      if(typeof trial.correct!=="boolean")continue;
+      scored++;
+      if(trial.correct)hits++;
+    }
+    return scored ? medalScore(s,{accuracy:100*hits/scored}).value : null;
+  }
+  function medal(value,mastery){
+    const tier = mastery?["","Bronze","Silver","Gold","Platinum","Diamond"][mastery]:value>=95?"Gold":value>=85?"Silver":value>=70?"Bronze":"";
     if(!tier)return "";
     return `<span class="run-medal ${tier.toLowerCase()}"><svg aria-hidden="true" viewBox="0 0 42 48">
       <path fill="currentColor" d="M10 27h22l5 20-13-6-3-10-4 10-12 6z"/>
@@ -98,7 +109,7 @@ globalThis.NeuroforgeProgress = (() => {
     </svg>${tier}</span>`;
   }
   function runReview(s,all){
-    if(!eligible(s))return "";
+    if(!eligible(s) || s.ghostId)return "";
     const result=score(s);
     if(!result)return "";
     const [title,filter]=focusMeasures[s.game] || ["Accuracy",()=>true];
@@ -136,8 +147,8 @@ globalThis.NeuroforgeProgress = (() => {
     const last=xy.at(-1);
     return `<svg class="progress-spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="${caption}"><title>${caption}</title><path d="M2 ${h-2}H${w-2}" stroke="currentColor" opacity=".16"/><polyline points="${xy.map(p=>p.join(",")).join(" ")}" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="${last[0]}" cy="${last[1]}" r="2.7" fill="currentColor"/></svg>`;
   }
-  function card(game,all){
-    const runs=ordered(all.filter(s=>s.game===game.id));
+  function card(game,all,tier){
+    const runs=ordered(all.filter(s=>s.game===game.id && !s.ghostId));
     const latest=runs.at(-1);
     if(!latest)return "";
     const group=runs.filter(s=>same(s,latest)),sc=score(latest);
@@ -145,11 +156,9 @@ globalThis.NeuroforgeProgress = (() => {
     const pts=group.slice(-12).map(s=>({x:Date.parse(s.date),y:showTime?score(s)?.ms:sc?score(s)?.accuracy:s.seconds/60})).filter(p=>Number.isFinite(p.y));
     const bestScore=group.map(score).filter(Boolean).reduce((a,b)=>!a||compare(b,a)>0?b:a,null);
     // The trophy is the best medal across modes. The sparkline keeps the latest mode.
-    const highest=runs.reduce((level,run)=>{
-      const result=score(run);
-      return result ? Math.max(level,medalScore(run,result).value) : level;
-    },0);
-    return '<div class="card-trend">'+medal(highest)+'<small>'+(bestScore?'Best '+label(bestScore):group.length+' practice sessions')+'</small>'+spark(pts,showTime?"Median correct response time in milliseconds":sc?"Session accuracy trend":"Practice minutes trend",false,!!sc&&!showTime)+'</div>';
+    const highest=tier==null ? runs.reduce((level,run)=>Math.max(level,grade(run)??0),0) : 0;
+    const trophy=medal(highest,tier);
+    return '<div class="card-trend">'+trophy+'<small>'+(bestScore?'Best '+label(bestScore):group.length+' practice sessions')+'</small>'+spark(pts,showTime?"Median correct response time in milliseconds":sc?"Session accuracy trend":"Practice minutes trend",false,!!sc&&!showTime)+'</div>';
   }
   function abilities(all,games,labs){
     const runs=ordered(all);
@@ -193,5 +202,5 @@ globalThis.NeuroforgeProgress = (() => {
     try{if(sessionStorage.getItem(key)===dayKey(new Date()))return;sessionStorage.setItem(key,dayKey(new Date()));}catch{}
     el.classList.add("celebrate");
   }
-  return {chain,runReview,card,best,personalRecord,abilities,programme,celebrate,dayKey,sessionDay};
+  return {chain,runReview,card,best,personalRecord,abilities,grade,programme,celebrate,dayKey,sessionDay};
 })();

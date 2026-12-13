@@ -1,3 +1,8 @@
+import { comparisonPanel, connectTrends, trendGroups } from "./trends.js";
+import { badges, career, styleFor } from "./career.js";
+import { topics, variantFor, raceOptions } from "./races.js";
+import { challenge, connectDock, connectReplay, raceReport, raceHistory } from "./race-view.js";
+import { pilotLink, profileView, rewards } from "./pilot.js";
 import { stageStyle, resultBanner } from "./stages.js";
 import { artFamily, firewallGuide } from "./game-art.js";
 import {
@@ -25,6 +30,7 @@ const navGroups = [
     "Workspace",
     [
       ["home", "Cognitive Lab", "gamepad"],
+      ["profile", "Player profile", "star"],
       ["programme", "Daily programme", "calendar"],
       ["analytics", "Performance", "analytics"],
     ],
@@ -177,8 +183,42 @@ function programmeRows(ids, full = false) {
 function dashboard() {
   const workspace = globalThis.NeuroforgeWorkspace;
   const context = { read, write, games, labs, plan: activePlan(), sessions: todaySessions(), all:history(), progress, icon, esc, art: NFassets };
+  const player = career(context.all);
+  context.pilotLink = pilotLink(player);
+  context.finish = styleFor(settings.finish,player.level).id;
+  context.mastery = player.gamesPlayed;
   shell(workspace.render(context), "Cognitive Lab", "home");
   workspace.connect(root, context);
+}
+function profile(part) {
+  const player=career(history());
+  shell(profileView(player,part,accounts.user),"Player profile","profile");
+  connectDock(root,player.runs);
+  const filters=root.querySelectorAll("[data-mastery-filter]");
+  for(const button of filters) button.onclick=()=>{
+    for (const item of filters) item.setAttribute("aria-pressed",String(item===button));
+    for (const game of root.querySelectorAll("[data-mastery-lab]")) {
+      game.hidden=button.dataset.masteryFilter!=="-1" && game.dataset.masteryLab!==button.dataset.masteryFilter;
+    }
+  };
+  function equip(key,id,name) {
+    const ok=write("settings",{...settings,[key]:id});
+    if(!ok && !accounts.user){toast("Could not save. Check browser storage.");return;}
+    settings[key]=id;
+    profile(part);
+    root.querySelector(`button[data-${key}="${id}"]`).focus({preventScroll:true});
+    toast(name+" equipped"+(ok?".":" for this visit."));
+  }
+  for(const button of root.querySelectorAll("[data-insignia]")) button.onclick=()=>{
+    const chosen=badges.find(b=>b.key===button.dataset.insignia);
+    if(chosen && player.earned.has(chosen.key) && button.getAttribute("aria-pressed")!=="true")
+      equip("insignia",chosen.key,chosen.name);
+  };
+  for(const button of root.querySelectorAll("button[data-finish]")) button.onclick=()=>{
+    const chosen=styleFor(button.dataset.finish,player.level);
+    if(chosen.id!==button.dataset.finish || settings.finish===chosen.id)return;
+    equip("finish",chosen.id,chosen.name);
+  };
 }
 function lead(k, title, desc) {
   return (
@@ -294,11 +334,7 @@ function trainingOptions(id) {
     numberLevel: Number(root.querySelector("#number-level")?.value || 1),
     deadline: Number(root.querySelector("#deadline")?.value || 0),
   };
-  const variants = {
-    4: "Packet waves", 22: [opt.numberLevel,opt.deadline].join("/"),
-    29: "Fusion chamber", 32: "Night Edition", 33: opt.topic
-  };
-  return {...opt,variant:variants[id] || ""};
+  return { ...opt, variant: variantFor(id,opt) };
 }
 async function intro(id) {
   const g = games[id - 1];
@@ -385,14 +421,20 @@ async function intro(id) {
     "lab/" + l.id,
   );
   if (flanker) flanker.connectBriefing(root);
-  const previous = history().filter(s => s.game === id);
+  const previous = history().filter(s => s.game === id).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   if (previous.length && !assessment) {
     const record = document.createElement("div");
     record.className = "entry-record";
     record.setAttribute("role","status");
     root.querySelector(".entry-play").after(record);
+    const rematch = document.createElement("div");
+    root.querySelector(".game-details").prepend(rematch);
     const showRecord = () => {
-      const score = progress.personalRecord({game:id, ...trainingOptions(id)},previous);
+      const selection={game:id, ...trainingOptions(id)};
+      const score = progress.personalRecord(selection,previous);
+      const last = previous.find(s=>s.mode===selection.mode && (s.variant||"")===selection.variant && raceOptions(s,settings.colours));
+      rematch.hidden=!last;
+      rematch.innerHTML=last ? challenge(last) : "";
       record.textContent = score ? "Best with these settings · " + score : "";
       record.hidden = !score;
     };
@@ -406,18 +448,7 @@ async function intro(id) {
     });
   }
 }
-export const topics = [
-  "Neuroscience",
-  "Psychology",
-  "Philosophy",
-  "Economics",
-  "Financial markets",
-  "Systems thinking",
-  "Technology",
-  "History",
-  "Consciousness studies",
-  "Science",
-];
+
 function programme() {
   const plan = activePlan();
   const done = plan.filter((id) => todaySessions().some((s) => s.game === id));
@@ -558,6 +589,8 @@ function analytics() {
   const ss = history().filter(
     (s) => filter === "all" || s.game === Number(filter),
   );
+  const player=career(ss);
+  const groups=trendGroups(player.runs);
   shell(
     lead(
       "PERFORMANCE DATA",
@@ -578,7 +611,9 @@ function analytics() {
         )
         .join("") +
       "</select></label>" +
-      stats(ss) + progress.abilities(ss,games,labs) +
+      stats(ss) + comparisonPanel(groups) + raceHistory(player.races) +
+      '<a href="#/profile/races" class="pilot-more">Beat your ghost ' + icon("arrow",16) + '</a>' +
+      progress.abilities(ss,games,labs) +
       '<section class="panel article"><div class="panel-heading"><h2>Response time over trials</h2><span class="section-meta">MILLISECONDS</span></div>' +
       (ss.length
         ? renderChart(
@@ -616,6 +651,7 @@ function analytics() {
       "</section>",
     "Performance Analytics",
   );
+  connectTrends(root,groups);
 }
 function historyPage() {
   const ss = history();
@@ -854,6 +890,7 @@ function render() {
   if (page === "home") dashboard();
   else if (page === "lab") labPage(part);
   else if (page === "exercise") intro(Number(part));
+  else if (page === "profile") profile(part);
   else if (page === "programme") programme();
   else if (page === "analytics") analytics();
   else if (page === "history") historyPage();
@@ -952,9 +989,14 @@ async function resultsPage(s) {
   const missed = corrections.length ? `<details class="panel article answer-recap">
     <summary>Review missed answers · ${corrections.length}</summary>
     <ul>${corrections.join("")}</ul></details>` : "";
-  const review = progress.runReview(s,history());
+  const all=history();
+  const award=career(all).awards.get(s.id);
+  const review = progress.runReview(s,all);
+  const racePanel = s.ghostId && s.completed!==false ? raceReport(s,award?.race) :
+    raceOptions(s,settings.colours) && award ? challenge(s) : "";
   shell(
     (echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
+      rewards(award) + racePanel +
       '<div class="row-actions result-actions">' +
       (nextAssess
         ? link(
@@ -973,7 +1015,7 @@ async function resultsPage(s) {
       link("history", "Training history", "secondary") +
       link("home", "Return home", "secondary") +
       "</div>" +
-      ((!review && !s.assessment && s.trials.some(t => typeof t.correct === "boolean")) ? streakSummary(s.trials) : "") +
+      ((!review && !s.ghostId && !s.assessment && s.trials.some(t => typeof t.correct === "boolean")) ? streakSummary(s.trials) : "") +
       progress.best(s,history()) + (echoResult?.detail || "") + review + missed +
       (todaySessions().some(x=>x.id===s.id) && activePlan().every(id=>todaySessions().some(x=>x.game===id)) ? progress.programme(history(),activePlan(),games,icon) : "") +
       (accounts.user ? '<p class="note" role="status" data-sync-status>'+esc(accounts.status)+'</p>' : "") +
@@ -1007,6 +1049,7 @@ async function resultsPage(s) {
     g.name,
     "history",
   );
+  connectReplay(root,s,award?.race);
   if (echoResult) flanker.connectReplay(root, s);
   progress.celebrate(root);
 }
@@ -1137,7 +1180,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const a = e.target.closest(
-    "[data-action],[data-filter],[data-start],[data-test],[data-result]",
+    "[data-action],[data-filter],[data-start],[data-test],[data-result],[data-race]",
   );
   if (!a) return;
   const ac = a.dataset.action;
@@ -1186,12 +1229,16 @@ document.addEventListener("click", async (e) => {
         " calibration tone.",
     );
   }
-  if (a.dataset.start) {
-    const id = Number(a.dataset.start);
-    const opt = trainingOptions(id);
-    opt.quick = a.hasAttribute("data-quick");
+  if (a.dataset.start || a.dataset.race) {
+    const race = a.hasAttribute("data-race");
+    const source = race && history().find(s=>s.id===a.dataset.race);
+    const id = race ? source?.game : Number(a.dataset.start);
+    if (!games[id-1]) return;
+    const opt = race ? raceOptions(source,settings.colours) : trainingOptions(id);
+    if (!opt) {toast("This run is unavailable for the current settings.");return;}
+    opt.quick = race || a.hasAttribute("data-quick");
     const inAssessment =
-      assessment &&
+      !race && assessment &&
       id ===
         [16, 2, 24].find(
           (g) =>
@@ -1206,20 +1253,20 @@ document.addEventListener("click", async (e) => {
       opt.mode = games[id - 1].modes[0];
       opt.assessment = assessment;
     }
-    if (!games[id - 1]) return;
-    if (!engine) {
-      const buttons = [...root.querySelectorAll("[data-start]")];
+    if (!engine || race) {
+      const buttons = [...root.querySelectorAll("[data-start],[data-race]")];
       buttons.forEach(button => { button.disabled = true; });
-      if (games[id - 1].audio && settings.volume) void unlock();
+      if ((games[id - 1].audio || opt.mode.includes("Auditory")) && settings.volume) void unlock();
+      const requestedRoute = location.hash;
       try {
-        await loadEngine();
+        await Promise.all([loadEngine(),id===2 ? loadFlankerView() : null]);
       } catch {
         toast("Game files could not load. Check your connection and try again.");
         return;
       } finally {
         buttons.forEach(button => { button.disabled = false; });
       }
-      if (!a.isConnected || location.hash !== "#/exercise/" + id) return;
+      if (!a.isConnected || location.hash !== requestedRoute) return;
     }
     engine.launch(
       games[id - 1],
@@ -1238,7 +1285,7 @@ document.addEventListener("click", async (e) => {
             "Browser storage is full. This result is available for this visit.",
           );
       },
-      () => intro(id),
+      () => race ? render() : intro(id),
     );
   }
 });

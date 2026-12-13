@@ -3,7 +3,9 @@ import { roundStats, stageStyle } from "./stages.js";
 import { artFamily, answerArt, firewallCue, firewallGuide } from "./game-art.js";
 import { addTutorialCheck } from "./tutorial.js";
 import { labs, settings, read, write, esc, history, dayKey } from "./data.js";
-import { buildTrial } from "./trials.js";
+import { signalSchedule, totalFor } from "./races.js";
+import { ghostHud } from "./race-view.js";
+import { buildTrial, shuffle } from "./trials.js";
 import { icon } from "./icons.js";
 import { unlock, stopAudio, tone, prepareVoices } from "./sound.js";
 import { groups, reviewPool } from "./content.js";
@@ -18,27 +20,6 @@ export function stopSession() {
   document.body.classList.remove("in-session");
 }
 const fluencyWords = text => text.toLocaleLowerCase().split(/[,;\n\s]+/).map(trim).filter(Boolean);
-const totalFor = (id, mode) =>
-  id === 30 ? ([20, 50, 100, 120].includes(parseInt(mode, 10)) ? parseInt(mode, 10) : 20) : ({
-    3: 30,
-    4: 24,
-    7: 5,
-    9: 99999,
-    11: 3,
-    21: 16,
-    23: 5,
-    25: 16,
-    26: 12,
-    27: 12,
-    28: 3,
-    31: 1,
-    33: 5,
-    35: 8,
-    37: 3,
-    38: 10,
-    39: 5,
-    40: 3,
-  })[id] || 10;
 const trim = (s) =>
   s
     .toLocaleLowerCase()
@@ -75,6 +56,7 @@ export function launch(game, opt, host, onSave, onExit) {
         date: new Date().toISOString(),
         localDay: dayKey(),
         variant: opt.variant || "",
+        ...(opt.ghost && !S.practice ? {ghostId:opt.ghost.id} : {}),
         stairStreak: S.streak,
         game: game.id,
         mode: opt.mode,
@@ -251,7 +233,8 @@ export function launch(game, opt, host, onSave, onExit) {
     S.practice = practice;
     S.memory = {};
     S.index = 0;
-    const last = !practice && !opt.assessment && history().find(s => !s.assessment && s.game === game.id && s.mode === opt.mode && (s.variant || "") === (opt.variant || "") && s.trials.some(t=>typeof t.correct==="boolean"));
+    if (opt.ghost && !practice) S.memory.ghostSignals = signalSchedule(opt.ghost,shuffle);
+    const last = !practice && !opt.assessment && history().find(s => !s.assessment && !s.ghostId && s.game === game.id && s.mode === opt.mode && (s.variant || "") === (opt.variant || "") && s.trials.some(t=>typeof t.correct==="boolean"));
     S.streak = Math.max(0,Math.min(2,Number(last?.stairStreak)||0));
     S.level = opt.assessment ? 1 : Math.max(1,Math.min(7,Number(last?.level)||Number(settings.level)||1));
     S.total = practice
@@ -381,6 +364,8 @@ export function launch(game, opt, host, onSave, onExit) {
       ready = false,
       t0 = 0,
       interval;
+    const ghostTrial = !S.practice && opt.ghost?.trials[S.index];
+    if (ghostTrial) S.level = ghostTrial.level;
     S.beforeMemory = structuredClone(S.memory);
     const t = buildTrial({
       id: game.id,
@@ -397,7 +382,7 @@ export function launch(game, opt, host, onSave, onExit) {
     const pacedGames = [1,8,10,15,23,24,26,27,29,30,33,34,36,38];
     if (!S.practice && !opt.assessment && S.level>1 && pacedGames.includes(game.id) && !t.input && t.answer !== null && !t.auto) {
       const words=t.choices.join(" ").split(/\s+/).length;
-      t.windowSeconds=Math.ceil((9+words*.55)*(1.12-S.level*.085));
+      t.windowSeconds=ghostTrial?.windowSeconds ?? Math.ceil((9+words*.55)*(1.12-S.level*.085));
       t.auto=t.windowSeconds*1000;
     }
     const later = (ms, fn) => {
@@ -442,7 +427,7 @@ export function launch(game, opt, host, onSave, onExit) {
         : (100 * S.index) / S.total;
     const measured = t.answer !== null;
     const scenic = ![2,3,6,16,17,18,19,29,32].includes(game.id);
-    const drawStats = () => roundStats(S, measured);
+    const drawStats = () => ghostTrial ? ghostHud(S) : roundStats(S, measured);
     host.innerHTML =
       titlebar() +
       '<section class="sessionpanel panel exercise-screen' + (scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
@@ -593,6 +578,7 @@ export function launch(game, opt, host, onSave, onExit) {
         level: S.level,
       };
       for (const k of [
+        "windowSeconds",
         "condition",
         "flankerRow",
         "ruleType",
@@ -637,7 +623,7 @@ export function launch(game, opt, host, onSave, onExit) {
       }
       if (!S.practice) {
         S.trials.push(rec);
-        if (!opt.assessment && typeof ok === "boolean") {
+        if (!opt.assessment && !ghostTrial && typeof ok === "boolean") {
           S.streak = ok ? S.streak + 1 : 0;
           if (S.streak >= 3) {
             S.level = Math.min(7, S.level + 1);

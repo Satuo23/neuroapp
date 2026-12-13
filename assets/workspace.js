@@ -87,7 +87,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     [32, "Work the night desk. Find the meaning, check the evidence, and send your story to print."],
     [29, "Power the reactor with synonyms, opposites, and words in context."]
   ];
-  function render({games, labs, plan, sessions, all, progress, icon, esc, art}) {
+  function render({games, labs, plan, sessions, all, progress, icon, esc, art, pilotLink, finish}) {
     const done = new Set(sessions.map(s => s.game));
     const rows = plan.map(id => {
       const game = games[id-1];
@@ -97,8 +97,8 @@ globalThis.NeuroforgeWorkspace = (() => {
       const game=games[id-1];
       return `<button type="button" data-feature="${i}" aria-pressed="false"><img alt="" src="${thumbnail(game,art,80)}"><span>${esc(game.name)}</span></button>`;
     }).join("");
-    return `<div class="arc-hub studio-home ${all.length?"returning":""}">
-      <header class="arc-page-title lab-welcome"><h1>Cognitive Lab</h1><p>Train attention, speed, and language with short daily games.</p></header>
+    return `<div data-finish="${finish}" class="arc-hub studio-home ${all.length?"returning":""}">
+      <header class="arc-page-title lab-welcome"><div><h1>Cognitive Lab</h1><p>Train attention, speed, and language with short daily games.</p></div>${pilotLink}</header>
       <div class="studio-lead">
         <section class="studio-feature" aria-label="Featured games">
           <div class="arc-spot"><div class="arc-spot-content" aria-live="polite"></div></div>
@@ -121,7 +121,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       </section>
       </div>`;
   }
-  function connect(root,{games,labs,icon,esc,art,read,write,all,progress}) {
+  function connect(root,{mastery,games,labs,icon,esc,art,read,write,all,progress}) {
     const $ = selector=>root.querySelector(selector);
     progress.celebrate(root);
     let slide = all.length % features.length, lab = -1, limit = 6;
@@ -144,7 +144,7 @@ globalThis.NeuroforgeWorkspace = (() => {
         const palette = cardPalette(g.id);
         return `<article class="arc-game card-type-${g.lab}" style="--category:${color[g.lab]};--card-primary:${palette.primary};--card-secondary:${palette.secondary}">
         <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover">${cardArt(g)}<span class="arc-duration">${icon("clock",11)} ${g.minutes} min</span></div>
-        <div class="arc-game-info"><span class="arc-category"><i></i>${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p></div>${progress.card(g,all)}<span class="card-play">${icon("play",13)} Play</span></a>
+        <div class="arc-game-info"><span class="arc-category"><i></i>${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${icon("play",13)} Play</span></a>
         <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p tabindex="0">${esc(g.how)}</p><a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}">${icon("play",13)} Play</a></div>
         <button class="card-flip" type="button" data-flip aria-expanded="false" aria-label="Show details for ${esc(g.name)}">Details ↻</button>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`;}).join("");

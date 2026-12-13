@@ -21,6 +21,7 @@ const homeArt = new Set([
 ]);
 const homeScripts = new Set([
   "accounts", "feedback", "install", "media-map", "progress", "start", "workspace",
+  "modules/trends", "modules/career", "modules/pilot", "modules/races", "modules/race-view",
   "modules/app", "modules/stages", "modules/data", "modules/game-art", "modules/icons", "modules/metrics", "modules/sound",
 ].map(name => `assets/${name}.js`));
 const core = files.filter(file => (/\.(html|css|woff2|webmanifest)$/.test(file) && !file.startsWith("assets/flanker/")) || homeScripts.has(file) ||

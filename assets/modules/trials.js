@@ -414,7 +414,7 @@ export function buildTrial(c) {
       const colours = [["cyan","#6ef5fa","C"],["amber","#ffd379","A"],["violet","#d7aaff","V"]];
       const shape = level-1, hue = shape % colours.length;
       const [cols,rows] = [[4,3],[4,4],[5,4],[5,5],[6,5],[6,6],[7,6]][shape];
-      const size = cols*rows, exists = coin(), hit = exists ? ri(0,size-1) : -1;
+      const size = cols*rows, exists = c.memory.ghostSignals?.[n] ?? coin(), hit = exists ? ri(0,size-1) : -1;
       const conjunction = mode === "Conjunction search";
       const glyph = (s,h) => '<span class="hunter-glyph" style="color:'+colours[h][1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[s][1]+'"/></svg>'+(settings.colours?'<sup>'+colours[h][2]+'</sup>':'')+'</span>';
       const callsign = colours[hue][0]+" "+shapes[shape][0];
@@ -914,7 +914,7 @@ export function buildTrial(c) {
       const l = c.opt.numberLevel + (level-1)*0.5,
         op =
           mode === "Mixed"
-            ? pick([
+            ? c.opt.ghost?.trials[n].condition ?? pick([
                 "Addition",
                 "Subtraction",
                 "Multiplication",

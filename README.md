@@ -43,6 +43,18 @@ The server checks the incoming Host against `PUBLIC_ORIGIN` and checks the Origi
 - **Training History → Export CSV** downloads trial measurements. The **Install app** button uses the supported browser’s install prompt or displays device instructions.
 - Account access uses usernames and passwords. The application currently has no email-based password recovery or subscription billing.
 
+## Player profile and ghost races
+
+Open **Player profile** to track weekly missions, mastery and XP. Every completed training session earns 40 XP plus up to 40 for accuracy. The first daily session earns 10 extra XP, each weekly mission earns 30, and a ghost win earns 20. Every 200 XP grants a level. Missions reset on Monday using local training dates. Players can pin badges and choose card finishes. Both selections sync with account settings.
+
+XP, mastery and rewards are calculated from session IDs and saved trials. No migration is required. Reloading or importing the same session does not duplicate rewards. Assessments, tutorial rounds and unfinished sessions do not earn XP. Scored games award Bronze at 70%, Silver at 85% and Gold at 95%. Three Gold runs unlock Platinum. Five Gold runs across three or more days unlock Diamond. For detection games with both targets and non-targets, the hit and hold rates have equal weight.
+
+For a quick race, complete **Lightspeed → Visual** and select **Race your ghost** on the results screen. A race repeats the mode, setup and recorded difficulty levels with fresh prompts. Accuracy decides the winner, then median time on correct responses. A race saves its own trials and a reference to the original session. It contributes to activity, XP and mastery while keeping adaptive difficulty and personal records separate. The replay shows the scores after each round. Older records missing the required round details stay in history.
+
+Open **Performance → Track your training** to compare up to 12 completed runs with the same game, mode, variant and colour cue setting. Select accuracy, median time or time spread, then tap a point or move the slider to inspect a result. The comparison uses the first and last runs shown. Average level provides context when the game has adapted. Missing times are never counted as zero. Time spread is the sample standard deviation of at least three timed correct responses.
+
+Races are available in 33 games. Focus Endurance, Attention Training Technique, Rule Architect and the six reflection, writing and self-rated exercises lack a comparable fixed course or objective score. A change to colour cues can also make a previous run ineligible.
+
 ## Offline play and release size
 
 The first visit saves the home screen. Games and recordings are cached as players use them. To take the full arcade offline, open **Settings → Save games offline** while connected and wait for confirmation. Installing the app also requests the full library.
