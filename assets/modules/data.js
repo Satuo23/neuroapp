@@ -150,7 +150,7 @@ const rows = [
     0,
     "Distributed attention",
     "Attention can maintain the identities of several moving objects after they become visually identical.",
-    "Remember the highlighted particles. Select them after the movement ends.",
+    "Remember the highlighted asteroids. Select them after the movement ends.",
     "mot",
   ],
   [
@@ -192,7 +192,7 @@ const rows = [
     0,
     "Pitch discrimination",
     "Comparing a target tone against an auditory reference recruits short-term pitch representations.",
-    "Listen to the reference and probe. Decide if their pitches match.",
+    "Listen to the reference and probe. Decide if their pitches match. A correct call takes you 350 m deeper.",
     "attention",
   ],
   [
@@ -209,7 +209,7 @@ const rows = [
     0,
     "Temporal sequencing",
     "Remembering intervals between sounds supports comparison of successive rhythmic patterns.",
-    "Listen to the two rhythms. Decide whether the patterns match.",
+    "Compare two rhythms. In practice, replay each track after answering to hear the difference.",
     "attention",
   ],
   [
@@ -276,7 +276,7 @@ const rows = [
     1,
     "Calculation fluency",
     "Solving arithmetic problems combines learned numerical facts and working memory.",
-    "Choose the correct answer. Number difficulty and response deadline can be adjusted separately.",
+    "Correct answers charge a cell and cool the reactor. Mistakes raise heat by two. Adjust number difficulty and the response deadline separately.",
     "hick",
     "Mixed|Addition|Subtraction|Multiplication|Division|Comparison",
   ],
@@ -497,6 +497,10 @@ export function write(key, value) {
 export const defaultSettings = {
   name: "Researcher",
   volume: 35,
+  music: 36,
+  effects: 64,
+  voice: 100,
+  haptics: true,
   stereo: true,
   motion: matchMedia("(prefers-reduced-motion: reduce)").matches,
   contrast: false,

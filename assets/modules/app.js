@@ -12,7 +12,7 @@ import { badges, career, styleFor } from "./career.js";
 import { topics, variantFor, raceOptions } from "./races.js";
 import { challenge, connectDock, connectReplay, raceReport, raceHistory } from "./race-view.js";
 import { pilotLink, profileView, rewards } from "./pilot.js";
-import { stageStyle, resultBanner } from "./stages.js";
+import { stageStyle, resultBanner, voyageReward, voyageShelf, voyages } from "./stages.js";
 import { artFamily, firewallGuide } from "./game-art.js";
 import {
   labs,
@@ -32,7 +32,7 @@ import {
 } from "./data.js";
 import { icon } from "./icons.js";
 import { metrics, renderChart } from "./metrics.js";
-import { tone, unlock, stopAudio } from "./sound.js";
+import { tone, unlock, stopAudio, score, accent } from "./sound.js";
 const accounts = globalThis.NeuroforgeAccounts, progress = globalThis.NeuroforgeProgress;
 const activePlan=()=>availablePlan(savedPlan(),access().full);
 const root = document.querySelector("#app");
@@ -210,7 +210,7 @@ function dashboard() {
 function profile(part) {
   const player=career(history());
   shell(profileView(player,part,accounts.user,trophyCount()),"Player profile","profile");
-  if(!part||part==="overview")root.querySelector(".pilot-nav").insertAdjacentHTML("afterend",trophyShelf());
+  if(!part||part==="overview")root.querySelector(".pilot-nav").insertAdjacentHTML("afterend",trophyShelf()+voyageShelf(player.runs));
   connectDock(root,player.runs);
   const filters=root.querySelectorAll("[data-mastery-filter]");
   for(const button of filters) button.onclick=()=>{
@@ -328,6 +328,18 @@ let engine;
 function loadEngine() {
   return import("./engine.js").then(module => (engine = module));
 }
+let fieldStyle;
+function loadField(id){
+  if(!voyages[id])return;
+  return fieldStyle??=new Promise((resolve,reject)=>{
+    const sheet=document.createElement("link");
+    sheet.rel="stylesheet";
+    sheet.href="./assets/odyssey.css";
+    sheet.onload=resolve;
+    sheet.onerror=()=>{sheet.remove();fieldStyle=null;reject(new Error("Scene unavailable"));};
+    document.head.append(sheet);
+  });
+}
 let flankerStyleReady;
 async function loadFlankerView() {
   flankerStyleReady ??= new Promise((resolve, reject) => {
@@ -439,6 +451,7 @@ async function intro(id) {
     g.name,
     "lab/" + l.id,
   );
+  if(!assessment && !g.audio)score(g.lab);
   if (flanker) flanker.connectBriefing(root);
   if([4,16].includes(id)&&!assessment)
     root.querySelector(".game-details").insertAdjacentHTML("beforebegin",shortLink(id,fleet(career(history()))));
@@ -837,6 +850,10 @@ function settingsPage() {
       '%</output><input type="range" min="0" max="100" value="' +
       settings.volume +
       '" data-setting="volume"></label>' +
+      ["music","effects","voice"].map(k=>`<label class="field">${k[0].toUpperCase()+k.slice(1)} <output id="${k}-out">${settings[k]}%</output><input type="range" min="0" max="100" value="${settings[k]}" data-setting="${k}"></label>`).join("") +
+      toggle("haptics","Haptic feedback","Short pulses after responses on supported devices.") +
+      '<p class="note">Music plays in worlds and briefings. Listening trials keep only their required cues. Master volume controls all sound.</p>'+
+      '<div class="row-actions"><button data-action="music" class="btn secondary">Preview music</button><button data-action="effects" class="btn secondary">Test reward</button></div>'+
       toggle(
         "stereo",
         "Stereo spatialisation",
@@ -939,6 +956,7 @@ async function playEvent(page){
   }
 }
 function render() {
+  stopAudio();
   stopEvent?.();stopEvent=null;
   const next = location.hash.replace(/^#\/?/, "") || "home";
   if (engine?.sessionActive()) engine.stopSession();
@@ -951,13 +969,14 @@ function render() {
   route = next;
   const [page, part] = route.split("/");
   if (page === "home") dashboard();
-  else if (["circuit","revenge","transmission"].includes(page))playEvent(page);
+  else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);
   else if (page === "exercise") intro(Number(part));
   else if (page === "universe") {
     const player=career(history());
     shell(universeView(player,part),"Universe","universe");
     connectUniverse(root,player,toast);
+    score(Number(root.querySelector('[data-orbit][aria-pressed="true"]')?.dataset.orbit)||0);
     root.querySelector(".sky-wrap>header").insertAdjacentHTML("afterend",shortLink(0,fleet(player)));
     root.querySelector(".sky-wrap").insertAdjacentHTML("beforeend",eventRow());
   }
@@ -1076,11 +1095,12 @@ async function resultsPage(s) {
   const collection=award&&[4,6,16,19].includes(s.game)?fleet(player):null;
   const finale=award?victory(s,player,activePlan(),m,!!raceOptions(s,settings.colours),justFinished===s.id,collection):"";
   const journeyReport=collection?missionCard(s,collection):"";
+  if(justFinished===s.id&&award)accent(award.unlocks.length||award.level>award.prevLevel?"unlock":"finish",0,g.lab);
   justFinished=null;
   const racePanel = s.ghostId && s.completed!==false ? raceReport(s,award?.race) : "";
   shell(
     (finale || echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
-      photoFinish(s,award?.race) +
+      voyageReward(s) + photoFinish(s,award?.race) +
       (finale ? '<details class="ft-review"><summary>Full run details and rewards</summary>':"") +
       (finale && edition ? editionHeading : "") + journeyReport +
       rewards(award) + racePanel + expeditionReport(s,player) + campaignResult(s,all) +
@@ -1269,10 +1289,12 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const a = e.target.closest(
-    "[data-action],[data-filter],[data-start],[data-test],[data-result],[data-race]",
+    "[data-action],[data-filter],[data-start],[data-test],.historyrow[data-result],[data-race]",
   );
   if (!a) return;
   const ac = a.dataset.action;
+  if(ac==="music"){stopAudio();score(1,true);}
+  if(ac==="effects"){stopAudio();if(await unlock()&&a.isConnected)accent("unlock");}
   if (ac === "menu") {
     document.body.classList.toggle(
       innerWidth < 900 ? "menu-open" : "sidebar-hidden",
@@ -1319,6 +1341,8 @@ document.addEventListener("click", async (e) => {
     );
   }
   if (a.dataset.start || a.dataset.race) {
+    stopAudio();
+    if(settings.volume)void unlock();
     const race = a.hasAttribute("data-race");
     const source = race && history().find(s=>s.id===a.dataset.race);
     const id = race ? source?.game : Number(a.dataset.start);
@@ -1349,7 +1373,7 @@ document.addEventListener("click", async (e) => {
       opt.assessment = assessment;
     }
     const checkAccess=accounts.user&&access().mode!=="preview";
-    if (!engine || race || checkAccess) {
+    if (!engine || race || checkAccess || voyages[id]) {
       const buttons = [...root.querySelectorAll("[data-start],[data-race]")];
       buttons.forEach(button => { button.disabled = true; });
       if ((games[id - 1].audio || opt.mode.includes("Auditory")) && settings.volume) void unlock();
@@ -1359,7 +1383,7 @@ document.addEventListener("click", async (e) => {
           try{await accounts.request("launch",{owner:accounts.user.id,game:id,race,day:dayKey()});}
           catch(error){toast(error.message);return;}
         }
-        await Promise.all([loadEngine(),id===2 ? loadFlankerView() : null]);
+        await Promise.all([loadEngine(),loadField(id),id===2 ? loadFlankerView() : null]);
       } catch {
         toast("Game files could not load. Check your connection and try again.");
         return;
@@ -1405,10 +1429,11 @@ document.addEventListener("input", (e) => {
     query = e.target.value;
     libraryList();
   }
-  if (e.target.dataset.setting === "volume") {
-    settings.volume = Number(e.target.value);
-    document.querySelector("#vol-out").textContent = settings.volume + "%";
-    settingsSave();
+  if (["volume","music","effects","voice"].includes(e.target.dataset.setting)) {
+    stopAudio();
+    const k=e.target.dataset.setting;
+    settings[k]=Number(e.target.value);
+    document.getElementById((k==="volume"?"vol":k)+"-out").textContent=settings[k]+"%";
   }
 });
 document.addEventListener("change", (e) => {
@@ -1417,7 +1442,7 @@ document.addEventListener("change", (e) => {
     settings[k] =
       e.target.type === "checkbox"
         ? e.target.checked
-        : ["volume", "voiceRate"].includes(k)
+        : ["volume","music","effects","voice", "voiceRate"].includes(k)
           ? Number(e.target.value)
           : e.target.value;
     settingsSave();

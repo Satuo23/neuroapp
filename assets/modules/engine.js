@@ -1,5 +1,5 @@
 import { bindChoiceControls } from "./choice-controls.js";
-import { roundStats, stageStyle } from "./stages.js";
+import { roundStats, stageStyle, voyages } from "./stages.js";
 import { artFamily, answerArt, firewallCue, firewallGuide } from "./game-art.js";
 import { addTutorialCheck } from "./tutorial.js";
 import { labs, settings, read, write, esc, history, dayKey } from "./data.js";
@@ -7,7 +7,7 @@ import { signalSchedule, totalFor } from "./races.js";
 import { ghostHud } from "./race-view.js";
 import { buildTrial, shuffle } from "./trials.js";
 import { icon } from "./icons.js";
-import { unlock, stopAudio, tone, prepareVoices } from "./sound.js";
+import { unlock, stopAudio, tone, prepareVoices, accent } from "./sound.js";
 import { groups, reviewPool } from "./content.js";
 let live = null,
   cancelCurrent = () => {};
@@ -104,6 +104,9 @@ export function launch(game, opt, host, onSave, onExit) {
     if (status) status.textContent = message;
   }
   async function enableSound() {
+    if (!settings.voice && (opt.mode==="Auditory Stroop" || game.id===15 && opt.mode==="Speech")) {
+      soundStatus("Voice is muted. Raise Voice in Settings to hear spoken cues.");return false;
+    }
     if (game.id === 13 && !settings.stereo) {
       soundStatus("Enable stereo to hear which side the signal comes from.");
       return false;
@@ -428,17 +431,23 @@ export function launch(game, opt, host, onSave, onExit) {
           )
         : (100 * S.index) / S.total;
     const measured = t.answer !== null;
+    const path=voyages[game.id];
+    const phase=Math.min(2,Math.floor(S.index*3/S.total));
+    const hits=S.trials.filter(r=>r.correct).length;
+    const journey=path?`<div class="od-chart"><b>${path[phase+1]}</b>
+      <i aria-hidden="true">${[0,1,2].map(i=>`<em class="${i<=phase?"on":""}"></em>`).join("")}</i>
+      <span>${S.practice?"Practice":game.id===40?"Garden walk":game.id===12?hits*350+" m":game.id===41?hits+" seals":game.id===14?hits+" tracks":game.id===20?hits+" scans":game.id===7?hits+" crossings":game.id===42?hits+" orbits":hits+" cells"}</span></div>`:"";
     const scenic = ![2,3,6,16,17,18,19,29,32].includes(game.id);
     const drawStats = () => ghostTrial ? ghostHud(S) : roundStats(S, measured);
     host.innerHTML =
       titlebar() +
-      '<section class="sessionpanel panel exercise-screen' + (scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
+      '<section class="sessionpanel panel exercise-screen' + (path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
       badge(S.practice ? "Practice" : opt.assessment ? "Assessment" : opt.mode === "Standard" ? game.ability : opt.mode) +
       '<span class="mono">' +
       (game.id === 9 && !S.practice ? '' : 'Trial ') + totalLabel +
       '</span><button class="small-link" data-pause><i class="pause-symbol" aria-hidden="true"></i>Pause</button></div><div class="progressline"><i style="width:' +
       progress +
-      '%"></i></div><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '"><h2 id="prompt">' +
+      '%"></i></div><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '">' + journey + '<h2 id="prompt">' +
       (t.focusBadge ? '<span class="' + esc(t.focusBadge.style) + '">' + esc(t.focusBadge.label) + '</span> ' : '') +
       esc(t.prompt) +
       '</h2><div id="stim">' +
@@ -619,6 +628,7 @@ export function launch(game, opt, host, onSave, onExit) {
       if (t.fluency) rec.condition = t.fluency.category;
       if (typed) rec.response = typed;
       t.onAnswer?.(ok, area);
+      if (!hasAudio && !opt.assessment && ok!==null && game.id!==9) accent(ok?"hit":"miss",0,game.lab);
       t.onText?.(typed);
       if (ok === false && t.word && !S.practice) {
         const deck = read("vocabulary", {});
@@ -956,6 +966,7 @@ export function launch(game, opt, host, onSave, onExit) {
         )
           return;
         let i = +e.key - 1;
+        if (e.key === " " && e.target.closest(".orb")) return;
         if (e.key === " " && t.choices.length === 1) i = 0;
         if (Number.isInteger(i) && i >= 0 && i < t.choices.length) {
           e.preventDefault();

@@ -36,6 +36,7 @@ export function tone(
   shape = "sine",
   delay = 0,
   power = 0.55,
+  endHz = 0,
 ) {
   if (!ctx || ctx.state !== "running" || settings.volume <= 0) return;
   const o = ctx.createOscillator(),
@@ -44,6 +45,10 @@ export function tone(
   let last = g;
   o.type = shape;
   o.frequency.value = Math.max(80, Math.min(1900, hz));
+  if(endHz){
+    o.frequency.setValueAtTime(hz,t);
+    o.frequency.exponentialRampToValueAtTime(endHz,t+len);
+  }
   if (ctx.createStereoPanner) {
     const p = ctx.createStereoPanner();
     p.pan.value = settings.stereo ? pan : 0;
@@ -280,7 +285,7 @@ export async function recordedVoice(text, rate = 1, signal) {
     const clip = await loadVoice(text);
     if (generation !== playbackGeneration || signal?.aborted) return false;
     const source = ctx.createBufferSource(), gain = ctx.createGain();
-    gain.gain.value = settings.volume / 100;
+    gain.gain.value = settings.volume * settings.voice / 10000;
     source.buffer = clip;
     source.playbackRate.value = rate;
     source.connect(gain); gain.connect(master);
@@ -316,7 +321,7 @@ export function speak(text, onFailure = () => {}) {
     line.voice = voice;
     line.lang = settings.accent;
     line.rate = settings.voiceRate;
-    line.volume = settings.volume / 100;
+    line.volume = settings.volume * settings.voice / 10000;
     line.onstart = () => clearTimeout(timer);
     line.onerror = fallback;
     line.onend = () => {live = false;clearTimeout(timer);};
@@ -325,6 +330,7 @@ export function speak(text, onFailure = () => {}) {
   } catch { fallback(); }
 }
 export function stopAudio() {
+  scoreGeneration++;
   playbackGeneration++;
   cancelVoice();
   for (const stop of [...pending]) stop();
@@ -338,3 +344,54 @@ export function stopAudio() {
   active.clear();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
 }
+
+// Keep decorative audio on the same cancellation clock as measured cues.
+// Each phrase is scheduled in Web Audio time. Tracks 6–11 belong to the guardians.
+let scoreGeneration=0;
+const themes=[
+  [220,.63,[0,7,14,19,16,11,7,14]],
+  [146.83,.34,[0,12,7,15,10,19,7,17]],
+  [164.81,.56,[0,3,10,14,15,10,7,3]],
+  [196,.41,[0,9,4,14,11,16,4,9]],
+  [261.63,.82,[0,7,9,4,12,14,9,7]],
+  [246.94,.55,[0,4,7,14,19,16,12,7]],
+  [155.56,.51,[12,0,15,0,7,14,7,0]],
+  [123.47,.38,[0,3,7,0,10,7,0,3]],
+  [196,.32,[12,0,12,7,12,3,12,1]],
+  [174.61,.46,[0,1,8,13,13,8,1,0]],
+  [110,.64,[0,7,12,6,0,7,18,12]],
+  [130.81,.33,[0,7,14,19,15,7,10,17]]
+];
+export async function score(id=0,once=false){
+  stopAudio();
+  const generation=scoreGeneration;
+  if(!settings.music||!settings.volume||document.hidden||navigator.userActivation?.hasBeenActive===false)return;
+  if(!await unlock()||generation!==scoreGeneration)return;
+  const [root,beat,pattern]=themes[id]||themes[0];
+  let variation=0;
+  function bar(){
+    if(generation!==scoreGeneration||document.hidden)return;
+    const amp=settings.music/100, key=root*2**([0,-5,-2,-7][variation++%4]/12);
+    tone(key/2,beat*7,0,"sine",0,amp*.18);
+    pattern.forEach((note,i)=>{
+      const pan=Math.sin(i*1.7)*.62;
+      tone(key*2**(note/12),beat*(i%2?.39:.77),pan,id>5?"triangle":"sine",i*beat,amp*.16);
+      if(i%2===0)tone(key*2**(note/12),beat*.7,-pan,"sine",(i+.64)*beat,amp*.052);
+    });
+  }
+  bar();
+  if(!once)loops.add(setInterval(bar,beat*8000));
+}
+export function accent(kind,pan=0,world=0){
+  if(settings.haptics&&typeof navigator!=="undefined"&&navigator.userActivation?.hasBeenActive){
+    navigator.vibrate?.(kind==="unlock"?[20,35,30]:kind==="miss"?24:10);
+  }
+  const gain=settings.effects/100;
+  if(!gain||!settings.volume)return;
+  const key=themes[world]?.[0]||220;
+  const notes={hit:[2,3],miss:[1,.78],finish:[1,1.5,2,2.5],unlock:[1,1.5,2,2.5,3,4],boost:[1,1.25,1.5,2],break:[1.5,1,.75]}[kind]||[];
+  if(kind==="boost")tone(82,.36,pan,"triangle",0,.34*gain,270);
+  if(kind==="boost"||kind==="break")noise(.44,kind==="boost"?840:380,pan,.42*gain);
+  notes.forEach((pitch,i)=>tone(key*pitch,notes.length>3?.24:.1,pan||Math.sin(i*2)*.36,"triangle",i*(notes.length>3?.096:.052),gain*.22));
+}
+if(typeof document!=="undefined")document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAudio();});

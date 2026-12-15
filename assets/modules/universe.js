@@ -1,3 +1,4 @@
+import {score} from "./sound.js";
 import { games,labs,settings,write,esc } from "./data.js";
 import { icon } from "./icons.js";
 import { access,canPlay } from "./membership.js";
@@ -109,6 +110,7 @@ export function connectUniverse(root,c,toast) {
       toast(view.querySelector(".sky-foot").textContent);
     }else{
       for(const b of view.querySelectorAll("[data-orbit]")) b.setAttribute("aria-pressed",String(b===target));
+      score(i);
       window.history.replaceState(null,"","#/universe/"+i);
       const graphs=view.querySelectorAll(".sky-traces");
       graphs[0].outerHTML=chart(list,i,positions,false);

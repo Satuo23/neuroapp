@@ -1,3 +1,4 @@
+@import url("./apex.css");
 /* Event screens share the same non-competitive shell. */
 .ft-game{--ice:#96f8ea;--paper:#ffdfa2;--line:#364866;max-width:800px;margin:0 auto;color:#edf6ff}
 .ft-game button{color:inherit;font-family:var(--sans);cursor:pointer;touch-action:manipulation}

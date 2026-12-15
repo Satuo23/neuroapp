@@ -88,13 +88,21 @@ Races are available in 33 games. Focus Endurance, Attention Training Technique, 
 
 Open **Cognitive Lab → Special events**, or find an event in the Hangar. The home banner resumes the most recently advanced unfinished adventure. The daily programme has its own checklist.
 
+- **Lightspeed Grand Prix** at `#/prix` runs five circuits against five simulated rivals. Wait for LAUNCH, then tap or press Space. Early and missed starts cost 1,800 ms. The best nine-gate total on each planet earns 12, 9, 7, 5, 3 or 1 point. Ties in points go to the lower total time. Lead after five tracks to collect a monthly trophy. A new UTC month clears track standings and retains trophies, best sector splits and pilot memories.
+- **Impulse Firewall · Boss Universe** at `#/gauntlet` offers six encounters. Read the lane rule before each packet. Tap the indicated lanes, use keys 1–3, or press Space on a single lane. Five correct decisions in six earn a crest. Eclipse and The Architect have a high and low sound test and an equivalent visual mode. After six crests, Endless Survival gives three lives and shortens the response window each time all six bosses return.
 - **Planetary Cups** at `#/circuit` is a visual Lightspeed championship. Tap on LAUNCH or press Space. Each sector uses the mean of three clean launches. A miss or anticipation loses the sector. Win two sectors to unlock the next planet. Cups three and five award Tempest and Solstice.
 - **Sovereign’s Revenge** at `#/revenge` is a standalone duel. Follow the marked lane. Tap OPEN in the first two phases, then tap LOCK in the final phase. A checkpoint requires five correct decisions out of six and both decoys left untouched. The weekly Firewall crown still follows its original rules.
 - **The Last Transmission** at `#/transmission` is a five-chapter investigation. Select a tape and use the Evidence folder to verify a verdict. Reopening the case keeps the endings you collected.
 
-These three events save separate account preferences or guest checkpoints. They do not affect training XP, personal records, adaptive levels, daily goals or ghost comparisons. Choosing **Fly now** equips the ship and starts a normal Visual Lightspeed session. Closing a running event discards its partial phase, race or chapter.
+These five events save separate account preferences or guest checkpoints. They do not affect training XP, personal records, adaptive levels, daily goals or ghost comparisons. Choosing **Fly now** equips the ship and starts a normal Visual Lightspeed session. Closing a running event discards its partial phase, race or chapter.
 
 Game covers load in the library as compressed WebP files. Mastery adds engravings, metallic borders and animated foil to individual cards. Reduced motion removes animation. Run details and previously earned rewards remain available in Training History.
+
+## Mission badges and sound
+
+Multi-Object Tracking, Frequency Sentinel, Rhythm Decoder, Neural Scanner, Mental Arithmetic Reactor, Matrix Atlas and Orbital Balance award a mission badge for at least 80% correct in a completed session. Steady Observer awards one for completing a garden walk. The profile builds this collection from saved training history, including earlier sessions. Reactor heat is visual feedback and has no scoring penalty.
+
+Settings includes master volume, independent music, effect and voice levels, stereo panning and optional vibration. Music accompanies world selection and briefings. Required tone cues follow master volume so muting music or reward sounds preserves the listening tasks. Pitch and rhythm comparisons are revealed after answering. In practice, replay each track separately.
 
 ## Offline play and release size
 

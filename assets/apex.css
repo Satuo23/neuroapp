@@ -1,0 +1,121 @@
+/* Grand Prix and the Firewall campaign share an edge-to-edge flight deck. */
+.ap-scene{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;min-height:280px;border-radius:20px;padding:20px;gap:12px;border:1px solid color-mix(in srgb,var(--accent),#26344b 60%);text-align:center;background:#0b1728;box-shadow:inset 0 0 33px #0b1224aa}
+.ap-scene:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#050d2459,transparent 40%,#060a19e8 98%),var(--road) center 45%/cover}
+.ap-scene>small,.ap-scene .ap-dash,.ap-sign,.ap-poles,.ap-rule,.ap-out{padding:7px 14px;color:#f3fbff;background:#050f20ec;border-radius:10px;border:1px solid #bbdcff66}
+#main .ap-scene h1{margin:0;text-shadow:0 2px 16px #07091d}
+#main .ap-scene p{margin:0;color:white;text-shadow:0 2px 6px #050713}
+.ap-greet{width:min(95%,386px);display:flex;align-items:center;text-align:left;gap:13px;padding:10px 13px;background:linear-gradient(120deg,#0c1a2fef,#070e23b8);border-radius:16px;border:1px solid #fff4;backdrop-filter:blur(7px)}
+.ap-greet i{width:76px;flex:none;border-radius:12px}
+.ap-greet b{color:var(--accent)}
+#main .ap-greet p{font:italic 16px/1.35 Georgia,serif;margin-top:4px}
+.ft-game .ap-link{display:flex;justify-content:center;align-items:center;padding:17px;gap:8px}
+.ap-table{margin:16px 0;padding:0;list-style:none}
+.ap-table li{display:flex;align-items:center;gap:14px;border-bottom:1px solid #35466f;padding:8px;font:13px var(--mono)}
+.ap-table strong{color:var(--pilot);font:650 15px var(--sans)}
+.ap-table li span{margin-left:auto;color:#ccdaff}
+.ap-table i,.ap-table svg{width:36px;flex:none;border-radius:7px}
+.ap-table li.ap-you,.ap-poles .ap-you{background:#154245;color:#a0ffed;border-radius:10px}
+.ap-table li>b:last-child{min-width:59px;text-align:right}
+.ap-champ{display:flex;align-items:center;gap:12px;color:#ffda91;background:#442c2d;padding:7px 13px;border-radius:13px;margin-top:8px}
+.ap-champ .fx-sprite{width:56px}
+.ap-race.ft-pad{height:clamp(345px,55svh,535px);padding:0;width:100%;background:#123}
+.ap-race.ft-pad:before{background:linear-gradient(180deg,#0a1c353b,transparent 50%,#0712207d),var(--road) center 54%/cover}
+.ap-canopy,.ap-lights,.ap-clouds{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ap-sign{position:absolute;top:13%;font:830 clamp(23px,4vw,41px)/1 var(--sans);letter-spacing:.04em;min-width:43%;border-color:#d1eeff8c;box-shadow:0 7px 27px #0008}
+.ap-race[data-phase=go] .ap-sign{background:#a8ffe3;color:#001328;border-color:#fff}
+.ap-race[data-phase=result] .ap-sign{color:var(--accent)}
+.ap-grid{position:absolute;inset:35% 6% 30%;display:grid;grid-template-columns:repeat(6,1fr);gap:1%}
+.ap-grid [data-pilot]{display:flex;flex-direction:column;position:relative;top:calc(var(--gap)*68%);align-items:center;gap:3px;min-width:0}
+.ap-grid .fx-vessel{width:calc(53% + var(--gap)*36%);filter:drop-shadow(0 5px 7px #030310ae)}
+.ap-grid [data-pilot="0"] .fx-vessel{filter:drop-shadow(0 0 9px #60fbcb)}
+.ap-grid small{color:var(--pilot);font:650 clamp(9px,1.1vw,14px)/1.3 var(--sans);text-transform:none;letter-spacing:0;background:#071128f2;position:relative;padding:3px 4px;border:1px solid #fff4;border-radius:5px}
+.ap-grid [data-pilot="0"]{order:3}
+.ap-grid [data-pilot="3"],.ap-grid [data-pilot="4"],.ap-grid [data-pilot="5"]{order:4}
+.ap-scene .ap-dash{position:absolute;bottom:4%;display:grid;gap:2px;width:max-content;min-width:32%;padding:6px 14px}
+.ap-dash b{color:#9dfbff;font:730 21px/1 var(--sans)}
+.ap-dash span{font:12px var(--mono)}
+.ap-poles{display:grid;grid-template-columns:repeat(6,1fr);margin:9px 0;padding:4px 2px}
+.ap-poles span{display:grid;text-align:center;font-size:12px;color:#bfccdf;gap:2px;padding:6px 2px}
+.ap-poles b{color:white}
+.ap-photo{gap:8px}
+.ap-stripe{width:96%;padding:5px 0;position:relative;background:linear-gradient(90deg,#10152ae8,#07183295);border-block:1px solid #fff6}
+.ap-stripe:before{content:"";position:absolute;left:78%;inset-block:0;width:20px;background:repeating-conic-gradient(#fff 0 25%,#101928 0 50%) 0 0 /20px 20px;opacity:.77}
+.ap-stripe div{display:flex;align-items:center;position:relative;height:62px;padding-left:10px}
+.ap-stripe .fx-vessel{position:absolute;width:62px;left:var(--finish);transform:translateX(-50%) rotate(90deg)}
+.ap-stripe b{font-size:12px;z-index:2;text-shadow:0 2px 7px #061129}
+.ap-clouds{opacity:.42;mask-image:linear-gradient(transparent,#000,transparent)}
+.ap-air-0{background:repeating-linear-gradient(108deg,transparent 0 126px,#fff7 129px,transparent 156px)}
+.ap-air-1,.ap-air-4{background:radial-gradient(circle,#efffff 1px,transparent 2px) 0 0 / 47px 65px,radial-gradient(circle,#bbecff 2px,transparent 3px) 0 0 / 95px 79px}
+.ap-air-4{filter:sepia(1)}
+.ap-air-2{background:radial-gradient(ellipse 2px 6px,#ffcc6c,transparent) 0 0/57px 83px,radial-gradient(circle,#ffb336 2px,transparent 4px) 0 0 /89px 33px}
+.ap-air-3{background:repeating-linear-gradient(111deg,#dde0ff98 0 1px,transparent 1px 30px);opacity:.22}
+.ap-lights{opacity:0;background:repeating-conic-gradient(from 30deg at 50% 48%,transparent 0 11deg,#c7f9ff99 11.1deg 11.5deg,transparent 11.6deg 16deg);mask-image:radial-gradient(transparent 39%,black)}
+.ap-guardian{height:clamp(254px,34svh,365px);text-align:left;align-items:start}
+.ap-guardian:before{background:linear-gradient(90deg,#02071bd6,transparent 55%),linear-gradient(0deg,#02091ae0,transparent 54%),var(--road) center 38%/cover}
+.ap-guardian>small,.ap-treasure>small{color:var(--accent)}
+#main .ap-guardian h1{font-size:clamp(34px,5vw,56px)}
+#main .ap-guardian p{font:italic 17px/1.3 Georgia,serif;margin-top:6px}
+.ap-roster{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.ap-roster button,.ap-listen button,.ap-endless{padding:6px 3px;min-height:44px;border-radius:11px;border:1px solid #374a6c;background:linear-gradient(130deg,#192843,#10192b);display:grid;place-items:center;gap:3px}
+.ap-roster button[aria-pressed=true],.ap-listen button[aria-pressed=true]{border-color:#7af0ff;background:#183442}
+.ap-roster button:disabled{filter:grayscale(.95);opacity:.65}
+.ap-roster button{font:12px var(--mono)}
+.ap-crest{display:block;width:min(46vw,190px);aspect-ratio:1;background:linear-gradient(150deg,#fff,var(--rim),#192335 62%,var(--rim));padding:4px;position:relative;clip-path:polygon(50% 0,94% 22%,94% 73%,50% 100%,6% 73%,6% 22%)}
+.ap-crest:before{content:"";display:block;width:100%;height:100%;background:var(--seal) center/cover;clip-path:inherit}
+.ap-crest.ap-mini{width:min(100%,78px);padding:2px}
+.ap-listen{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+.ft-game .ap-endless{width:100%;margin-top:10px;color:#ffdfa0;border-color:#b99057}
+.ap-combat{height:clamp(360px,57svh,567px);gap:11px;justify-content:end;--accent:#a3fbfc;padding:11px 13px}
+.ap-combat:before{background:linear-gradient(0deg,#05091d 5%,#06091bc4 29%,transparent 67%),var(--road) center 28%/cover}
+.ap-shell{position:absolute;inset:0;pointer-events:none}
+.ap-shield{display:flex;gap:5px;width:min(70%,340px);filter:drop-shadow(0 2px 5px #02040c)}
+.ap-shield i{flex:1;height:8px;border:1px solid #fff9;background:var(--accent);transform:skewX(-20deg);box-shadow:0 0 13px var(--accent)}
+.ap-shield .ap-crack{background:#0c172c;box-shadow:none}
+.ap-rule{font:680 16px/1.35 var(--sans);color:white}
+.ap-out{font:13px/1.3 var(--mono);min-height:34px}
+.ap-packets{display:flex;align-items:stretch;justify-content:center;gap:9px;width:100%}
+.ap-packets [data-lane]{min-height:87px;flex-basis:31%;max-width:210px;background:linear-gradient(160deg,#263650fa,#0a1831);border:1px solid #7b90b1;border-radius:13px;box-shadow:inset 0 2px #fff2;padding:8px 0;touch-action:manipulation}
+.ap-packets [data-lane]:has(+[hidden]):first-child{flex-basis:62%}
+.ap-packets [data-lane] b{font:800 clamp(19px,5vw,28px) var(--sans);letter-spacing:.02em}
+.ap-packets button:disabled{opacity:1}
+.ap-packets button.ap-real{outline:2px solid #fff0b6;color:#fff0b6}
+.ap-packets button.ap-tagged{background:#135045;border-color:#a1ffdb}
+.ap-combat[data-packet=hit] .ap-out{color:#9cffde}
+.ap-combat[data-packet=miss] .ap-out{color:#ffaeaf}
+.ap-treasure:before{background:linear-gradient(#071123ad,#071225ed),var(--road) center/cover}
+@keyframes ap-streak{0%{opacity:0}28%{opacity:.88}100%{opacity:0;transform:scale(1.6)}}
+@keyframes ap-fall{to{background-position:46px 154px,93px 170px}}
+@keyframes ap-stun{25%{filter:brightness(1.32);transform:translateY(-2%) scale(1.07)}}
+@keyframes ap-fly{from{transform:translateX(-245%) rotate(90deg)}}
+@keyframes ap-unveil{from{opacity:.25;transform:translateY(-12px) scale(1.1)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced-motion) .ap-race[data-phase=result] [data-pilot]{transition:top .54s cubic-bezier(.1,.75,.4,1)}
+ body:not(.reduced-motion) .ap-race[data-phase=result] .ap-lights{animation:ap-streak .7s ease-out}
+ body:not(.reduced-motion) .ap-race[data-phase=result] .ap-clouds{animation:ap-fall .83s ease-out}
+ body:not(.reduced-motion) .ap-stripe .fx-vessel{animation:ap-fly .83s cubic-bezier(.14,.7,.24,1)}
+ body:not(.reduced-motion) .ap-combat[data-packet=hit]:before{animation:ap-stun .36s ease}
+ body:not(.reduced-motion) .ap-combat[data-packet=miss] .ap-shell{box-shadow:inset 0 0 48px #ff4747a8}
+ body:not(.reduced-motion) :is(.ap-guardian,.ap-treasure,.ap-garage):before{animation:ap-unveil .8s ease-out}
+ body:not(.reduced-motion) .ap-treasure .ap-crest{animation:ft-crest .86s ease-out}
+ body:not(.reduced-motion) .ft-game:not(.ft-playing)>section:first-of-type{animation:ft-rise .35s ease-out}
+}
+@media(max-width:570px){
+ .ap-scene{padding:14px 11px}
+ .ap-roster{gap:4px}
+ .ap-guardian:before,.ap-combat:before{background-position:center,center 19%}
+ .ap-table li{font-size:11px;gap:7px;padding-inline:5px}
+ .ap-table strong{font-size:13px}
+ .ap-poles span{font-size:11px}
+ .ap-greet{gap:7px}
+ .ap-greet i{width:61px}
+ .ap-grid{inset-inline:6%}
+ .ap-grid small{font-size:10px;padding:3px 2px}
+ .ap-combat{padding:12px 9px;gap:9px}
+ .ap-rule{font-size:14px}
+ .ap-out{font-size:12px}
+}
+body.high-contrast .ap-scene:before{display:none}
+body.high-contrast .ap-scene,body.high-contrast .ap-packets button{background:black;border-color:white}
+body.high-contrast .ap-packets .ap-tagged,body.high-contrast .ap-packets .ap-real{background:white;color:black}
+body.high-contrast .ap-race[data-phase=go] .ap-sign{background:white;color:black}
+@media(forced-colors:active){.ap-packets .ap-real{outline:4px solid Highlight}.ap-packets .ap-tagged{border:5px double Highlight}}

@@ -1,6 +1,6 @@
 import {vessel} from "./fleet.js";
 import { planets,sectorIndex } from "./campaign.js";
-import { esc } from "./data.js";
+import { esc,settings } from "./data.js";
 
 export const firewallCue = {open: "◇", locked: "⊠", high: 650, low: 240};
 
@@ -221,10 +221,19 @@ export function balanceResult(stim, record, target) {
   const instrument = stim.querySelector(".orbit-instrument");
   const weight = Number(record.choice);
   const difference = weight - target;
-  const tilt = Math.sign(difference) * Math.min(10, 4 + Math.abs(difference));
+  // Equal lever arms. The normalized torque sets the resting angle.
+  const tilt = 13*Math.tanh(6*difference/(weight+target));
   instrument.style.setProperty("--rest-angle", tilt + "deg");
   instrument.dataset.result = difference === 0 ? "level" : "tilted";
   instrument.querySelector(".orbit-weight").textContent = weight;
+  if(!settings.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&instrument.animate){
+    const frames=Array.from({length:55},(_,i)=>{
+      const t=i/54,decay=Math.exp(-5.8*t);
+      const angle=tilt*(1-decay*Math.cos(15*t))+4*decay*Math.sin(15*t);
+      return {"--orbit-angle":(i===54?tilt:angle)+"deg"};
+    });
+    instrument.animate(frames,{duration:900});
+  }
   if (difference === 0) return "Balanced · " + target + " units on each side";
   return "Your weight is " + Math.abs(difference) + (Math.abs(difference) === 1 ? " unit" : " units") +
     (difference > 0 ? " too heavy" : " too light") + " · Balance needs " + target;

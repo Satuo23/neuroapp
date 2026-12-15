@@ -1,18 +1,18 @@
+import {grandPrix,gauntlet} from "./apex.js";
 import { adventure,planets,phases,raceScore,phaseScore,packetWave } from "./frontier-state.js";
 import { read,write,settings,history } from "./data.js";
 import { fleet,loadout,ships,sprite,insignia,vessel } from "./fleet.js";
 import { stamp } from "./pilot.js";
 import { career } from "./career.js";
-import { tone,unlock } from "./sound.js";
+import { accent,unlock,stopAudio,score } from "./sound.js";
 import { detective } from "./transmission.js";
 import { icon } from "./icons.js";
 
-const path={revenge:"Sovereign’s Revenge",circuit:"Planetary Cups",transmission:"The Last Transmission"};
+const path={prix:"Grand Prix",gauntlet:"Boss Universe",revenge:"Sovereign’s Revenge",circuit:"Planetary Cups",transmission:"The Last Transmission"};
 const next=(label,op="play")=>`<button type="button" data-op="${op}" class="ft-go">${label} ${icon("arrow",17)}</button>`;
 const meter=(count,done)=>`<div class="ft-line">${Array.from({length:count},(_,i)=>`<i class="${i<done?"on":""}"></i>`).join("")}</div>`;
 function sound(ok){
-  tone(ok?660:155,.13,0,ok?"sine":"triangle");
-  if(ok)tone(990,.16,0,"sine",.075);
+  accent(ok?"hit":"miss");
 }
 export function startEvent(key,root,signal,toast){
   const state=adventure(read,key);
@@ -23,6 +23,8 @@ export function startEvent(key,root,signal,toast){
   }
   function show(markup,click,timed=false){
     panel?.abort();
+    stopAudio();
+    if(!timed)score(key==="transmission"?2:key==="revenge"?5:1);
     panel=new AbortController();
     root.classList.toggle("ft-playing",timed);
     root.innerHTML=`<div class="ft-head"><a href="#/home">‹ Arcade</a><b>${path[key]}</b><a href="#/hangar">Hangar</a></div>
@@ -37,6 +39,8 @@ export function startEvent(key,root,signal,toast){
   }
   signal.addEventListener("abort",()=>{panel?.abort();root.onclick=null;},{once:true});
   const ctx={root,state,save,show,next,meter,sound};
+  if(key==="prix")grandPrix(ctx);
+  if(key==="gauntlet")gauntlet(ctx);
   if(key==="transmission")detective(ctx);
   if(key==="revenge")revenge(ctx);
   if(key==="circuit")circuit(ctx);

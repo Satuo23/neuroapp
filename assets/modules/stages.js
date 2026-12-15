@@ -1,15 +1,44 @@
 import { esc } from "./data.js";
 import { icon } from "./icons.js";
 
+export const voyages = {
+  7:["#b5e6ff","Drift belt","Ice canyon","Aster passage","Belt navigator"],
+  12:["#75ffe1","Coral shelf","Midnight zone","Hadal trench","Abyss explorer"],
+  14:["#ffade8","Sound check","Live set","Encore","Platinum mix"],
+  20:["#c6beff","Lunar relay","Ion nebula","Outer rim","Deep space cartographer"],
+  22:["#ffc183","Ignition","Fusion","Full power","Chief engineer"],
+  40:["#fff0bb","Maple bridge","Misty pond","Lantern dusk","Garden keeper"],
+  41:["#90ffdc","Temple steps","Jade vault","Sun chamber","Keeper of the seals"],
+  42:["#ffde8f","Moon dock","Orbital forge","Solar crown","Celestial architect"]
+};
+export function badgeEarned(s){
+  return !!(voyages[s.game]&&s.completed&&!s.assessment&&s.trials.length&&
+    (s.game===40||s.trials.filter(t=>t.correct).length>=Math.ceil(s.trials.length*.8)));
+}
+export function voyageShelf(runs){
+  const owned=new Set(runs.filter(badgeEarned).map(s=>s.game));
+  if(!owned.size)return "";
+  return `<details class="od-shelf"><summary>Mission badges · ${owned.size} / 8</summary><div>${Object.entries(voyages).map(([id,v])=>
+    `<a href="#/exercise/${id}" style="${stageStyle(+id)}"><b>${v[4]}</b><span>${owned.has(+id)?"✓ Earned":+id===40?"Finish a walk":"Reach 80% accuracy"}</span></a>`).join("")}</div></details>`;
+}
+export function voyageReward(s){
+  const path=voyages[s.game];
+  if(!path||!s.completed||s.assessment||!s.trials.length)return "";
+  const hits=s.trials.filter(t=>t.correct).length,total=s.trials.length;
+  const earned=badgeEarned(s);
+  return `<div class="od-award" style="${stageStyle(s.game)}">${icon(earned?"check":"bolt",22)}
+    <div><b>${path[4]}</b><br>${s.game===40?"Garden walk complete":earned?"Mission badge earned · "+hits+"/"+total:"Get "+Math.ceil(total*.8)+" of "+total+" right to earn this badge"}</div></div>`;
+}
+
 const scenes = [
+  ...Object.entries(voyages).map(([id,[tint]])=>({art:"apex/"+id,tint,games:[+id]})),
   { art:"worlds/aurora", tint:"#88e2d5", games:[1,5,9,10] },
-  { art:"worlds/studio", tint:"#ffc98a", games:[11,12,13,14,15,26,27,36] },
-  { art:"worlds/gate", tint:"#ffc28c", games:[21,22] },
-  { art:"worlds/prism", tint:"#8de8f1", games:[24,25,28,41] },
+  { art:"worlds/studio", tint:"#ffc98a", games:[11,13,15,26,27,36] },
+  { art:"worlds/gate", tint:"#ffc28c", games:[21] },
+  { art:"worlds/prism", tint:"#8de8f1", games:[24,25,28] },
   { art:"worlds/archive", tint:"#ddc2ff", games:[23,31,33,34,35,37,38,39] },
-  { art:"worlds/lake", tint:"#ffc7cb", games:[40] },
-  { art:"worlds/station", tint:"#accfff", games:[7,30,42] },
-  { art:"worlds/relay", tint:"#ffaed4", games:[4,8,20] },
+  { art:"worlds/station", tint:"#accfff", games:[30] },
+  { art:"worlds/relay", tint:"#ffaed4", games:[4,8] },
   { art:"flanker/observatory", tint:"#ffc193", games:[2] },
   { art:"night-watch", tint:"#efce91", games:[3] },
   { art:"field-art/station", tint:"#8fe6db", games:[6] },

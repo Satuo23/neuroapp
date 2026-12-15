@@ -1,3 +1,4 @@
+import {asteroidField, monitor, soundLog, garden} from "./odyssey.js";
 import {bossBoard} from "./fleet.js";
 import {biomes,sectorIndex,waveStats} from "./campaign.js";
 import { flankerTrial } from "./flanker.js";
@@ -19,7 +20,7 @@ import {
   compression,
   semanticBank,
 } from "./content.js";
-import { tone, speak, recordedVoice, ambience, scapes, stopAudio } from "./sound.js";
+import { score, tone, speak, recordedVoice, ambience, scapes, stopAudio } from "./sound.js";
 import { icon } from "./icons.js";
 const pick = (a) => a[Math.floor(Math.random() * a.length)],
   ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1)),
@@ -67,24 +68,26 @@ const seq = (v, steps, gap, render, question) => {
     v.ready();
   });
 };
-function scanDisplay(sequence) {
+function scanDisplay(sequence,index=0,count=0) {
   const symbols = sequence.split(" ");
-  return '<div class="scan-glass">' + [0,1,2].map(i => {
+  const strip=Array.from({length:count},(_,i)=>`<i class="${i===index?"now":i<index?"seen":""}"></i>`).join("");
+  return '<div class="od-scan"><div class="scan-glass">' + [0,1,2].map(i => {
     const value = symbols.length === 1 ? (i === 1 ? sequence : "") : symbols[i];
     return '<span>' + value + '</span>';
-  }).join("") + '</div>';
+  }).join("") + '</div><div class="od-frames">'+strip+'</div></div>';
 }
 // Each segment is one solved calculation. The dial never moves during a question.
-function reactorDial(equation, charge, total) {
+function reactorDial(equation, charge, total, heat) {
   const segments = Array.from({length:total}, (_,i) =>
     `<path class="${i < charge ? "lit" : ""}" transform="rotate(${360*i/total} 100 100)" d="M83 11 Q100 7 117 11"/>`).join("");
-  return `<div class="math-reactor"><svg aria-hidden="true" viewBox="0 0 200 200">
+  return `<div class="od-core" data-temp="${heat>=4?"hot":"stable"}"><div class="math-reactor"><svg aria-hidden="true" viewBox="0 0 200 200">
     <circle cx="100" cy="100" r="99" fill="#0f101dea" stroke="#edb975"/>
     <circle cx="100" cy="100" r="90" fill="none" stroke="#fece7a" stroke-width="13" stroke-dasharray="1 4" opacity=".4"/>
     <circle cx="100" cy="100" r="79" fill="#171421" stroke="#ffa75e" stroke-width="1"/>
     <circle cx="100" cy="100" r="74" fill="none" stroke="#e89360" stroke-dasharray="24 5 2 5" opacity=".55"/>
     <g class="reactor-charge">${segments}</g>
-    </svg><small>Reactor</small><b>${equation}</b><span>Charge · ${charge}/${total}</span></div>`;
+    </svg><small>Reactor</small><b>${equation}</b><span>Charge · ${charge}/${total}</span></div>
+    <div class="od-thermal">${heat>=4?"Overheat":"Heat"} ${Array.from({length:6},(_,i)=>`<i class="${heat>i?"lit":""}"></i>`).join("")}${heat}/6</div></div>`;
 }
 function condition(c, rule) {
   const previous = c.memory.rule;
@@ -459,7 +462,7 @@ export function buildTrial(c) {
         ),
         sel = new Set();
       return {
-        prompt: "Remember the highlighted particles",
+        prompt: "Remember the highlighted asteroids",
         stim: "",
         choices: ["Confirm targets"],
         answer: 0,
@@ -477,14 +480,14 @@ export function buildTrial(c) {
         validate: () =>
           sel.size === targets.length
             ? ""
-            : "Select " + targets.length + " particles.",
+            : "Select " + targets.length + " asteroids.",
         setup(v) {
           const orbit =
             '<div class="orbits">' +
             Array.from(
               { length: total },
               (_, i) =>
-                '<button disabled aria-label="Particle ' +
+                '<button disabled aria-pressed="false" aria-label="Asteroid ' +
                 (i + 1) +
                 '" data-orb="' +
                 i +
@@ -494,24 +497,12 @@ export function buildTrial(c) {
             ).join("") +
             "</div>";
           v.stim(orbit);
-          const nodes = [...v.area.querySelectorAll(".orb")],
-            p = nodes.map((_, i) => [
-              0.75 + Math.random() * 0.65,
-              0.75 + Math.random() * 0.65,
-              i * 2.4,
-              Math.random() * 5,
-            ]);
-          const position = (ms) =>
-            nodes.forEach((el, i) => {
-              const a = p[i],
-                tm = ms * 0.00037 * (1 + level * 0.16);
-              el.style.left = 50 + 42 * Math.sin(a[0] * tm + a[2]) + "%";
-              el.style.top = 50 + 38 * Math.cos(a[1] * tm + a[3]) + "%";
-            });
+          const nodes = [...v.area.querySelectorAll(".orb")];
+          const position = asteroidField(nodes,level);
           position(0);
           v.later(1350, () => {
             nodes.forEach((el) => el.classList.remove("lit"));
-            v.prompt("Track the original particles");
+            v.prompt("Track the original asteroids");
             const start = performance.now(),
               len = practice ? 1800 : 2600 + level * 300;
             const frame = () => {
@@ -527,6 +518,7 @@ export function buildTrial(c) {
                     if (sel.has(i)) sel.delete(i);
                     else if (sel.size < targets.length) sel.add(i);
                     el.classList.toggle("lit", sel.has(i));
+                    el.setAttribute("aria-pressed",String(sel.has(i)));
                   };
                 });
                 v.ready();
@@ -729,7 +721,8 @@ export function buildTrial(c) {
           tone(probe, 0.28, 0, "sine", lead + delay);
         },
         (lead + delay + 0.32) * 1000,
-        { condition: same ? "Matched pitch" : "Different pitch" },
+        { condition: same ? "Matched pitch" : "Different pitch",
+          stim:monitor(false),reveal:soundLog([ref,probe],false,practice) },
       );
     }
     case 13: {
@@ -769,6 +762,7 @@ export function buildTrial(c) {
           b.forEach((t) => tone(380, 0.09, 0, "triangle", off + t));
         },
         (off + b.at(-1) + 0.2) * 1000,
+        {stim:monitor(true),reveal:soundLog([a,b],true,practice)},
       );
     }
     case 15: {
@@ -877,13 +871,19 @@ export function buildTrial(c) {
       if (has) items[ri(0, items.length - 1)] = target;
       return {
         prompt: "Watch for the pattern " + target,
-        stim: scanDisplay("+"),
+        stim: scanDisplay("+",-1,items.length),
         choices: ["Present", "Absent"],
         answer: has ? 0 : 1,
         target: has,
+        reveal(el,rec){
+          const index=items.indexOf(target);
+          el.innerHTML=scanDisplay(target,index,items.length);
+          return (rec.correct?"Confirmed":"Review")+" · "+(index<0?"No matching frame":"Match in frame "+(index+1));
+        },
         setup(v) {
+          let frame=0;
           v.later(600, () =>
-            seq(v, items, Math.max(300, 650 - level * 40), scanDisplay, "Did " + target + " appear?"),
+            seq(v, items, Math.max(300, 650 - level * 40), item=>scanDisplay(item,frame++,items.length), "Did " + target + " appear?"),
           );
         },
       };
@@ -941,15 +941,22 @@ export function buildTrial(c) {
         b = ri(2, 5 + l * 2),
         timing = c.opt.deadline ? { auto:c.opt.deadline * 1000, windowSeconds:c.opt.deadline } : {};
       const charge = c.memory.charge || 0;
-      const display = text => reactorDial(text, charge, c.total);
+      const heat=c.memory.heat||0;
+      const display = text => reactorDial(text, charge, c.total,heat);
       const options = {
         condition: op, ...timing,
-        onAnswer(correct, area) {
-          if (!correct) return;
-          c.memory.charge = charge + 1;
-          area.querySelector(".reactor-charge path:not(.lit)")?.classList.add("lit");
-          area.querySelector(".math-reactor span").textContent = "Charge · " + c.memory.charge + "/" + c.total;
-        }
+        onAnswer(correct) {
+          c.memory.heat=Math.max(0,Math.min(6,heat+(correct?-1:2)));
+          if(correct)c.memory.charge=charge+1;
+        },
+        reveal(el,rec){
+          const comparison=op==="Comparison";
+          const value=comparison?Math.max(a,a===b?b+1:b):res;
+          el.innerHTML=reactorDial(value,c.memory.charge||0,c.total,c.memory.heat);
+          const status=rec.correct?(heat?"Coolant released":"Cell charged"):(c.memory.heat>=4?"Overheat":"Heat rising");
+          return status+" · "+(comparison?"Larger number "+value:text+" = "+res);
+        },
+        feedbackMs:800
       };
       if (op === "Comparison")
         return binary(
@@ -1339,6 +1346,11 @@ export function buildTrial(c) {
         v.prompt("Listen to the passage");
         v.area.querySelector("[data-play]").onclick = () => {
           stopAudio();
+          if(!settings.voice||!settings.volume){
+            v.area.querySelector("details").open=true;
+            v.area.querySelector("[data-play]").textContent="Voice muted · See transcript";
+            return;
+          }
           speak(p[2], () => { const transcript = v.area.querySelector("details"); if (transcript) transcript.open = true; });
         };
         v.area.querySelector("[data-finish-listen]").onclick = () => {
@@ -1550,7 +1562,13 @@ export function buildTrial(c) {
       const correct = tile(2, 2);
       return multiple("Which tile completes the grid?", '<div class="matrix-atlas">' + cells.join("") + '</div>',
         correct, shuffle(shapes.flatMap(shape => [1,2,3].map(n => shape.repeat(n))).filter(x => x !== correct)).slice(0,3),
-        {condition: step ? "Shape and count" : "Shape cycle", explanation: "Each row uses the same shape cycle shifted one position down the grid. " +
+        {reveal(el,rec){
+           const cell=el.querySelector(".matrix-cell:last-child");
+           cell.innerHTML=pieces(correct);
+           cell.classList.add("od-key");
+           el.querySelector(".matrix-atlas").classList.add("od-solved");
+           return (rec.correct?"Seal opened":"Missing tile")+" · "+correct;
+         },condition: step ? "Shape and count" : "Shape cycle", explanation: "Each row uses the same shape cycle shifted one position down the grid. " +
           (step ? "The symbol counts cycle in both directions across the grid." : "The symbol count stays constant.") + " The missing tile is " + correct + "."});
     }
     case 42: {
@@ -1607,11 +1625,8 @@ export function buildTrial(c) {
       );
       a.setup = (v) => {
         v.prompt("Steady Observer");
-        v.stim(
-          '<div class="observerorb"></div>' +
-            textStim(cue) +
-            '<div class="countread"></div>',
-        );
+        garden(v,n%3,cue);
+        if(!settings.spoken)score(4);
         if (settings.spoken) speak(cue);
         for (let t = 0; t < len; t++)
           v.later(
@@ -1620,6 +1635,7 @@ export function buildTrial(c) {
               (v.area.querySelector(".countread").textContent = len - t + " s"),
           );
         v.later(len * 1000, () => {
+          stopAudio();
           v.prompt(a.prompt);
           v.stim(textStim(cue));
           v.ready();

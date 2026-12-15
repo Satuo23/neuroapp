@@ -66,7 +66,8 @@ test('accounts keep independent records and preferences across retries and resta
   assert.equal((await write()).status, 200);
   const pref = (first, value) => post('preference', {owner, key: 'plan', value, revision: String(first).padStart(16, '0')+'-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
   const cosmetics = value => post('preference', {owner, key:'settings', value, revision:'0000000000000001-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
-  const books={circuit:{...newSave.circuit(),races:6,cups:5},revenge:{...newSave.revenge(),wins:3},
+  const books={prix:{...newSave.prix(),scores:[2160,0,0,0,0],wins:[1,1,1,1,1]},
+    gauntlet:{...newSave.gauntlet(),cleared:6,perfect:47,survival:32},circuit:{...newSave.circuit(),races:6,cups:5},revenge:{...newSave.revenge(),wins:3},
     transmission:{...newSave.transmission(),lead:1,step:4}};
   for(const [key,value] of Object.entries(books)){
     const save=entry=>post('preference',{owner,key,value:entry,revision:'0000000000000001-34aa88de-da6b-4c1a-8902-facae24b9320'},cookie);
@@ -74,10 +75,13 @@ test('accounts keep independent records and preferences across retries and resta
     assert.equal((await save({...value,at:-1})).status,400);
     assert.deepEqual((await me(cookie)).prefs[key],value);
   }
-  const selected = {insignia:'chain',finish:'tide',trail:'sky3',contrast:true,ship:5,engine:3};
+  const selected = {music:13,effects:0,voice:95,haptics:false,insignia:'chain',finish:'tide',trail:'sky3',contrast:true,ship:5,engine:3};
   assert.equal((await cosmetics(selected)).status,200);
   assert.equal((await cosmetics({insignia:'unknown'})).status,400);
   assert.equal((await cosmetics({finish:'unknown'})).status,400);
+  assert.equal((await cosmetics({voice:-1})).status,400);
+  assert.equal((await cosmetics({music:101})).status,400);
+  assert.equal((await cosmetics({haptics:1})).status,400);
   assert.equal((await cosmetics({ship:6})).status,400);
   assert.equal((await cosmetics({engine:-1})).status,400);
   assert.equal((await post("session",{owner,value:{...session,ship:"invalid"}},cookie)).status,400);

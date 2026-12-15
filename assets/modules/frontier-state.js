@@ -9,7 +9,10 @@ export const planets = [
 export const phases = ["Solar Awakening","Mirror Storm","Core Collapse"];
 export const chapters = ["The black box","Restore the signal","Trace the source","Break the alibi","The last edition"];
 export const endings = ["Cold case","Under seal","Front page"];
+export const monthKey=(date=new Date())=>date.getUTCFullYear()*12+date.getUTCMonth();
 export const newSave = {
+  prix:()=>({at:0,season:monthKey(),scores:Array(5).fill(0),wins:Array(5).fill(0),medals:[],splits:Array(15).fill(0)}),
+  gauntlet:()=>({at:0,cleared:0,perfect:0,survival:0}),
   circuit:()=>({at:0,cups:0,bests:Array(15).fill(0),races:0}),
   revenge:()=>({at:0,phase:0,wins:0,perfect:0}),
   transmission:()=>({at:0,step:0,lead:0,ending:0,archive:0})
@@ -19,6 +22,14 @@ export function validAdventure(key,v){
   if(!Object.hasOwn(newSave,key)||!v||typeof v!=="object"||Array.isArray(v))return false;
   const keys=Object.keys(newSave[key]());
   if(Object.keys(v).length!==keys.length||!keys.every(k=>Object.hasOwn(v,k))||!bounded(v.at,8640000000000000))return false;
+  if(key==="gauntlet")return bounded(v.cleared,6)&&bounded(v.perfect,(1<<v.cleared)-1)&&bounded(v.survival,1e8);
+  if(key==="prix"){
+    const arr=(a,n,max)=>Array.isArray(a)&&a.length===n&&a.every(x=>bounded(x,max));
+    return bounded(v.season,120000)&&arr(v.scores,5,16200)&&arr(v.wins,5,1e8)&&arr(v.splits,15,5400)&&
+      v.scores.every((t,i)=>!t||(t>=900&&(i===0||v.scores[i-1]>0)))&&
+      v.splits.every(t=>!t||t>=300)&&Array.isArray(v.medals)&&v.medals.length<=120&&
+      v.medals.every((n,i)=>bounded(n,v.season)&&(!i||n>v.medals[i-1]));
+  }
   if(key==="circuit")return bounded(v.cups,5)&&bounded(v.races,1e8)&&v.races>=v.cups&&Array.isArray(v.bests)&&
     v.bests.length===15&&v.bests.every(t=>bounded(t,1500));
   if(key==="revenge")return bounded(v.phase,2)&&bounded(v.wins,1e8)&&bounded(v.perfect,v.phase);
@@ -27,7 +38,9 @@ export function validAdventure(key,v){
 }
 export function adventure(read,key){
   const saved=read(key,null);
-  return validAdventure(key,saved)?saved:newSave[key]();
+  if(!validAdventure(key,saved))return newSave[key]();
+  if(key==="prix"&&saved.season<monthKey())return {...newSave.prix(),wins:saved.wins,medals:saved.medals,splits:saved.splits};
+  return saved;
 }
 export function raceScore(state,index,rounds){
   if(!planets[index]||index>state.cups||rounds.length!==9||!rounds.every(t=>t===null||bounded(t,1500)&&t>=100))throw Error("Incomplete race");

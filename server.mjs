@@ -94,8 +94,9 @@ function validPref(key,v){
       k==='trail'?typeof x==='string' && /^(sky[0-5])?$/.test(x):
       k==='insignia'?['runs','games','chain','wins','streak','labs','gold','diamond'].includes(x):
       ['name','accent'].includes(k)?typeof x==='string' && x.length<=100:
+      ['music','effects','voice'].includes(k)?Number.isInteger(x)&&x>=0&&x<=100:
       ['volume','level','deadline','voiceRate'].includes(k)?(typeof x==='number' || typeof x==='string' && /^[0-9.]+$/.test(x)) && Number.isFinite(Number(x)) && String(x).length<=8 :
-      ['stereo','motion','contrast','colours','spoken','transcript'].includes(k) && typeof x==='boolean');
+      ['haptics','stereo','motion','contrast','colours','spoken','transcript'].includes(k) && typeof x==='boolean');
   }
   return Object.entries(v).every(([word,entry])=>{
     if(!word.length || word.length>100 || ['__proto__','constructor','prototype'].includes(word))return false;

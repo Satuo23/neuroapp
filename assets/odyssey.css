@@ -1,0 +1,114 @@
+/* Loaded when entering one of the illustrated training rooms. */
+body.in-session #main .sessionbar:has(+ .od-game){overflow:hidden}
+body.in-session #main .exercise-screen.scenic.od-game[data-game] .arena{
+  gap:12px;padding:14px clamp(10px,2vw,26px);
+  background:radial-gradient(ellipse at top,color-mix(in srgb,var(--tint) 12%,#09121e),#090f1d 80%)
+}
+.od-chart{display:flex;align-items:center;align-self:center;width:min(100%,760px);gap:14px;text-transform:uppercase;font:600 12px/1.2 var(--mono);color:var(--tint);letter-spacing:.08em;margin:0 auto}
+.od-chart i{display:flex;align-items:center;flex:auto;height:1px;background:#637282;justify-content:space-between}
+.od-chart em{width:8px;height:8px;transform:rotate(45deg);background:#0c1b33;border:1px solid #b9ccdf}
+.od-chart em.on{background:var(--tint);border-color:var(--tint);box-shadow:0 0 9px var(--tint)}
+body.in-session #main .exercise-screen.scenic.od-game[data-game] .arena #stim{
+  min-height:clamp(252px,38svh,380px);width:min(100%,760px);padding:10px 0;overflow:hidden;position:relative;
+  border-radius:18px;isolation:isolate;background:linear-gradient(0deg,#07142e55,transparent 65%),var(--panorama) center/cover no-repeat #071224;
+  box-shadow:0 5px 24px #02091999,inset 0 0 0 5px #0a172353,inset 0 0 40px #0a132977;
+  display:grid;grid-template-columns:minmax(0,1fr);place-items:center
+}
+#main .od-game #stim .audio-meter.od-meter{width:fit-content;display:grid;justify-items:center;gap:10px}
+.od-meter>div{position:relative;display:grid;place-items:center}
+#main .od-game #stim .od-meter span{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--tint);padding:7px 20px;background:#031228ed;border:1px solid currentColor;border-radius:16px}
+.od-dial,.od-disc{position:relative;width:clamp(155px,24svh,238px);aspect-ratio:1;border-radius:50%}
+.od-dial{background:repeating-radial-gradient(circle,transparent 0 14%,#86eec765 14.5% 15%,transparent 15.5% 17%),linear-gradient(#123e3ade,#041d35fa);border:2px solid #90fad9;
+  box-shadow:0 0 0 5px #052831,0 0 0 7px #617c7f,0 6px 25px #010918,inset 0 0 28px #48efd27a}
+.od-dial:before,.od-dial i,.od-dial b{position:absolute;border-radius:50%;inset:0;content:""}
+.od-dial:before{background:linear-gradient(90deg,transparent 49.8%,#76d9bd 50%,transparent 50.5%),linear-gradient(transparent 49.8%,#76d9bd 50%,transparent 50.5%)}
+.od-dial b{inset:-5px;border:4px dashed #adc6b0}
+.od-dial i{background:conic-gradient(from 40deg,#a2ffe8,transparent 1deg 260deg,#48f6d266)}
+.listening .od-dial i,.listening .od-disc{animation:od-turn 3s linear infinite}
+@keyframes od-turn{to{transform:rotate(360deg)}}
+.od-disc{background:radial-gradient(circle,#0c0a13 0 4%,#ffc3e4 5%,#9037c1 24%,#0f1221 25% 27%,transparent 28%),
+  repeating-radial-gradient(circle,transparent 0 2.5%,#accfff24 3% 3.5%),conic-gradient(#111026,#86458c,#0e0e23 23% 44%,#7641a4 53%,#1d2244 61%,#133457,#111026);
+  border:4px solid #17132e;box-shadow:0 0 0 2px #fee9ff,0 0 0 6px #201941,0 4px 25px #080215}
+.od-disc i{position:absolute;inset:31%;border:2px solid #ffbded;border-radius:50%;border-right-style:dotted}
+.od-faders{display:flex;height:42px;align-items:end;gap:5px;background:#110a21e8;border:1px solid #e1befd;position:absolute;bottom:1%;padding:6px 12px;border-radius:7px}
+.od-faders i{width:6px;height:35%;background:repeating-linear-gradient(0deg,transparent 0 4px,#0d0715 4px 6px),linear-gradient(#ff9bc8,#65f7ff)}
+.listening .od-faders i{animation:od-mix 1.2s ease-in-out infinite alternate var(--delay)}
+@keyframes od-mix{to{height:100%}}
+.od-logs{width:min(92%,414px);padding:14px;border:1px solid var(--tint);background:#071128ef;border-radius:14px;color:var(--tint);font:14px var(--mono)}
+.od-logs>div{display:flex;align-items:center;gap:9px;margin-top:10px;height:44px;white-space:nowrap}
+.od-logs button{height:44px;padding:0 12px;background:#263553;color:white;border:1px solid var(--tint);border-radius:9px}
+.od-hz{display:block;height:15px;background:repeating-linear-gradient(90deg,var(--tint) 0 3px,transparent 3px 5px)}
+.od-roll{flex:auto;position:relative;height:75%;background:repeating-linear-gradient(90deg,#95a6b94d 0 1px,transparent 1px 10%)}
+.od-roll i{position:absolute;top:0;background:var(--tint);height:100%;width:7px;border-radius:5px;box-shadow:0 0 10px #ff96e052}
+.od-roll i.changed{outline:2px dashed white;outline-offset:3px;background:#fff499}
+#main .od-game #stim .orbits{background:#0510205e;position:absolute;inset:0;height:100%;width:100%;max-width:none;border:0;box-shadow:none;border-radius:0}
+#main .od-game #stim .orbits .orb{position:absolute;left:0;top:0;width:46px;height:46px;background:none;border-radius:50%;outline-offset:0;opacity:1;box-shadow:none;transition:none;touch-action:manipulation}
+#main .od-game #stim .orb canvas{width:100%;height:100%;display:block;transform:scale(var(--depth));filter:drop-shadow(0 0 2px #c2e8ff) drop-shadow(0 3px 1px #000)}
+#main .od-game #stim .orbits .orb:is(.lit,.orb-found){background:#14474b88;outline:3px solid #9affe2;box-shadow:0 0 0 4px #0c1f2c,0 0 16px #15f3e6}
+#main .od-game #stim .orb:is(.lit,.orb-found) canvas{filter:sepia(1) saturate(5) hue-rotate(102deg) brightness(1.2)}
+#main .od-game #stim .orbits .orb.orb-decoy{outline:3px dashed #ff948b;background:#611c32}
+#main .od-game #stim .orbits .orb:focus-visible{box-shadow:0 0 0 6px #fff}
+.od-scan{display:grid;gap:13px;justify-items:center;position:relative;width:min(92%,410px)}
+.od-scan:before,.od-scan:after{position:absolute;content:"";height:180%;aspect-ratio:1;border:1px solid #f3eaff88;border-radius:50%;z-index:-1;top:-40%;box-shadow:0 0 0 9px #12052750,0 0 0 10px #debaff66}
+.od-scan:after{height:164%;top:-32%;border:5px dashed #cde6ffba;box-shadow:none}
+.od-game .scan-glass{width:100%;gap:8px;background:linear-gradient(150deg,#493865,#0e0d25 50%,#432851);border-color:#d2cafe}
+.od-game .scan-glass span{font:530 clamp(44px,6.2vw,70px)/1 system-ui;color:#fff;background:radial-gradient(ellipse,#262845,#0c112f);box-shadow:inset 0 0 25px #9479fc66}
+.od-frames,.od-thermal{display:flex;justify-content:center;align-items:center;gap:5px;padding:7px 12px;border-radius:6px;background:#060d21ed;border:1px solid #edd9fc99}
+.od-frames i,.od-thermal i{height:9px;width:15px;border-radius:2px;background:#4c4965}
+.od-frames .now{background:white;box-shadow:0 0 8px #e6ccff}
+.od-frames .seen{background:#b390ff}
+.od-core{width:100%;display:grid;justify-items:center;gap:6px}
+.od-game .math-reactor{width:clamp(186px,28svh,266px);filter:drop-shadow(0 0 23px #d25e1b88)}
+.od-game .math-reactor b{font-size:clamp(23px,3.75svh,36px);padding:8px 14px}
+.od-thermal{color:#ffdaa6;letter-spacing:.06em;text-transform:uppercase;font:700 12px var(--mono);border-color:#ffa041}
+.od-thermal i.lit{background:#ffb656;box-shadow:0 0 7px #feb465}
+.od-core[data-temp=hot] .od-thermal{color:white;background:#621b16}
+.od-core[data-temp=hot] .math-reactor{filter:drop-shadow(0 0 15px #f85220)}
+#main .od-game #stim .matrix-atlas{padding:12px;gap:6px;width:min(87%,314px);background:linear-gradient(125deg,#226059ed,#041b1af5 55%,#153a32);border:2px solid #cfba80;border-radius:10px;box-shadow:0 0 0 5px #0c2c26,0 0 0 7px #cdad68,0 10px 28px #0009}
+#main .od-game #stim .matrix-cell{border:1px solid #709681;border-radius:6px;background:linear-gradient(#214f4c,#0a2526);box-shadow:inset 0 0 0 3px #132820;height:clamp(49px,8svh,84px)}
+#main .od-game #stim .matrix-cell:last-child{color:#ffe995;border:2px dashed #f5d986;background:#48361b}
+#main .od-game #stim .matrix-cell.od-key{background:#1a6747;border:2px solid #c3ffcd;animation:od-seal .6s ease-out}
+@keyframes od-seal{from{transform:scale(.8);box-shadow:0 0 26px #82ffdb}}
+#main .od-game #stim .mass-key{background:#071828ee;border-color:#eabc77;color:#ffebce}
+#main .od-game #stim .mass-board{width:min(95%,506px)}
+#main .od-game #stim .orbit-instrument{background:radial-gradient(circle at 50% 29%,#f9d47855,#06163440 36%,#061835cb);border:1px solid #f2c98a;border-radius:18px;animation:none}
+.od-game .orbit-beam{background:linear-gradient(#fff8be,#bc7432 42%,#804021 56%,#e0a050 80%,#ffe9ad);border-radius:12px;height:8%;top:25%;box-shadow:0 4px 7px #19163d}
+.od-game .orbit-stand{background:linear-gradient(90deg,#713d2f,#e29c50,#fff3c1,#b5703d,#5b3023);clip-path:polygon(48% 0,52% 0,78% 83%,98% 95%,100% 100%,0 100%,1% 95%,22% 83%)}
+.od-game .orbit-beam:after{content:"";position:absolute;top:50%;left:50%;width:12%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 30% 30%,#fffcd2,#84e4ff 16%,#244378 47%,#041e40);box-shadow:0 0 0 3px #ffcb64,0 0 18px #9eefff}
+.od-game .orbit-pan{background:linear-gradient(68deg,transparent 49%,#f6d39a 50% 51%,transparent 52%) right/50% 100% no-repeat,linear-gradient(-68deg,transparent 49%,#f6d39a 50% 51%,transparent 52%) left/50% 100% no-repeat}
+.od-game .orbit-pan:after{content:"";position:absolute;bottom:6%;left:0;width:100%;height:18%;background:linear-gradient(#fffac9,#ffa657,#703122);border-radius:0 0 70% 70%}
+.od-game .orbit-load{background:#131a2ce0;border:1px solid #b69370;min-height:32px;border-radius:9px}
+.od-garden{position:absolute;inset:0;display:flex;align-items:center;flex-direction:column;justify-content:space-between;padding:18px 12px;background:linear-gradient(transparent 50%,#14263e33)}
+.od-garden.rain{background:#28395959}
+.od-garden.dusk{background:linear-gradient(#2a133769,#2c0e4577,#23152866)}
+.od-poem{font:500 clamp(19px,3vw,26px)/1.35 Georgia,serif;background:#0d1d24c4;border-radius:15px;padding:10px 16px;max-width:490px;border:1px solid #ffe5b58c;text-wrap:balance;color:#fff5df;backdrop-filter:blur(5px)}
+#main .od-game #stim .countread{color:white;font:14px var(--mono);background:#131a21db;border-radius:14px;padding:5px 12px}
+.od-season{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.od-season i{position:absolute;top:0;background:#ffac73;width:7px;height:5px;border-radius:6px 1px;animation:od-leaves 8s linear infinite}
+.rain .od-season i{width:1px;height:35px;background:#cfecff;animation:od-rain 1.3s linear infinite}
+.dusk .od-season i{width:4px;height:4px;border-radius:50%;top:95%;background:#ffeca5;box-shadow:0 0 7px 3px #ffd776;animation:od-fireflies 7s linear infinite}
+@keyframes od-leaves{from{transform:translate(-32px,-15px) rotate(0deg)}to{transform:translate(44px,410px) rotate(480deg)}}
+@keyframes od-rain{from{transform:translate(34px,-50px)}to{transform:translate(-32px,400px)}}
+@keyframes od-fireflies{to{transform:translate(-45px,-360px);opacity:0}}
+.od-koi{position:absolute;left:-15%;bottom:17%;width:13%;max-width:76px;animation:od-swim 17s ease-in-out infinite}
+.od-koi path:last-of-type{animation:od-tail 1.5s ease-in-out infinite alternate;transform-origin:16px 17px}
+@keyframes od-tail{to{transform:rotate(25deg)}}
+@keyframes od-swim{35%{transform:translateY(25px) rotate(11deg)}65%{transform:translateY(-15px) rotate(-8deg)}to{left:101%}}
+.od-ripple{position:absolute;width:54px;height:25px;border:1px solid white;border-radius:50%;animation:od-ring 1.4s ease-out forwards;pointer-events:none}
+@keyframes od-ring{from{transform:translate(-50%,-50%) scale(.15)}to{transform:translate(-50%,-50%) scale(2);opacity:0}}
+@media(max-width:600px),(max-height:760px){
+  .od-chart{font-size:10px;letter-spacing:.03em}
+  body.in-session #main .exercise-screen.scenic.od-game[data-game] .arena{padding:10px 9px;gap:10px}
+  body.in-session #main .exercise-screen.scenic.od-game[data-game] .arena #stim{min-height:clamp(210px,32svh,295px)}
+  body.in-session #main .exercise-screen.scenic.od-game[data-game="41"] .arena #stim{padding:18px 0}
+  .od-game .math-reactor{width:clamp(174px,24svh,218px)}
+  .od-dial,.od-disc{width:clamp(146px,22svh,200px)}
+}
+body.high-contrast #main .od-game #stim,body.high-contrast #main .od-game #stim .orbits,body.high-contrast #main .od-game #stim .matrix-cell{background:black!important;color:white;border-color:white}
+body.high-contrast #main .od-game #stim .orb.lit{outline:4px solid #ff0}
+body.reduced-motion .od-game #stim *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.od-game #stim *{animation:none!important;transition:none!important}}
+@media(forced-colors:active){.od-game #stim .orbits .orb.lit{outline:3px solid Highlight!important}.od-frames i,.od-thermal i,.od-hz,.od-roll i{border:1px solid CanvasText}.od-thermal i.lit,.od-frames .now{background:Highlight;forced-color-adjust:none}}
+@media(max-width:600px){
+ body.in-session #main .exercise-screen.od-game:is([data-game="7"],[data-game="20"]) .arena #stim{min-height:clamp(238px,36svh,310px)!important}
+}
