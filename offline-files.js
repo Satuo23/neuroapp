@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "12cc5783e700b9e1",
+  "version": "985f9607769c04a2",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -195,6 +195,15 @@ self.offlineFiles = {
     "assets/rift/rules.js",
     "assets/rift/runes.js",
     "assets/rift/sky.js",
+    "assets/skyspell/arena.css",
+    "assets/skyspell/art.js",
+    "assets/skyspell/bank.js",
+    "assets/skyspell/card.webp",
+    "assets/skyspell/clues.js",
+    "assets/skyspell/controls.js",
+    "assets/skyspell/duel.js",
+    "assets/skyspell/rules.js",
+    "assets/skyspell/sky.webp",
     "assets/sleeves/1.webp",
     "assets/sleeves/10.webp",
     "assets/sleeves/11.webp",
@@ -385,6 +394,7 @@ self.offlineFiles = {
     "assets/worlds/studio.webp",
     "credits/audio-credits.txt",
     "credits/geist-license.txt",
+    "credits/skyspell-words.txt",
     "credits/spacemono-license.txt"
   ]
 };

@@ -1,6 +1,6 @@
 # NeuroForge Cognitive Lab
 
-NeuroForge is an installable web arcade with 42 training games and a two-player arena. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+NeuroForge is an installable web arcade with 42 training games and two competitive arenas. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
 
 ## Run locally
 
@@ -11,6 +11,19 @@ node server.mjs
 ```
 
 Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
+
+## Skyspell
+
+Open **Skyspell** from Cognitive Lab or visit `/#/skyspell`. A 60-second battle uses a shared 5 × 5 board. Try a solo flight against Cadet, Captain or Admiral, share one device with a second player, invite a friend or enter Quick Match. Two players can touch their separate boards simultaneously. On a portrait phone, sit at opposite ends.
+
+- Drag through three to nine adjacent letters, then release. Diagonals count. You can also tap the tiles and press **Cast**, or type a word and press Enter. For two people on one computer, the keyboard controls Zephyr, while Solstice uses pointer input.
+- Each word is available once per match. A word banks its length minus two. The first crew to trace the current clue word banks five more. **Hint** marks the first two tiles.
+- A traced word claims its tiles, even if the rival already holds them. Each tile adds one point while you hold it. Connect your home edge to the crown through your tiles to add five more. Breaking the connection removes that bonus.
+- The highest total wins. Explore missed words after the flight or challenge the same player to a rematch. Solo bests are local to this browser and difficulty. Competitive results stay separate from training records.
+
+The game uses a modified SCOWL US English dictionary. See `credits/skyspell-words.txt` for attribution and terms. Run `python3 scripts/skyspell-words.py` with the Debian `hunspell-en-us` package to regenerate the bank. The production build already includes the generated file. Changes to the dictionary require regenerating the offline manifest and restarting the server.
+
+Skyspell uses the same temporary room service and reconnect window as Rift Duel, with separate queues and room credentials. The server validates word paths and scores in arrival order. Network delays can affect close calls.
 
 ## Rift Duel
 

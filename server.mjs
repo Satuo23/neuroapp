@@ -2,6 +2,7 @@
 import {newSave,validAdventure} from './assets/modules/frontier-state.js';
 import http from 'node:http';
 import {createArena} from './rift.mjs';
+import * as skyspell from './assets/skyspell/rules.js';
 import {createBilling} from './commerce.mjs';
 import {inPlan,dailyRaces} from './assets/modules/entitlements.js';
 import {isIP} from 'node:net';
@@ -39,7 +40,8 @@ if(!db.prepare('PRAGMA table_info(prefs)').all().some(c=>c.name==='revision')){
 db.exec('CREATE TABLE IF NOT EXISTS recovery(owner TEXT PRIMARY KEY, code TEXT NOT NULL, FOREIGN KEY(owner) REFERENCES users(id) ON DELETE CASCADE)');
 const billing=createBilling(db,origin.origin);
 const arena=createArena();
-setInterval(arena.tick,50).unref();
+const skyArena=createArena({rules:skyspell});
+setInterval(()=>{arena.tick();skyArena.tick();},50).unref();
 const hashPassword = promisify(scrypt);
 const digest = text=>createHash('sha256').update(text).digest('hex');
 const tokenName=secure?'__Host-nf_login':'nf_login';
@@ -160,9 +162,10 @@ async function privateAction(req,res,user,route,data){
   }finally{authJobs--;}
 }
 async function api(req,res,route){
-  if(route==='rift'){
+  if(route==='rift'||route==='skyspell'){
     if(req.method!=='POST')reject(405,'Unsupported method.');
-    const result=await arena.handle(await body(req,1024),clientAddress(req),res);
+    const game=route==='rift'?arena:skyArena;
+    const result=await game.handle(await body(req,1024),clientAddress(req),res);
     if(result&&!res.destroyed)json(res,result);
     return;
   }

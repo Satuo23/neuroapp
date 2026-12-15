@@ -185,11 +185,14 @@ body.high-contrast .ft-engraving{display:none}
  .ft-shelf>div{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
 }
 @media(max-width:740px){.ft-shelf>div{display:flex;overflow-x:auto}.ft-shelf a{flex:0 0 31%}}
-#main .rd-promo{position:relative;--art:min(60%,620px);margin:16px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:18px 4%;min-height:142px;text-decoration:none;border:1px solid #9178b6;border-radius:17px;color:#fff;background:linear-gradient(90deg,#070e28 8%,#101531 calc(75% - var(--art)*.75),transparent calc(75% - var(--art)*.5) 74%,#150b20 calc(75% + var(--art)*.25)),url(./rift/card.webp) 75% 45%/var(--art) auto no-repeat,#100b24}
-#main .rd-promo small{font:600 11px var(--mono);letter-spacing:.08em;color:#c1ecff;text-transform:uppercase}
-#main .rd-promo strong{display:block;color:#fff3d7;font:bold clamp(26px,3vw,42px) Georgia,serif;letter-spacing:.05em;text-transform:uppercase}
-#main .rd-promo b{display:flex;align-items:center;gap:9px;background:#ffe1a6;color:#181229;padding:13px 19px;border-radius:12px}
-@media(min-width:970px){body:not(.high-contrast) #main .rd-promo:before{content:"";position:absolute;left:calc(75% - var(--art)*.25);top:50%;width:26px;height:26px;transform:translate(-50%,-50%) rotate(45deg);background:conic-gradient(from 45deg,#d4ffff,#a386ff,#ff92c1,#86eaff,#8380ff,#d4ffff);border:1px solid #fff;outline:1px solid #ffe29b;outline-offset:5px;box-shadow:0 0 28px #a27fff}}
-#main .rd-promo:hover{border-color:#ffde9b;box-shadow:0 0 21px #7672ee46}
-@media(max-width:700px){#main .rd-promo{min-height:184px;align-items:end;padding:12px;background:linear-gradient(transparent 34%,#080a21f5 84%),url(./rift/card.webp) center 35%/cover}#main .rd-promo small{font-size:9px}#main .rd-promo b{padding:12px}}
-body.high-contrast #main .rd-promo{background:#000;border-color:#fff}
+#main .duel-promo{position:relative;--art:min(60%,620px);margin:16px 0 0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:18px 4%;min-height:142px;text-decoration:none;border:1px solid #9178b6;border-radius:17px;color:#fff;background:linear-gradient(90deg,#070e28 8%,#101531 calc(75% - var(--art)*.75),transparent calc(75% - var(--art)*.5) 74%,#150b20 calc(75% + var(--art)*.25)),var(--duel,url(./rift/card.webp)) 75% 45%/var(--art) auto no-repeat,#100b24}
+#main .duel-promo small{font:600 11px var(--mono);letter-spacing:.08em;color:#c1ecff;text-transform:uppercase}
+#main .duel-promo strong{display:block;color:#fff3d7;font:bold clamp(26px,3vw,42px) Georgia,serif;letter-spacing:.05em;text-transform:uppercase}
+#main .duel-promo b{display:flex;align-items:center;gap:9px;background:#ffe1a6;color:#181229;padding:13px 19px;border-radius:12px}
+@media(min-width:970px){body:not(.high-contrast) #main .duel-promo:before{content:"";position:absolute;left:calc(75% - var(--art)*.25);top:50%;width:26px;height:26px;transform:translate(-50%,-50%) rotate(45deg);background:conic-gradient(from 45deg,#d4ffff,#a386ff,#ff92c1,#86eaff,#8380ff,#d4ffff);border:1px solid #fff;outline:1px solid #ffe29b;outline-offset:5px;box-shadow:0 0 28px #a27fff}}
+#main .duel-promo:hover{border-color:#ffde9b;box-shadow:0 0 21px #7672ee46}
+@media(max-width:700px){#main .duel-promo{min-height:184px;align-items:end;padding:12px;background:linear-gradient(transparent 34%,#080a21f5 84%),var(--duel,url(./rift/card.webp)) center 35%/cover}#main .duel-promo small{font-size:9px}#main .duel-promo b{padding:12px}}
+body.high-contrast #main .duel-promo{background:#000;border-color:#fff}
+
+#main .ss-promo{--duel:url(./skyspell/card.webp)}
+body #main .ss-promo:before{display:none}

@@ -41,6 +41,7 @@ const navGroups = [
     "Workspace",
     [
       ["home", "Cognitive Lab", "gamepad"],
+      ["skyspell","Skyspell","star"],
       ["rift","Rift Duel","bolt"],
       ["universe","Universe","atom"],
       ["hangar","Hangar","layers"],
@@ -929,27 +930,29 @@ function membership(part) {
   shell(plansView(part),"Membership","membership");
   connectPayment(root);
 }
-let stopEvent, eventCSS, riftCSS;
-async function duel(part){
+let stopEvent, eventCSS;
+const duelStyles=new Map();
+async function duel(page,part){
+  const title=page==="rift"?"Rift Duel":"Skyspell";
   const controller=new AbortController();
   stopEvent=()=>controller.abort();
   document.body.classList.remove("workspace-home");
-  document.title="Rift Duel · NeuroForge";
-  root.innerHTML='<p role="status">Opening Rift Duel…</p>';
+  document.title=title+" · NeuroForge";
+  root.innerHTML='<p role="status">Opening '+title+'…</p>';
   try{
-    riftCSS??=new Promise((resolve,reject)=>{
+    if(!duelStyles.has(page))duelStyles.set(page,new Promise((resolve,reject)=>{
       const link=document.createElement("link");
       link.rel="stylesheet";
-      link.href="./assets/rift/arena.css";
+      link.href="./assets/"+page+"/arena.css";
       link.onload=resolve;
-      link.onerror=()=>{link.remove();riftCSS=null;reject(Error("Styles unavailable"));};
+      link.onerror=()=>{link.remove();duelStyles.delete(page);reject(Error("Styles unavailable"));};
       document.head.append(link);
-    });
-    const [game]=await Promise.all([import("../rift/duel.js"),riftCSS]);
+    }));
+    const [game]=await Promise.all([import("../"+page+"/duel.js"),duelStyles.get(page)]);
     if(!controller.signal.aborted)game.enter(root,part,controller.signal);
   }catch(err){
     console.error(err);
-    if(!controller.signal.aborted)shell('<p>Could not load Rift Duel. Check your connection.</p>'+link("home","Back to arcade"),"Rift Duel");
+    if(!controller.signal.aborted)shell('<p>Could not load '+title+'. Check your connection.</p>'+link("home","Back to arcade"),title);
   }
 }
 function loadEventStyles(){
@@ -992,7 +995,7 @@ function render() {
   route = next;
   const [page, part] = route.split("/");
   if (page === "home") dashboard();
-  else if(page==="rift")duel(part);
+  else if(page==="rift"||page==="skyspell")duel(page,part);
   else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);
   else if (page === "exercise") intro(Number(part));

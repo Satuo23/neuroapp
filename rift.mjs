@@ -1,5 +1,5 @@
 import {randomBytes,randomInt} from "node:crypto";
-import {match,ready,play,advance,pause,resume,reactions} from "./assets/rift/rules.js";
+import * as rift from "./assets/rift/rules.js";
 
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const makeCode=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join("");
@@ -8,7 +8,9 @@ const fail=(status,message)=>{throw Object.assign(new Error(message),{status});}
 
 // One ephemeral room per pair on a single Node instance. A long poll delivers
 // changes immediately, with a four-second heartbeat for reconnect detection.
-export function createArena({clock=Date.now,capacity=300}={}){
+export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
+  const {match,ready,play,advance,pause,resume}=rules;
+  const {reactions}=rift;
   const rooms=new Map(), attempts=new Map();
   const expired="That room has closed. Start another duel.";
   function admit(address,now){
@@ -37,7 +39,7 @@ export function createArena({clock=Date.now,capacity=300}={}){
     if(away<0){
       if(changed)resume(r.state,now);
       if(advance(r.state,now))changed=true;
-    }else pause(r.state);
+    }else pause(r.state,now);
     if(changed)notify(r);
     r.seats.forEach((p,i)=>{if(p.send&&now>=p.due)p.send(snapshot(r,i));});
   }
@@ -104,8 +106,10 @@ export function createArena({clock=Date.now,capacity=300}={}){
     }
     if(r.away<0){
       if(d.action==="ready"&&d.match===r.state.match&&r.seats.length===2)changed=ready(r.state,i,now);
-      if(d.action==="keys"&&typeof d.keys==="string"&&d.keys.length<=1+Math.floor((now-r.state.opened)/35))
+      if(rules===rift&&d.action==="keys"&&typeof d.keys==="string"&&d.keys.length<=1+Math.floor((now-r.state.opened)/35))
         changed=play(r.state,i,d.turn,d.keys,now);
+      if(rules!==rift&&d.action==="word"&&Array.isArray(d.path))
+        changed=play(r.state,i,d.turn,d.path,now);
     }
     if(changed){r.active=now;notify(r);}
     return snapshot(r,i);
