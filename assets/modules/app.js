@@ -199,7 +199,7 @@ function programmeRows(ids, full = false) {
 }
 function dashboard() {
   const workspace = globalThis.NeuroforgeWorkspace;
-  const context = { read, write, games, labs, plan: activePlan(), sessions: todaySessions(), all:history(), progress, icon, esc, art: NFassets };
+  const context = { read, write, games, labs, plan: activePlan(), all:history(), progress, icon, esc, art: NFassets };
   const player = career(context.all);
   context.pilotLink = `<div class="sky-shortcuts">${universeLink(player)}${pilotLink(player)}</div>`;
   context.canPlay=canPlay;
@@ -258,7 +258,7 @@ function exerciseLink(g) {
     g.id +
     '" style="--accent:' +
     l.color + ";" + stageStyle(g.id) +
-    '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '"><div class="exercise-cover">' +
+    '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '"><div class="exercise-cover"><img loading="lazy" decoding="async" alt="" src="./assets/sleeves/' + g.id + '.webp">' +
     '<span class="cover-duration">' + icon("clock", 12) +
     g.minutes + ' min</span></div><div class="exercise-copy"><h3>' +
     g.name +

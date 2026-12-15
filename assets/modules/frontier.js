@@ -71,11 +71,15 @@ export function homeExtras(context,player,f){
     <a class="ft-ride" href="#/hangar/ships">${sprite(ship+4)}<span><small>Equipped · ${ships[ship].name}</small><strong>${esc(badge)}</strong></span></a>
     ${pick&&canPlay(pick.id)?`<a class="ft-recommend" href="#/exercise/${pick.id}"><img src="./assets/sleeves/${pick.id}.webp" alt="">
       <span><small>${pick.tag}</small><strong>${games[pick.id-1].name}</strong><p>${esc(pick.reason)}</p></span>${icon("arrow",16)}</a>`:""}</div>`:"";
-  context.extra=`<a class="duel-promo ss-promo" href="#/skyspell">
-    <span><small>Word battles · 1–2 players</small><strong>Skyspell</strong></span>
-    <b>Play ${icon("arrow",16)}</b></a><a class="duel-promo rd-promo" href="#/rift">
-    <span><small>2 players · Online or together</small><strong>Rift Duel</strong></span>
-    <b>Play ${icon("arrow",16)}</b></a>`+personal+eventRow();
+  context.events={count:Object.keys(paths).length,html:eventRow("",false)};
+  context.extra=personal+`<section class="duel-row" aria-label="Multiplayer games">
+    ${[["skyspell","ss","Skyspell","Word battle"],["rift","rd","Rift Duel","Rune race"]].map(([key,short,title,type])=>
+      `<a class="duel-promo ${short}-promo" href="#/${key}">
+        <img src="./assets/${key}/card.webp" decoding="async" alt="">
+        <span><small>${type} · 2 players</small><strong>${title}</strong></span>
+        ${icon("arrow",19)}
+      </a>`).join("")}
+    </section>`;
 }
 export function trophyCount(){
   const [{state:gp},{state:ga},{state:r},{state:b},{state:t}]=bookList();

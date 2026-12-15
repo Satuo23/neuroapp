@@ -113,11 +113,7 @@
 [data-finish="tide"] {--rim-foil:#60eae0;--foil:repeating-radial-gradient(ellipse at 20% 190%,transparent 0 12px,#a7fffb32 12.5px 13.5px,transparent 14px 19px),linear-gradient(136deg,#151744 4%,#065472 40%,#3d918e 54%,#154062 64%,#10162d 91%)}
 [data-finish="ember"] {--rim-foil:#ffb775;--foil:repeating-linear-gradient(0deg,#15091a33 0 3px,transparent 4px 9px),radial-gradient(circle at 82% 55%,#ffec9c 0%,#ee885e 21%,#ae4558 21.5%,#561530 32%,#171328 67%)}
 [data-finish="quasar"] {--rim-foil:#c3a3ff;--foil:repeating-conic-gradient(from 41deg at 25% 80%,#ffffff17 0 12deg,transparent 13deg 24deg),linear-gradient(32deg,#351a65,#9373e4 26%,#473075 38%,#071033 60%,#834dd1)}
-#main .studio-home[data-finish]:not([data-finish="classic"]) .arc-game {border-color:var(--rim-foil)}
-#main .studio-home[data-finish]:not([data-finish="classic"]) .arc-game .arc-cover,
 #main .pilot-styles button:not([data-finish="classic"]) .foil-sample {background:var(--foil);border-color:var(--rim-foil)}
-#main .studio-home :is(.run-medal.platinum,.run-medal.diamond) {color:#8fffe5}
-#main .studio-home .run-medal.diamond {color:#dfbeff}
 
 /* Debrief */
 .pilot-reward,.pace-callout,.pace-history,.pace-report {margin-block:16px}

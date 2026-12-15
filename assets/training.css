@@ -26,32 +26,3 @@ body.reduced-motion .daily-focus.celebrate:after{animation:none}@media(prefers-r
 @media(max-width:390px){.header-status .account-link{max-width:70px;min-height:44px;justify-content:center}}
 @media(max-width:350px){.header-status .arc-install{min-width:38px}.header-status .arc-install span{display:none}}
 .exerciseitem .card-trend{--category:var(--accent);grid-column:1/-1}
-
-/* The halo follows the ability colour on both library and lab cards. */
-.arc-game { --card-light: var(--category); }
-.exerciseitem { --card-light: var(--accent); }
-.arc-spot { --card-light: #9bdfcb; }
-.arc-spot[data-scene="lightspeed"] { --card-light: #e8a5a2; }
-.arc-spot[data-scene="cube-wide"] { --card-light: #b6a7e7; }
-
-:is(.arc-game, .exerciseitem.panel, .arc-spot) {
-  --card-halo: inset 0 1px 0 color-mix(in srgb, var(--card-light) 45%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--card-light) 50%, transparent),
-    0 0 9px color-mix(in srgb, var(--card-light) 30%, transparent),
-    0 7px 24px -5px color-mix(in srgb, var(--card-light) 42%, transparent);
-  transition: border-color .18s ease-out, box-shadow .18s ease-out, transform .18s ease-out;
-}
-@media (hover:hover) {
-  #main :is(.arc-game, .exerciseitem.panel, .arc-spot):hover {
-    border-color: var(--card-light);
-    box-shadow: var(--card-halo);
-  }
-}
-#main :is(.arc-game, .exerciseitem.panel, .arc-spot):focus-within {
-  border-color: var(--card-light);
-  box-shadow: var(--card-halo);
-}
-@media (prefers-reduced-motion:reduce) {
-  :is(.arc-game, .exerciseitem.panel, .arc-spot) { transition:none; }
-}
-body.reduced-motion :is(.arc-game, .exerciseitem.panel, .arc-spot) { transition:none; }
