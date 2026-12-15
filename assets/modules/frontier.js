@@ -71,7 +71,9 @@ export function homeExtras(context,player,f){
     <a class="ft-ride" href="#/hangar/ships">${sprite(ship+4)}<span><small>Equipped · ${ships[ship].name}</small><strong>${esc(badge)}</strong></span></a>
     ${pick&&canPlay(pick.id)?`<a class="ft-recommend" href="#/exercise/${pick.id}"><img src="./assets/sleeves/${pick.id}.webp" alt="">
       <span><small>${pick.tag}</small><strong>${games[pick.id-1].name}</strong><p>${esc(pick.reason)}</p></span>${icon("arrow",16)}</a>`:""}</div>`:"";
-  context.extra=personal+eventRow();
+  context.extra=`<a class="rd-promo" href="#/rift">
+    <span><small>2 players · Online or together</small><strong>Rift Duel</strong></span>
+    <b>Play ${icon("arrow",16)}</b></a>`+personal+eventRow();
 }
 export function trophyCount(){
   const [{state:gp},{state:ga},{state:r},{state:b},{state:t}]=bookList();

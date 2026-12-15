@@ -1,6 +1,7 @@
 // Node 24+. Run behind an HTTPS reverse proxy for a public deployment.
 import {newSave,validAdventure} from './assets/modules/frontier-state.js';
 import http from 'node:http';
+import {createArena} from './rift.mjs';
 import {createBilling} from './commerce.mjs';
 import {inPlan,dailyRaces} from './assets/modules/entitlements.js';
 import {isIP} from 'node:net';
@@ -37,15 +38,17 @@ if(!db.prepare('PRAGMA table_info(prefs)').all().some(c=>c.name==='revision')){
 }
 db.exec('CREATE TABLE IF NOT EXISTS recovery(owner TEXT PRIMARY KEY, code TEXT NOT NULL, FOREIGN KEY(owner) REFERENCES users(id) ON DELETE CASCADE)');
 const billing=createBilling(db,origin.origin);
+const arena=createArena();
+setInterval(arena.tick,50).unref();
 const hashPassword = promisify(scrypt);
 const digest = text=>createHash('sha256').update(text).digest('hex');
 const tokenName=secure?'__Host-nf_login':'nf_login';
 function reject(status,message){throw Object.assign(new Error(message),{status});}
 function json(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
-async function body(req){
+async function body(req,limit=2*1024*1024){
   if (req.headers.origin!==origin.origin || req.headers['content-type']?.split(';')[0]!=='application/json') reject(403,'Request origin or format was rejected.');
   const chunks=[];let length=0;
-  for await (const chunk of req){length+=chunk.length;if(length>2*1024*1024)reject(413,'This training record is too large.');chunks.push(chunk);}
+  for await (const chunk of req){length+=chunk.length;if(length>limit)reject(413,'This training record is too large.');chunks.push(chunk);}
   try {const data=JSON.parse(Buffer.concat(chunks));if(data && typeof data==='object' && !Array.isArray(data))return data;}catch{}
   reject(400,'Invalid request.');
 }
@@ -157,6 +160,12 @@ async function privateAction(req,res,user,route,data){
   }finally{authJobs--;}
 }
 async function api(req,res,route){
+  if(route==='rift'){
+    if(req.method!=='POST')reject(405,'Unsupported method.');
+    const result=await arena.handle(await body(req,1024),clientAddress(req),res);
+    if(result&&!res.destroyed)json(res,result);
+    return;
+  }
   if(route==='stripe/webhook'&&req.method==='POST'){await billing.webhook(req);return json(res,{received:true});}
   const user=db.prepare('SELECT u.id,u.name FROM logins l JOIN users u ON u.id=l.owner WHERE l.token=? AND l.expires>?').get(digest(cookie(req)),Date.now());
   if(route==='me' && req.method==='GET'){

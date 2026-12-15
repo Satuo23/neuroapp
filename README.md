@@ -1,6 +1,6 @@
 # NeuroForge Cognitive Lab
 
-NeuroForge is an installable web arcade with 42 games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+NeuroForge is an installable web arcade with 42 training games and a two-player arena. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
 
 ## Run locally
 
@@ -11,6 +11,19 @@ node server.mjs
 ```
 
 Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
+
+## Rift Duel
+
+Open **Rift Duel** in Cognitive Lab or go to `/#/rift`. Guests can play without signing in.
+
+- **Invite a friend** creates a private room. Share the link or six-character code with one other player. Both players select **Ready to duel** to start.
+- **Quick Match** waits for another person in the public queue. Players can send six preset reactions, mute reactions and request a rematch.
+- **Share one screen** lets Frost use A S D F and Ember use ← ↑ ↓ → on one keyboard. On a portrait phone, sit opposite one another with Ember at the top. Both players can tap at once.
+- **Solo practice** lets you try the same rules against a simulated opponent.
+
+Race through the same runes. Follow the arrows and skip crossed-out symbols. Each miss costs a step. The first to finish scores a star. If time runs out after eight seconds, the player further ahead scores. Equal progress and finishes less than 100 ms apart replay the round. Five stars win the duel.
+
+The server judges online inputs by arrival time, so network latency can affect a close race. For the most even timing, share one screen. Online rooms run in memory on a single Node process. A tab can reclaim its seat after a refresh using session storage. After 12 seconds without contact the server pauses play. It closes the room after 35 seconds without contact, eight minutes of inactivity, an explicit exit or a server restart. Duel scores stay separate from training history and personal records.
 
 ## Host on a public domain
 

@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "b141217eeab4f0f0",
+  "version": "12cc5783e700b9e1",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -187,6 +187,14 @@ self.offlineFiles = {
     "assets/raceway/cloud.webp",
     "assets/raceway/orbit.webp",
     "assets/reactor-chamber.webp",
+    "assets/rift/arena.css",
+    "assets/rift/card.webp",
+    "assets/rift/channel.js",
+    "assets/rift/duel.js",
+    "assets/rift/duel.webp",
+    "assets/rift/rules.js",
+    "assets/rift/runes.js",
+    "assets/rift/sky.js",
     "assets/sleeves/1.webp",
     "assets/sleeves/10.webp",
     "assets/sleeves/11.webp",
