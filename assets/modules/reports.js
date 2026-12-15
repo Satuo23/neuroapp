@@ -257,7 +257,7 @@ export function extraReport(g, s) {
           : "") +
         ".</p>";
     });
-  if (g.id === 35) {
+  if (g.id === 35 && ts.some(t=>t.rubric)) {
     const keys = ["Meaning", "Grammar", "Naturalness", "Vocabulary", "Nuance"];
     html += bars(
       "Translation self-assessment",

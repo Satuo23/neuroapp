@@ -2,6 +2,7 @@ import { games } from "./data.js";
 import { metrics } from "./metrics.js";
 
 export const topics = [
+  "Cartography", "Acoustics", "Conservation", "Architecture", "Oceanography", "Linguistics",
   "Neuroscience",
   "Psychology",
   "Philosophy",

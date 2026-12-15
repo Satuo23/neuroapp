@@ -150,6 +150,12 @@ export function addTutorialCheck(host, game, mode, signal) {
       "Withhold the response",
       "Press Respond",
     ];
+  if (game.id===35 && mode.startsWith("Express"))
+    example=["Which carriage means “the first ferry”?","ilk vapur","son vapur"];
+  if (game.id===37 && mode==="Paper Flight")
+    example=["Two lamps used less power. Pick the accurate headline.","Two lamps saved energy","All lamps saved energy"];
+  if (game.id===39 && mode==="Glasshouse")
+    example=["We had a ___ pause. Which word means short?","brief","lengthy"];
   const [question, correct, other] = example,
     answers = Math.random() < 0.5 ? [correct, other] : [other, correct];
   const block = document.createElement("div");

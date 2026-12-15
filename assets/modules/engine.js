@@ -8,7 +8,9 @@ import { ghostHud } from "./race-view.js";
 import { buildTrial, shuffle } from "./trials.js";
 import { icon } from "./icons.js";
 import { unlock, stopAudio, tone, prepareVoices, accent } from "./sound.js";
-import { groups, reviewPool } from "./content.js";
+import { reviewPool } from "./content.js";
+import { atlas } from "./atlas.js";
+import { fluencyWords, matchesWord, reviewInterval } from "../language/play.js";
 let live = null,
   cancelCurrent = () => {};
 export const sessionActive = () => !!live;
@@ -19,12 +21,6 @@ export function stopSession() {
   live = null;
   document.body.classList.remove("in-session");
 }
-const fluencyWords = text => text.toLocaleLowerCase().split(/[,;\n\s]+/).map(trim).filter(Boolean);
-const trim = (s) =>
-  s
-    .toLocaleLowerCase()
-    .trim()
-    .replace(/[.!?]+$/, "");
 export function launch(game, opt, host, onSave, onExit) {
   stopSession();
   const S = (live = {
@@ -82,10 +78,10 @@ export function launch(game, opt, host, onSave, onExit) {
   const theme = stageStyle(game.id);
   const {cardArt, cardPalette} = globalThis.NeuroforgeWorkspace;
   const palette = cardPalette(game.id);
-  const emblem = game.id === 2 ? "" : `<div class="session-emblem" aria-hidden="true"
+  const emblem = game.id === 2 || atlas[game.id] ? "" : `<div class="session-emblem" aria-hidden="true"
     style="--card-primary:${palette.primary};--card-secondary:${palette.secondary}">${cardArt(game, true)}</div>`;
   const titlebar = () =>
-    '<div class="sessionbar" style="' + theme + '" data-art="' + artFamily(game) + '" data-cover="' + game.id + '"><div><div class="eyebrow" style="--accent:' +
+    '<div class="sessionbar' + (atlas[game.id]?' la-header':'') + '" style="' + theme + '" data-art="' + artFamily(game) + '" data-cover="' + game.id + '"><div><div class="eyebrow" style="--accent:' +
     lab.color +
     '">' +
     icon(lab.icon, 14) +
@@ -191,8 +187,6 @@ export function launch(game, opt, host, onSave, onExit) {
       16: "The delay is intentionally unpredictable. Press Respond when the launch signal appears or the tone sounds.",
       21: "Keep looking at the same location. Choose the two digits in the order they appeared.",
       27: "In combined trials, the correct answer includes both the visual shape and the presence or absence of a tone.",
-      30: "Choose the node most closely related to the central concept. Use the numbered nodes or keys 1–3. A new concept appears after each response review.",
-      39: "Write a definition in your own words. Rate recall after comparing the reference definition.",
     }[game.id] || game.how;
   host.innerHTML =
     titlebar() +
@@ -378,14 +372,18 @@ export function launch(game, opt, host, onSave, onExit) {
       level: S.level,
       practice: S.practice,
       memory: S.memory,
+      hits: S.trials.filter(t=>t.correct).length,
       total: S.total,
       opt,
     });
     if (game.id === 4) S.beforeMemory.firewallWaves = S.memory.firewallWaves;
     if (game.id === 29) S.beforeMemory.reactorOrder = S.memory.reactorOrder;
     if (game.id === 32) S.beforeMemory.editionOrder = S.memory.editionOrder;
+    if (atlas[game.id]) for (const key of ["atlasOrder","reviewQueue","frequency"]) {
+      if (S.memory[key] != null) S.beforeMemory[key]=S.memory[key];
+    }
     const pacedGames = [1,8,10,15,23,24,26,27,29,30,33,34,36,38];
-    if (!S.practice && !opt.assessment && S.level>1 && pacedGames.includes(game.id) && !t.input && t.answer !== null && !t.auto) {
+    if (!S.practice && !opt.assessment && S.level>1 && pacedGames.includes(game.id) && !t.untimed && !t.input && t.answer !== null && !t.auto) {
       const words=t.choices.join(" ").split(/\s+/).length;
       t.windowSeconds=ghostTrial?.windowSeconds ?? Math.ceil((9+words*.55)*(1.12-S.level*.085));
       t.auto=t.windowSeconds*1000;
@@ -441,13 +439,13 @@ export function launch(game, opt, host, onSave, onExit) {
     const drawStats = () => ghostTrial ? ghostHud(S) : roundStats(S, measured);
     host.innerHTML =
       titlebar() +
-      '<section class="sessionpanel panel exercise-screen' + (path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
+      '<section class="sessionpanel panel exercise-screen' + (atlas[game.id] ? " la-game" : path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
       badge(S.practice ? "Practice" : opt.assessment ? "Assessment" : opt.mode === "Standard" ? game.ability : opt.mode) +
       '<span class="mono">' +
       (game.id === 9 && !S.practice ? '' : 'Trial ') + totalLabel +
       '</span><button class="small-link" data-pause><i class="pause-symbol" aria-hidden="true"></i>Pause</button></div><div class="progressline"><i style="width:' +
       progress +
-      '%"></i></div><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '">' + journey + '<h2 id="prompt">' +
+      '%"></i></div><div class="arena' + (atlas[game.id] ? " la-arena" : t.input || [11,23,40].includes(game.id) ? " reading-arena" : " decision-arena") + '">' + journey + '<h2 id="prompt">' +
       (t.focusBadge ? '<span class="' + esc(t.focusBadge.style) + '">' + esc(t.focusBadge.label) + '</span> ' : '') +
       esc(t.prompt) +
       '</h2><div id="stim">' +
@@ -491,7 +489,8 @@ export function launch(game, opt, host, onSave, onExit) {
       written.oninput = () => {
         if (t.fluency) {
           const words = fluencyWords(written.value);
-          const count = new Set(words).size;
+          const unique = [...new Set(words)], count=unique.length;
+          t.onWords(area,unique);
           area.querySelector("#word-count").textContent = count + " unique · " + (words.length-count) + " repeated";
           return;
         }
@@ -589,6 +588,9 @@ export function launch(game, opt, host, onSave, onExit) {
         level: S.level,
       };
       for (const k of [
+        "cardId",
+        "plays",
+        "transcript",
         "windowSeconds",
         "condition",
         "lead",
@@ -608,6 +610,10 @@ export function launch(game, opt, host, onSave, onExit) {
         "word",
       ])
         if (t[k] !== undefined) rec[k] = t[k];
+      if(t.attempt){
+        rec.choice=t.attempt();
+        if(!ok){rec.expected=t.solution;rec.recap=t.prompt;}
+      }
       if (ok === false && !t.check && !t.advance && t.choices.length > 1 && Number.isInteger(t.answer) && t.answer >= 0) {
         rec.expected = t.choices[t.answer];
         rec.recap = t.recap || t.word || t.prompt;
@@ -630,7 +636,12 @@ export function launch(game, opt, host, onSave, onExit) {
       t.onAnswer?.(ok, area);
       if (!hasAudio && !opt.assessment && ok!==null && game.id!==9) accent(ok?"hit":"miss",0,game.lab);
       t.onText?.(typed);
-      if (ok === false && t.word && !S.practice) {
+      if(t.schedule && !S.practice){
+        const deck=read("vocabulary",{});
+        deck[t.word]=reviewInterval(deck[t.word],ok);
+        rec.reviewDays=deck[t.word].days;
+        write("vocabulary",deck);
+      } else if (ok === false && t.word && !S.practice) {
         const deck = read("vocabulary", {});
         deck[t.word] = { ...deck[t.word], due: Date.now(), days: 0 };
         write("vocabulary", deck);
@@ -655,7 +666,7 @@ export function launch(game, opt, host, onSave, onExit) {
       if (pauseButton) pauseButton.disabled = true;
       if (t.reveal) {
         const outcome = t.reveal(area.querySelector("#stim"), rec);
-        const explanation = S.practice && t.explanation ? '<small>' + esc(t.explanation) + '</small>' : '';
+        const explanation = S.practice && !atlas[game.id] && t.explanation ? '<small>' + esc(t.explanation) + '</small>' : '';
         response.innerHTML = '<div class="scene-result" role="status"><b>' +
           esc(outcome) + '</b>' + (milestone ? '<small>' + esc(milestone) + '</small>' : '') + explanation + '</div>';
         const practiceDelay = S.practice && auto ? t.practiceTimeoutFeedbackMs : undefined;
@@ -674,7 +685,7 @@ export function launch(game, opt, host, onSave, onExit) {
         }
         if ((S.practice && practiceDelay === undefined) || t.manualContinue) {
           response.insertAdjacentHTML("beforeend", '<button class="btn primary" data-next>Continue ' + icon("arrow",14) + '</button>');
-          response.querySelector("[data-next]").onclick = next;
+          response.querySelector("[data-next]").onclick = ()=>{if(active()&&!controller.signal.aborted)next();};
           response.querySelector("[data-next]").focus({preventScroll:true});
         } else {
           later(practiceDelay ?? (opt.assessment ? 400 : t.feedbackMs ?? 1050), next);
@@ -749,36 +760,7 @@ export function launch(game, opt, host, onSave, onExit) {
         const words = fluencyWords(typed),
           distinct = [...new Set(words)],
           f = t.fluency,
-          known = new Set(
-            Object.values(groups)
-              .flatMap((group) =>
-                Object.values(group).flatMap((s) => s.split(" ")),
-              )
-              .concat([
-                "sea",
-                "sky",
-                "sun",
-                "star",
-                "stone",
-                "sand",
-                "sit",
-                "sing",
-                "song",
-                "sleep",
-                "spring",
-                "stay",
-                "school",
-                "story",
-                "small",
-                "smile",
-                "science",
-              ]),
-          ),
-          valid = (w) =>
-            f.letter
-              ? w.startsWith(f.category.toLowerCase()) &&
-                (known.has(w) || f.accepted[f.category]?.includes(w))
-              : Object.hasOwn(f.dict, w) || f.accepted[f.category]?.includes(w);
+          valid = w=>matchesWord(f,w);
         const unknown = distinct.filter((w) => !valid(w)),
           repeats = words.length - distinct.length;
         area.innerHTML =
@@ -966,7 +948,7 @@ export function launch(game, opt, host, onSave, onExit) {
         )
           return;
         let i = +e.key - 1;
-        if (e.key === " " && e.target.closest(".orb")) return;
+        if (e.key === " " && e.target.closest(".orb, .la-game button:not([data-choice])")) return;
         if (e.key === " " && t.choices.length === 1) i = 0;
         if (Number.isInteger(i) && i >= 0 && i < t.choices.length) {
           e.preventDefault();
@@ -985,6 +967,10 @@ export function launch(game, opt, host, onSave, onExit) {
     if (audioRequired) window.addEventListener("nf-audio-interrupted", () => {
       if (alive() && S.phase === "trial") pause();
     }, {signal:controller.signal});
+    if (atlas[game.id]) {
+      if (t.fluency) written.placeholder="Type your words here…";
+      if(!written) window.scrollTo({top:0,behavior:"instant"});
+    }
     if (t.setup) t.setup(view);
     else view.ready();
   }

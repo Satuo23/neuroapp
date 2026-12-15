@@ -1,3 +1,4 @@
+import {atlas} from "./atlas.js";
 import { esc } from "./data.js";
 import { icon } from "./icons.js";
 
@@ -31,13 +32,13 @@ export function voyageReward(s){
 }
 
 const scenes = [
+  ...Object.entries(atlas).map(([id,[,,tint]])=>({art:"language/"+id,tint,games:[+id]})),
   ...Object.entries(voyages).map(([id,[tint]])=>({art:"apex/"+id,tint,games:[+id]})),
   { art:"worlds/aurora", tint:"#88e2d5", games:[1,5,9,10] },
-  { art:"worlds/studio", tint:"#ffc98a", games:[11,13,15,26,27,36] },
+  { art:"worlds/studio", tint:"#ffc98a", games:[11,13,15,26,27] },
   { art:"worlds/gate", tint:"#ffc28c", games:[21] },
   { art:"worlds/prism", tint:"#8de8f1", games:[24,25,28] },
-  { art:"worlds/archive", tint:"#ddc2ff", games:[23,31,33,34,35,37,38,39] },
-  { art:"worlds/station", tint:"#accfff", games:[30] },
+  { art:"worlds/archive", tint:"#ddc2ff", games:[23] },
   { art:"worlds/relay", tint:"#ffaed4", games:[4,8] },
   { art:"flanker/observatory", tint:"#ffc193", games:[2] },
   { art:"night-watch", tint:"#efce91", games:[3] },

@@ -1,0 +1,16 @@
+/* The language collection is available independently of the gameplay stylesheet. */
+#main .atlas-collection,#main .atlas-reward{padding:21px;border-radius:18px;border:1px solid #394149;background:linear-gradient(110deg,#1a2129,#12171e);color:#f3f5f6;margin:18px 0}
+#main .atlas-collection>div:first-child,#main .atlas-reward{display:flex;align-items:center;gap:14px;justify-content:space-between}
+#main .atlas-collection h2{font:normal 29px Georgia,serif;margin:0;color:#f8f0dc}
+#main .atlas-collection>div:first-child span,#main .atlas-reward small{color:#e2cb9f;font:12px var(--mono);text-transform:uppercase;letter-spacing:.055em}
+#main .atlas-collection p{font:14px/1.45 var(--sans);color:#bac3cd;margin:6px 0 18px}
+.atlas-stamps{display:grid;grid-template-columns:repeat(9,1fr);gap:9px}
+.atlas-stamps a{display:flex;align-items:center;flex-direction:column;gap:9px;font:550 12px/1.35 var(--sans);color:#cad3df;text-decoration:none;text-align:center}
+.atlas-stamps img,.atlas-reward img{display:block;width:min(100%,89px);aspect-ratio:1;border-radius:50%;border:1px solid #87919f;object-fit:cover;padding:4px;filter:saturate(.46);background:#11161d}
+.atlas-stamps .won img,.atlas-stamps a:hover img,.atlas-reward img{border-color:#f4d496;filter:none;box-shadow:0 0 0 2px #ebc78227}
+.atlas-stamps .won,.atlas-stamps a:hover{color:#f9dfb1}
+#main .atlas-reward{justify-content:start;padding:13px 18px;text-decoration:none}
+#main .atlas-reward img{width:55px}
+#main .atlas-reward b{margin-left:auto}
+#main .atlas-reward strong{display:block;margin-top:4px}
+@media(max-width:920px){.atlas-stamps{grid-template-columns:repeat(3,1fr);gap:16px 6px}.atlas-stamps img{width:65px}#main .atlas-collection{padding:15px}#main .atlas-collection h2{font-size:24px}#main .atlas-collection>div:first-child span{font-size:10px}}

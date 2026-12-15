@@ -1,3 +1,4 @@
+import {atlas, collection as languageCollection, atlasReward} from "./atlas.js";
 import { homeExtras,eventRow,eventFor,mobileNav,trophyCount,trophyShelf } from "./frontier.js";
 import { fleet,loadout } from "./fleet.js";
 import { hangarView,connectHangar,shortLink,missionCard,photoFinish } from "./hangar.js";
@@ -276,7 +277,7 @@ function labPage(id) {
   const l = labs[i],
     gs = games.filter((g) => g.lab === i);
   shell(
-    '<div class="lab-banner illustrated-lab" data-art="' + (filter === "audio" && i === 0 ? "sonic" : artFamily(gs[0])) + '" data-lab="' + i + '" style="--lab-art:url(./assets/ultra/lab-' + i + '.svg);--accent:' +
+    '<div class="lab-banner illustrated-lab" data-art="' + (filter === "audio" && i === 0 ? "sonic" : artFamily(gs[0])) + '" data-lab="' + i + '" style="--lab-art:url(./ultra/lab-' + i + '.svg);--accent:' +
       l.color +
       '"><div>' +
       smallLabel("TRAINING LABORATORY / 0" + (i + 1), l.icon) +
@@ -284,7 +285,7 @@ function labPage(id) {
       l.name +
       "</h1><p>" +
       l.desc +
-      '</p></div></div><div class="section-title"><h2>' +
+      '</p></div></div>' + (i === 2 ? languageCollection(history()) : '') + '<div class="section-title"><h2>' +
       (i === 4 ? "Guided practice" : "Exercise library") +
       '</h2><span class="section-meta">' +
       gs.length +
@@ -316,7 +317,9 @@ function labPage(id) {
   );
 }
 function metricDescription(id) {
-  if ([11, 28, 35, 37, 39, 40].includes(id))
+  if ([35,37,39].includes(id)) return "Puzzle modes track accuracy and response time. Written modes save your work and any self-ratings separately.";
+  if (id===31) return "Validated words, repetitions and switches between groups of related words.";
+  if ([11, 28, 40].includes(id))
     return "Completion time, recorded probes and your own reflection or recall rating, where applicable.";
   if ([3, 4, 6, 9].includes(id))
     return "Hits, false alarms, misses, correct-response time and change across trials.";
@@ -330,17 +333,19 @@ let engine;
 function loadEngine() {
   return import("./engine.js").then(module => (engine = module));
 }
-let fieldStyle;
+const fieldSheets=new Map();
 function loadField(id){
-  if(!voyages[id])return;
-  return fieldStyle??=new Promise((resolve,reject)=>{
+  const path=atlas[id]?"language":voyages[id]?"odyssey":null;
+  if(!path)return;
+  if(!fieldSheets.has(path))fieldSheets.set(path,new Promise((resolve,reject)=>{
     const sheet=document.createElement("link");
     sheet.rel="stylesheet";
-    sheet.href="./assets/odyssey.css";
+    sheet.href="./assets/"+path+".css";
     sheet.onload=resolve;
-    sheet.onerror=()=>{sheet.remove();fieldStyle=null;reject(new Error("Scene unavailable"));};
+    sheet.onerror=()=>{sheet.remove();fieldSheets.delete(path);reject(new Error("Scene unavailable"));};
     document.head.append(sheet);
-  });
+  }));
+  return fieldSheets.get(path);
 }
 let flankerStyleReady;
 async function loadFlankerView() {
@@ -453,6 +458,10 @@ async function intro(id) {
     g.name,
     "lab/" + l.id,
   );
+  if(id===33){
+    const seen=history().filter(s=>s.game===33 && s.completed).map(s=>s.variant);
+    root.querySelector("#topic").value=topics.find(topic=>!seen.includes(topic)) || topics[(topics.indexOf(seen[0])+1)%topics.length];
+  }
   if(!assessment && !g.audio)score(g.lab);
   if (flanker) flanker.connectBriefing(root);
   if([4,16].includes(id)&&!assessment)
@@ -1127,7 +1136,7 @@ async function resultsPage(s) {
   const racePanel = s.ghostId && s.completed!==false ? raceReport(s,award?.race) : "";
   shell(
     (finale || echoResult?.heading || fieldHeading || editionHeading || resultBanner(g,s)) +
-      voyageReward(s) + photoFinish(s,award?.race) +
+      atlasReward(s,all) + voyageReward(s) + photoFinish(s,award?.race) +
       (finale ? '<details class="ft-review"><summary>Full run details and rewards</summary>':"") +
       (finale && edition ? editionHeading : "") + journeyReport +
       rewards(award) + racePanel + expeditionReport(s,player) + campaignResult(s,all) +
@@ -1400,7 +1409,7 @@ document.addEventListener("click", async (e) => {
       opt.assessment = assessment;
     }
     const checkAccess=accounts.user&&access().mode!=="preview";
-    if (!engine || race || checkAccess || voyages[id]) {
+    if (!engine || race || checkAccess || voyages[id] || atlas[id]) {
       const buttons = [...root.querySelectorAll("[data-start],[data-race]")];
       buttons.forEach(button => { button.disabled = true; });
       if ((games[id - 1].audio || opt.mode.includes("Auditory")) && settings.volume) void unlock();

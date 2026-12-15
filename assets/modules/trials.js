@@ -1,3 +1,4 @@
+import {languageTrial} from "../language/play.js";
 import {asteroidField, monitor, soundLog, garden} from "./odyssey.js";
 import {bossBoard} from "./fleet.js";
 import {biomes,sectorIndex,waveStats} from "./campaign.js";
@@ -10,15 +11,9 @@ import { firewallCue, seal, pieces, massBoard, launchBay, signalFlight, flightRe
 import { settings, read, write, esc, dayKey, history } from "./data.js";
 import {
   vocab,
-  translations,
-  grammarSentences,
-  claritySentences,
   passages,
-  groups,
   glossary,
-  reviewPool,
   compression,
-  semanticBank,
 } from "./content.js";
 import { score, tone, speak, recordedVoice, ambience, scapes, stopAudio } from "./sound.js";
 import { icon } from "./icons.js";
@@ -121,13 +116,11 @@ function listen(prompt, choices, answer, fn, ms, extra = {}) {
     },
   };
 }
-function passage(c, deep = false) {
-  const item = deep
-    ? passages.find((p) => p[0] === c.opt.topic) || passages[0]
-    : memoryDeck(c, "passages", passages);
+function passage(c) {
+  const item = memoryDeck(c, "passages", passages);
   const topicIndex = passages.indexOf(item),
-    idx = deep ? c.index % 5 : c.index % 3;
-  const detail = !deep && memoryDeck(c, "details", [
+    idx = c.index % 3;
+  const detail = memoryDeck(c, "details", [
     "The notes were filed in a blue folder.",
     "The report was printed on recycled paper.",
     "The editor used green ink for the headings.",
@@ -139,69 +132,55 @@ function passage(c, deep = false) {
     "The table of contents used Roman numerals.",
     "The first draft had wide margins.",
   ]);
-  let q = item[idx + 3];
-  if (!deep) {
-    const bank = compression[topicIndex],
-      other = compression[(topicIndex + 1) % compression.length];
-    q =
-      idx === 0
+  const bank = compression[topicIndex],
+    other = compression[(topicIndex + 1) % compression.length];
+  const q =
+    idx === 0
+      ? [
+          "Which statement captures the central claim?",
+          bank[0],
+          other[0],
+          "The observations establish a universal law.",
+        ]
+      : idx === 1
         ? [
-            "Which statement captures the central claim?",
-            bank[0],
-            other[0],
-            "The observations establish a universal law.",
+            "Which fact is essential to the interpretation?",
+            bank[1],
+            other[1],
+            detail,
           ]
-        : idx === 1
-          ? [
-              "Which fact is essential to the interpretation?",
-              bank[1],
-              other[1],
-              detail,
-            ]
-          : [
-              "Which detail can be omitted from a summary?",
-              detail,
-              bank[0],
-              bank[1],
-            ];
-  }
-  const types = [
-    "Literal comprehension",
-    "Inference",
-    "Causal reasoning",
-    "Critical evaluation",
-    "Practical application",
-  ];
+        : [
+            "Which detail can be omitted from a summary?",
+            detail,
+            bank[0],
+            bank[1],
+          ];
   const ans = multiple(q[0], textStim(q[0]), q[1], q.slice(2), {
-    question: deep
-      ? types[idx]
-      : ["Central claim", "Essential fact", "Irrelevant detail"][idx],
+    question: ["Central claim", "Essential fact", "Irrelevant detail"][idx],
     explanation: q[1],
     word: glossary[topicIndex][0],
   });
-  if (!deep || c.index === 0) {
-    ans.setup = (v) => {
-      const start = performance.now();
-      v.prompt("Read at your own pace");
-      v.stim(
-        '<div class="reading"><div class="eyebrow">' +
-          item[0] +
-          "</div><h3>" +
-          item[1] +
-          "</h3><p>" +
-          item[2] +
-          (deep ? "" : " " + detail) +
-          '</p><button class="btn primary" data-read>Answer questions</button></div>',
-      );
-      v.area.querySelector("[data-read]").onclick = () => {
-        ans.readMs = performance.now() - start;
-        ans.words = item[2].split(/\s+/).length;
-        v.prompt(q[0]);
-        v.stim(textStim(item[1]));
-        v.ready();
-      };
+  ans.setup = (v) => {
+    const start = performance.now();
+    v.prompt("Read at your own pace");
+    v.stim(
+      '<div class="reading"><div class="eyebrow">' +
+        item[0] +
+        "</div><h3>" +
+        item[1] +
+        "</h3><p>" +
+        item[2] +
+        " " + detail +
+        '</p><button class="btn primary" data-read>Answer questions</button></div>',
+    );
+    v.area.querySelector("[data-read]").onclick = () => {
+      ans.readMs = performance.now() - start;
+      ans.words = item[2].split(/\s+/).length;
+      v.prompt(q[0]);
+      v.stim(textStim(item[1]));
+      v.ready();
     };
-  }
+  };
   return ans;
 }
 function languageWord(c) {
@@ -1213,343 +1192,8 @@ export function buildTrial(c) {
       return globalThis.LexicalReactor.trial(c,{history,shuffle,esc});
     case 32:
       return globalThis.NeuroforgeEdition.trial(c, {history, shuffle, esc});
-    case 30: {
-      const a = memoryDeck(c, "concepts", semanticBank),
-        opts = shuffle(a.slice(1, 4));
-      return {
-        prompt: "Select the concept with the closest semantic relationship",
-        stim: '<div class="constellation"><svg class="links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 50L50 12M50 50L22 86M50 50L78 86" fill="none" stroke="#987caf" stroke-width="1" vector-effect="non-scaling-stroke"/></svg><b>' + esc(a[0]) + '</b>' +
-          opts.map((x, i) => '<button type="button" data-node="' + i + '" aria-label="' + (i+1) + ': ' + esc(x) + '"><span class="node-index">0' + (i+1) + '</span>' + esc(x) + '</button>').join("") + '</div>',
-        choices: opts,
-        answer: opts.indexOf(a[1]),
-        condition: a[4],
-        recap: "Closest relationship · " + a[0],
-        target: a[0],
-        explanation: a[0] + " → " + a[1] + " (" + a[4] + ").",
-        setup(v) {
-          v.ready();
-          v.area.querySelectorAll("[data-node]").forEach((b) => (b.onclick = () => v.choose(+b.dataset.node)));
-        },
-      };
-    }
-    case 31: {
-      const category =
-          mode === "Initial letter" ? pick("SBPTMCDR") : pick(Object.keys(groups)),
-        dict = Object.fromEntries(
-          Object.entries(groups[category] || {}).flatMap(([cl, s]) =>
-            s.split(" ").map((w) => [w, cl]),
-          ),
-        ),
-        accepted = read("acceptedWords", {});
-      const dur = practice ? 12 : 60;
-      return {
-        prompt:
-          mode === "Initial letter"
-            ? "Generate words starting with " + category
-            : "Generate words in the category “" + category + "”",
-        stim: textStim(
-          "Separate words with commas or new lines. Repetitions count once.",
-        ),
-        input: "textarea",
-        choices: ["Review words"],
-        answer: null,
-        wordLimitTime: dur,
-        fluency: {
-          category,
-          dict,
-          accepted,
-          letter: mode === "Initial letter",
-        },
-        condition: "Word generation",
-      };
-    }
-    case 33:
-      return passage(c, true);
-    case 34: {
-      const bank = mode === "Clarity" ? claritySentences : mode === "Grammar" ? grammarSentences : [...grammarSentences, ...claritySentences];
-      const row = memoryDeck(c, "sentences", bank);
-      if (mode !== "Reconstruction") {
-        return multiple(
-          mode === "Grammar" ? "Select the grammatical sentence" : "Select the clearest sentence",
-          textStim("Choose a revision"),
-          row[0],
-          row.slice(1),
-        );
-      }
-      const words = row[0].toLowerCase().replace(".", "").split(" "),
-        selected = [];
-      return {
-        prompt: "Arrange the words to rebuild the sentence",
-        stim:
-          '<div class="sentenceanswer"></div><div class="wordbank">' +
-          shuffle(words)
-            .map((w, i) => '<button data-word="' + i + '">' + w + "</button>")
-            .join("") +
-          "</div>",
-        choices: ["Check sentence"],
-        answer: 0,
-        check: () =>
-          selected.map((b) => b.textContent).join(" ") === words.join(" "),
-        validate: () =>
-          selected.length === words.length
-            ? ""
-            : "Use every word before checking.",
-        explanation: row[0],
-        setup(v) {
-          const bank = v.area.querySelector(".wordbank"),
-            out = v.area.querySelector(".sentenceanswer");
-          v.area.querySelectorAll("[data-word]").forEach(
-            (b) =>
-              (b.onclick = () => {
-                if (selected.includes(b)) {
-                  selected.splice(selected.indexOf(b), 1);
-                  bank.append(b);
-                } else {
-                  selected.push(b);
-                  out.append(b);
-                }
-              }),
-          );
-          v.ready();
-        },
-      };
-    }
-    case 35: {
-      const pair = memoryDeck(c, "translations", translations),
-        tr = mode.startsWith("Turkish");
-      return reflection(
-        "Translate into " + (tr ? "English" : "Turkish"),
-        pair[tr ? 0 : 1],
-        "Reference translation: " +
-          pair[tr ? 1 : 0] +
-          " Compare meaning, grammar, naturalness, vocabulary and nuance. Other phrasings can be valid.",
-        { selfRate: true, rubric: true, condition: mode },
-      );
-    }
-    case 36: {
-      const p = memoryDeck(c, "spoken", passages),
-        q = p[3 + (n % 3)],
-        a = multiple(q[0], wave, q[1], q.slice(2), {
-          question: ["Detail recall", "Inference", "Causal reasoning"][n % 3],
-        });
-      a.setup = (v) => {
-        const start = performance.now();
-        v.stim(
-          '<div class="listenpanel">' +
-            wave +
-            '<button class="btn secondary" data-play>Play passage</button><button class="btn outline" data-finish-listen>Answer question</button><details ' +
-            (settings.transcript ? "open" : "") +
-            "><summary>Transcript</summary><p>" +
-            p[2] +
-            "</p></details></div>",
-        );
-        v.prompt("Listen to the passage");
-        v.area.querySelector("[data-play]").onclick = () => {
-          stopAudio();
-          if(!settings.voice||!settings.volume){
-            v.area.querySelector("details").open=true;
-            v.area.querySelector("[data-play]").textContent="Voice muted · See transcript";
-            return;
-          }
-          speak(p[2], () => { const transcript = v.area.querySelector("details"); if (transcript) transcript.open = true; });
-        };
-        v.area.querySelector("[data-finish-listen]").onclick = () => {
-          stopAudio();
-          a.listenMs = performance.now() - start;
-          v.stim(textStim(q[0]));
-          v.prompt("Choose an answer");
-          v.ready();
-        };
-      };
-      return a;
-    }
-    case 37: {
-      const idea =
-          c.memory.idea ||
-          (c.memory.idea = pick([
-            "Why retrieval practice can help memory",
-            "How feedback changes a system",
-            "Why a small sample can mislead",
-            "How a shortcut can create congestion",
-            "Why averaging can hide a trend",
-            "How a city park can cool nearby streets",
-            "Why some habits outlast the goals that started them",
-            "How setting a deadline can change priorities",
-            "Why the best choice depends on what you give up",
-            "How a shared language helps teams coordinate",
-            "Why predictions change as evidence accumulates",
-            "How a written record can protect a fragile memory",
-            "Why more information can slow a decision",
-            "Why independent estimates can improve a group prediction",
-            "Why a single observation may allow several explanations",
-          ])),
-        caps = [100, 50, 100],
-        cap = caps[n % 3];
-      return reflection(
-        n % 3 === 2
-          ? "Compress the idea into one sentence"
-          : "Explain the idea in up to " + cap + " words",
-        idea +
-          (c.memory.previous
-            ? "<p>Your previous version: " + esc(c.memory.previous) + "</p>"
-            : ""),
-        "Look for the central relationship, a necessary qualification and words you could remove without changing the meaning.",
-        {
-          maxWords: cap,
-          oneSentence: n % 3 === 2,
-          onText: (x) => (c.memory.previous = x),
-          condition: n % 3 === 2 ? "One sentence" : cap + " words",
-        },
-      );
-    }
-    case 38: {
-      const arr = [
-          [
-            "The garden received less rain this month.",
-            "Dry soil reduces seed germination.",
-            "Fewer seeds may germinate.",
-            "Irrigation did not compensate for the rain shortage.",
-            "An irrigation system kept the soil moist.",
-          ],
-          [
-            "Travel time fell after a new rail line opened.",
-            "Faster journeys can encourage rail use.",
-            "More commuters may choose rail.",
-            "The new line serves their routes.",
-            "Most commuters live far from stations.",
-          ],
-          [
-            "The theatre now offers subtitles.",
-            "Subtitles can make dialogue easier to follow.",
-            "More visitors may enjoy the show.",
-            "Visitors can see the subtitles from their seats.",
-            "A balcony blocks the screen from most seats.",
-          ],
-          [
-            "A library has added evening hours.",
-            "People working daytime shifts often have free evenings.",
-            "More local workers may borrow books.",
-            "Workers can reach the library after their shifts.",
-            "The last bus leaves before most shifts end.",
-          ],
-          [
-            "The market has added a second checkout.",
-            "Serving customers in parallel can shorten queues.",
-            "Customers may spend less time waiting.",
-            "A second cashier is available during busy periods.",
-            "Only one cashier is scheduled at a time.",
-          ],
-          [
-            "The school planted trees beside its playground.",
-            "Shade reduces heating from direct sunlight.",
-            "The play area may stay cooler at midday.",
-            "The trees cast shade over the play area at midday.",
-            "The trees shade only the car park at noon.",
-          ],
-          [
-            "The concert hall added acoustic panels.",
-            "Absorbing echoes can improve speech clarity.",
-            "Listeners may understand announcements better.",
-            "Echoes were making speech hard to understand.",
-            "The real problem is a faulty microphone.",
-          ],
-          [
-            "The ferry will run twice as often.",
-            "Shorter waits can attract passengers.",
-            "More people may take the ferry.",
-            "The added trips run when people want to travel.",
-            "All the new trips run after midnight when demand is low.",
-          ],
-          [
-            "A studio has installed solar panels.",
-            "Generating electricity on site can reduce grid purchases.",
-            "The studio may pay less for grid power.",
-            "The panels receive enough direct light.",
-            "A tall office block shades the roof all day.",
-          ],
-          [
-            "The town added a protected bike lane.",
-            "Separation from traffic can make cycling feel safer.",
-            "More residents may cycle to work.",
-            "People can use the lane on their commute.",
-            "The lane ends well outside the employment district.",
-          ],
-          [
-            "The garden has planted more flowering herbs.",
-            "Nectar can attract bees.",
-            "More bees may visit the garden.",
-            "The herbs are allowed to bloom.",
-            "The herbs are always harvested before they flower.",
-          ],
-          [
-            "The museum introduced a family ticket.",
-            "Lower entry costs can encourage family visits.",
-            "More families may come this year.",
-            "The ticket reduces the price for a typical family.",
-            "Most families already qualified for free admission.",
-          ],
-        ],
-        r = memoryDeck(c, "arguments", arr),
-        q = n % 5,
-        labels = [
-          "Identify a premise",
-          "Identify the conclusion",
-          "Identify an assumption",
-          "Identify a counterargument",
-          "Which inference would go too far?",
-        ],
-        answer = [r[0], r[2], r[3], r[4], "The predicted outcome is certain."][
-          q
-        ];
-      return multiple(
-        labels[q],
-        '<div class="argmap"><span>' +
-          r[0] +
-          "</span><span>" +
-          r[1] +
-          "</span><i>↓</i><b>" +
-          r[2] +
-          "</b></div>",
-        answer,
-        shuffle(
-          [r[0], r[2], r[3], r[4], "The predicted outcome is certain."].filter(
-            (x) => x !== answer,
-          ),
-        ).slice(0, 2),
-        { question: labels[q], recap: labels[q] + " · " + r[0] },
-      );
-    }
-    case 39: {
-      const deck = read("vocabulary", {}),
-        pool = reviewPool(deck);
-      const queue = c.memory.reviewQueue || (c.memory.reviewQueue = pool);
-      const w = queue.shift();
-      return {
-        prompt: "Recall the meaning before revealing the reference",
-        stim:
-          big(w[0]) +
-          '<button class="btn secondary compact" data-pronounce>Pronounce word</button>',
-        input: "textarea",
-        choices: ["Reveal definition"],
-        answer: null,
-        review:
-          w[2] +
-          ". Example: " +
-          w[4] +
-          " Synonym: " +
-          w[1] +
-          ". Turkish: " +
-          w[5] +
-          ".",
-        selfRate: true,
-        reviewWord: w[0],
-        condition: "Spaced recall",
-        setup(v) {
-          v.area.querySelector("[data-pronounce]").onclick = () => speak(w[0]);
-          v.ready();
-        },
-      };
-    }
+    case 30: case 31: case 33: case 34: case 35: case 36: case 37: case 38: case 39:
+      return languageTrial(c, shuffle);
     case 41: {
       const shapes = shuffle(["○", "◇", "△", "□"]).slice(0, 3);
       const direction = pick([1, 2]);
