@@ -278,7 +278,7 @@ export function prepareVoices(game, mode) {
     : game === 15 && mode === "Speech" ? ["leaf stone stone cloud","leaf stone sand cloud"] : [];
   return Promise.all(lines.map(loadVoice));
 }
-export async function recordedVoice(text, rate = 1, signal, onEnd) {
+export async function recordedVoice(text, rate = 1, signal) {
   const generation = playbackGeneration;
   try {
     if (!(await unlock()) || !settings.volume) return false;
@@ -291,19 +291,13 @@ export async function recordedVoice(text, rate = 1, signal, onEnd) {
     source.connect(gain); gain.connect(master);
     const stop = () => {try {source.stop();} catch {}};
     signal?.addEventListener("abort",stop,{once:true});
-    source.onended = () => {
-      signal?.removeEventListener("abort",stop);
-      active.delete(source);
-      source.disconnect();
-      gain.disconnect();
-      if(!signal?.aborted && generation===playbackGeneration)onEnd?.();
-    };
+    source.onended = () => {signal?.removeEventListener("abort",stop);active.delete(source);source.disconnect();gain.disconnect();};
     active.add(source);
     source.start();
     return true;
   } catch { return false; }
 }
-export function speak(text, onFailure = () => {}, onEnd) {
+export function speak(text, onFailure = () => {}) {
   cancelVoice();
   let live = true, timer;
   const synth = window.speechSynthesis;
@@ -314,7 +308,7 @@ export function speak(text, onFailure = () => {}, onEnd) {
     clearTimeout(timer);
     synth?.cancel();
     const generation = playbackGeneration;
-    recordedVoice(text, Number(settings.voiceRate) || 1, controller.signal, onEnd).then(ok => {
+    recordedVoice(text, Number(settings.voiceRate) || 1, controller.signal).then(ok => {
       if (!ok && !controller.signal.aborted && generation === playbackGeneration) onFailure();
     });
   };
@@ -330,7 +324,7 @@ export function speak(text, onFailure = () => {}, onEnd) {
     line.volume = settings.volume * settings.voice / 10000;
     line.onstart = () => clearTimeout(timer);
     line.onerror = fallback;
-    line.onend = () => {if(live)onEnd?.();live = false;clearTimeout(timer);};
+    line.onend = () => {live = false;clearTimeout(timer);};
     timer = setTimeout(fallback, 1600);
     synth.speak(line);
   } catch { fallback(); }

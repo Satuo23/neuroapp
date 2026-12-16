@@ -31,12 +31,23 @@ body.in-session .session-actions .btn{min-height:44px;padding:8px 12px;white-spa
 body.in-session .session-actions .session-home{color:#a4edff;border-color:#63c4ef;box-shadow:0 0 12px #3597d02b;}
 body.in-session .sessionbar[data-art]::before,body.in-session .sessionbar[data-art]::after{pointer-events:none;}
 body .row-actions{flex-wrap:wrap;}
+body.in-session .exercise-screen[data-game="30"] #stim{min-height:315px;}
+body.in-session .exercise-screen[data-game="30"] .constellation{width:min(100%,560px);height:290px;max-width:100%;}
+body.in-session .exercise-screen[data-game="30"] .constellation b{left:50%;top:50%;width:clamp(100px,24%,145px);height:auto;aspect-ratio:1;padding:10px;white-space:normal;text-align:center;overflow-wrap:anywhere;font-size:clamp(13px,2vw,20px);}
+body.in-session .exercise-screen[data-game="30"] .constellation button{width:43%;max-width:210px;min-height:56px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:clamp(12px,1.6vw,16px);padding:8px;gap:3px;}
+body.in-session .exercise-screen[data-game="30"] .constellation [data-node="0"]{top:12%;left:50%;}
+body.in-session .exercise-screen[data-game="30"] .constellation [data-node="1"]{top:86%;left:22%;}
+body.in-session .exercise-screen[data-game="30"] .constellation [data-node="2"]{top:86%;left:78%;}
+body.in-session .exercise-screen[data-game="30"] .node-index{font:9px var(--mono);color:#b7c3ff;letter-spacing:.15em;}
+body.in-session .exercise-screen[data-game="30"] .constellation button:is(:hover,:focus-visible){border-color:#d4c4ff;box-shadow:0 0 20px #9b85ff77;}
+body.in-session .exercise-screen[data-game="30"] .arena #responses{display:none!important;}
+body.in-session .exercise-screen[data-game="30"] .feedback{width:min(100%,650px);margin:auto;}
 body.high-contrast{--line:#879bb0;--mute:#dce8f0;--text:#fff;}
 body.high-contrast :is(.panel,.atlas-panel,.atlas-lab,.atlas-exercise,.atlas-metric,dialog){border-color:#879bb0;}
 body.high-contrast .atlas h1 span{background:none;-webkit-text-fill-color:#d6faff;filter:none;}
 body.high-contrast .session-actions .btn{border-color:#d6faff;}
-@media(max-width:600px){body.in-session .session-actions{gap:6px;}body.in-session .session-actions .btn{min-height:44px;padding:7px 10px;}}
-@media(orientation:landscape) and (max-height:550px){body.in-session .sessionbar[data-art]>div:first-child{flex-basis:160px;}}
+@media(max-width:600px){body.in-session .session-actions{gap:6px;}body.in-session .session-actions .btn{min-height:44px;padding:7px 10px;}body.in-session .exercise-screen[data-game="30"] #stim{min-height:290px;}body.in-session .exercise-screen[data-game="30"] .constellation{height:260px;}}
+@media(orientation:landscape) and (max-height:550px){body.in-session .sessionbar[data-art]>div:first-child{flex-basis:160px;}body.in-session .exercise-screen[data-game="30"] #stim{min-height:245px;}body.in-session .exercise-screen[data-game="30"] .constellation{height:230px;}body.in-session .exercise-screen[data-game="30"] .constellation b{width:90px;}}
 body .lab-banner[data-lab]{isolation:isolate;background:linear-gradient(130deg,#12263b,#08111f);border-color:#355b78;}
 body .lab-banner[data-lab]::before{content:"";position:absolute;inset:0 0 0 26%;z-index:0;background:var(--lab-art) right center/cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 65%);pointer-events:none;}
 body .lab-banner[data-lab]>div{position:relative;z-index:1;}

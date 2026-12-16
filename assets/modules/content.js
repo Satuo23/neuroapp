@@ -1,4 +1,3 @@
-import { grammar, clarity, journeys, categories, glassWords } from "../language/decks.js";
 export const vocab = [
   [
     "brief",
@@ -162,7 +161,6 @@ export const vocab = [
   ],
 ];
 export const translations = [
-  ...journeys.map(pair=>pair.map(parts=>parts.join(" "))),
   ["Her sabah yürüyüşe çıkıyorum.", "I go for a walk every morning."],
   [
     "Bu fikri başka bir şekilde açıklayabilir misin?",
@@ -215,7 +213,6 @@ export const translations = [
   ["Karar ne olursa olsun gerekçesini bilmek istiyorum.", "Whatever the decision, I want to know the reason for it."],
 ];
 export const grammarSentences = [
-  ...grammar,
   ["Careful observations often reveal unexpected patterns.", "Careful observations often reveals unexpected patterns.", "Careful observations often revealing unexpected patterns."],
   ["The results support a narrower conclusion.", "The results supports a narrower conclusion.", "The results supporting a narrower conclusion."],
   ["Each observer records a separate response.", "Each observer record a separate response.", "Each observers records a separate response."],
@@ -230,7 +227,6 @@ export const grammarSentences = [
   ["The notes on the piano belong to Sam.", "The notes on the piano belongs to Sam.", "The notes on the piano has belonged to Sam."],
 ];
 export const claritySentences = [
-  ...clarity,
   ["The guide unlocked the gate.", "The guide carried out the unlocking of the gate.", "The gate was the object of an unlocking performed by the guide."],
   ["We postponed the match because it rained.", "The match was something we postponed due to the fact that it rained.", "In light of the fact that it rained, a postponement of the match was made by us."],
   ["Please reply by Friday.", "Please provide a response no later than the day of Friday.", "It is requested that you make a reply by the time Friday ends."],
@@ -592,7 +588,6 @@ export const passages = [
   ],
 ];
 export const groups = {
-  ...categories,
   Animals: {
     Mammals:
       "cat dog horse cow sheep goat pig bear tiger lion wolf fox rabbit deer whale dolphin bat mouse rat camel elephant otter zebra panda monkey giraffe seal squirrel koala moose elk donkey hedgehog raccoon leopard cheetah",
@@ -743,7 +738,7 @@ export const compression = [
   ],
 ];
 export function reviewPool(deck) {
-  const bank = [...vocab, ...glossary, ...glassWords];
+  const bank = [...vocab, ...glossary];
   return [
     ...bank
       .filter((w) => deck[w[0]] && deck[w[0]].due <= Date.now())
