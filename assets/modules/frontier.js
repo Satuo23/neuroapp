@@ -72,10 +72,11 @@ export function homeExtras(context,player,f){
     ${pick&&canPlay(pick.id)?`<a class="ft-recommend" href="#/exercise/${pick.id}"><img src="./assets/sleeves/${pick.id}.webp" alt="">
       <span><small>${pick.tag}</small><strong>${games[pick.id-1].name}</strong><p>${esc(pick.reason)}</p></span>${icon("arrow",16)}</a>`:""}</div>`:"";
   context.events={count:Object.keys(paths).length,html:eventRow("",false)};
-  context.extra=personal+`<section class="duel-row" aria-label="Multiplayer games">
+  context.extra=personal;
+  context.duels=`<section class="duel-row" aria-label="Multiplayer games">
     ${[["skyspell","ss","Skyspell","Word battle"],["rift","rd","Rift Duel","Rune race"]].map(([key,short,title,type])=>
       `<a class="duel-promo ${short}-promo" href="#/${key}">
-        <img src="./assets/${key}/card.webp" decoding="async" alt="">
+        <img src="./assets/${key}/card.webp" loading="lazy" decoding="async" alt="">
         <span><small>${type} · 2 players</small><strong>${title}</strong></span>
         ${icon("arrow",19)}
       </a>`).join("")}

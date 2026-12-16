@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "14d1bdf9d997b7e6",
+  "version": "2a62f00df6def922",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -7,6 +7,7 @@ self.offlineFiles = {
     "assets/arcade/icon-192.png",
     "assets/arcade/icon-32.png",
     "assets/arcade/icon-512.png",
+    "assets/arcade/mark.svg",
     "assets/attention-next.css",
     "assets/attention-season.css",
     "assets/base.css",
@@ -24,6 +25,7 @@ self.offlineFiles = {
     "assets/lexical-reactor.css",
     "assets/media-map.js",
     "assets/media/geist.woff2",
+    "assets/media/instrument-serif.woff2",
     "assets/media/space-mono.woff2",
     "assets/modules/app.js",
     "assets/modules/campaign.js",
@@ -48,6 +50,7 @@ self.offlineFiles = {
     "assets/modules/universe.js",
     "assets/modules/victory.js",
     "assets/motion-games.css",
+    "assets/navigation.css",
     "assets/night-edition.css",
     "assets/night-watch.css",
     "assets/pilot.css",
@@ -396,6 +399,7 @@ self.offlineFiles = {
     "assets/worlds/studio.webp",
     "credits/audio-credits.txt",
     "credits/geist-license.txt",
+    "credits/instrument-serif-license.txt",
     "credits/skyspell-words.txt",
     "credits/spacemono-license.txt"
   ]

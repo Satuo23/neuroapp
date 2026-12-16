@@ -98,61 +98,133 @@ globalThis.NeuroforgeWorkspace = (() => {
     [32, "Read the clues and uncover the story behind the headlines."],
     [29, "Power the reactor with synonyms, opposites, and words in context."]
   ];
-  function render({games, plan, all, progress, icon, esc, pilotLink, finish, resume, extra, events}) {
-    const selectors = features.map(([id],i) => {
-      const game=games[id-1];
-      return `<button type="button" aria-label="Feature ${esc(game.name)}" data-feature="${i}" aria-pressed="false"><i aria-hidden="true">0${i+1}</i><span>${esc(game.name)}</span></button>`;
-    }).join("");
+  function render({games, plan, all, progress, icon, esc, finish, resume, extra, events, duels=""}) {
+    const selectors = features.map(([id],i) =>
+      `<button type="button" aria-label="Feature ${esc(games[id-1].name)}" title="${esc(games[id-1].name)}" data-feature="${i}" aria-pressed="false"></button>`
+    ).join("");
     return `<div data-finish="${finish}" class="arc-hub studio-home ${resume?"ft-continuing":""} ${all.length?"returning":""}">
-      <header class="arc-page-title lab-welcome"><div><h1>Cognitive Lab</h1><p>Short games to train your focus, speed and language skills.</p></div>${pilotLink}</header>
+      <h1 class="sr-only">Cognitive Lab</h1>
       <div class="studio-lead">
-        <section class="studio-feature" aria-label="Featured games">
-          <div class="arc-spot"><div class="arc-spot-content" aria-live="polite"></div></div>
-          <div class="feature-picker" aria-label="Select a featured game">${selectors}</div>
+        <section class="studio-feature" aria-label="Featured games" aria-roledescription="carousel">
+          <div class="arc-spot">
+            <div class="arc-spot-content" aria-live="polite" aria-atomic="true"></div>
+            <div class="feature-picker" role="group" aria-label="Select a featured game">
+              <button data-direction="-1" aria-label="Previous game">${icon("chev",18)}</button>
+              ${selectors}
+              <button data-direction="1" aria-label="Next game">${icon("chev",18)}</button>
+            </div>
+          </div>
         </section>
         <section class="studio-programme" aria-label="Daily programme">
           ${progress.programme(all,plan,games,icon,true)}
         </section>
       </div>
-      ${resume}${extra}<section class="arc-library" aria-label="Browse games and events">
+      ${resume}<section class="arc-library" aria-label="Browse games and events">
         <div class="arc-heading"><div class="arc-tabs">
           <button data-shelf="games" aria-pressed="true" aria-controls="shelf-games">Game library <span>${games.length}</span></button>
+          <button data-shelf="duels" aria-pressed="false" aria-controls="shelf-duels">Multiplayer <span>2</span></button>
           <button data-shelf="events" aria-pressed="false" aria-controls="shelf-events">Special events <span>${events.count}</span></button>
         </div>
-        <label class="arc-search">${icon("search",16)}<input type="search" placeholder="Search games" aria-label="Search games"></label></div>
+        <div class="arc-utilities">
+          <label class="arc-search">${icon("search",17)}<input type="search" placeholder="Search games" aria-label="Search games" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></label>
+          <div class="arc-view" role="group" aria-label="Library layout">
+            <button data-view="grid" aria-label="Grid view" title="Grid view">${icon("grid",17)}</button>
+            <button data-view="list" aria-label="List view" title="List view">${icon("menu",19)}</button>
+          </div>
+        </div></div>
         <div id="shelf-events" hidden>${events.html}</div>
-        <div id="shelf-games"><div class="arc-filters" aria-label="Game filters">
-        ${["All games",...categories,"Saved"].map((label,i)=>`<button data-filter-lab="${i-1}" aria-pressed="${i===0}">${i===6 ? icon("bookmark",13) : ""}${label}</button>`).join("")}</div>
+        <div id="shelf-duels" hidden>${duels}</div>
+        <div id="shelf-games"><div class="arc-filters" role="group" aria-label="Game filters">
+        ${["All games",...categories,"Saved"].map((label,i)=>`<button data-filter-lab="${i-1}" aria-pressed="${i===0}">${i===6 ? icon("bookmark",14) : ""}${label}</button>`).join("")}</div>
         <p class="sr-only" role="status" data-arc-status></p><div class="arc-grid"></div>
         <div class="arc-empty" hidden><h3>No matching games</h3><p></p><button class="arc-line-btn" data-reset>Show all games</button></div>
         <button class="arc-line-btn arc-more" data-more>Load more games ${icon("plus",15)}</button></div>
       </section>
+      ${extra}
+      <footer class="arc-footer"><div><b>Cognitive Lab</b><p>Short games for focus, speed and language skills.</p></div>
+        <a href="#/profile">Player profile</a><a href="#/history">Training history</a><a href="#/settings">Settings</a>
+      </footer>
       </div>`;
   }
   function connect(root,{canPlay,mastery,games,labs,icon,esc,art,read,write,all,progress}) {
     const $ = selector=>root.querySelector(selector);
     progress.celebrate(root);
-    let slide = all.length % features.length, lab = -1, limit = 6;
+    const batch=8;
+    let slide = all.length % features.length, lab = -1, limit = batch;
     const stored = read("savedGames", []);
     const saved = new Set(Array.isArray(stored) ? stored : []);
-    const curated = [16,6,32,29,17,18];
+    const curated = [6,32,17,4,16,29,2,18];
     const ordered = [...curated.map(id=>games[id-1]),...games.filter(g=>!curated.includes(g.id))];
-    function feature() {
+    const input=$(".arc-search input"),grid=$(".arc-grid");
+    function save(id) {
+      saved.has(id)?saved.delete(id):saved.add(id);
+      const stored=write("savedGames",[...saved]);
+      update();
+      const hero=$("[data-hero-save]");
+      if(Number(hero.dataset.heroSave)===id) setBookmark(hero, games[id-1]);
+      $("[data-arc-status]").textContent=stored ? (saved.has(id)?"Game saved.":"Game removed from saved games.") : "Saved collection updated for this visit.";
+    }
+    function setBookmark(el,g) {
+      const label=(saved.has(g.id)?"Unsave ":"Save ")+g.name;
+      el.setAttribute("aria-pressed", String(saved.has(g.id)));
+      el.setAttribute("aria-label",label);
+      el.title=label;
+    }
+    const spot=$(".arc-spot");
+    function feature(index) {
+      slide=(index+features.length)%features.length;
       const [id,blurb]=features[slide], g=games[id-1];
       const poster=id===16?"./assets/raceway/silver.webp":cover(g,art);
-      $(".arc-spot").dataset.poster=id;
-      $(".arc-spot").style.setProperty("--scene",`url("${new URL(poster,document.baseURI).href}")`);
-      $(".arc-spot-content").innerHTML=`<span class="arc-feature-tag">${icon("star",13)} Featured game</span><h2>${esc(g.name)}</h2><p>${blurb}</p><div class="arc-hero-actions"><a class="arc-play" href="#/exercise/${id}">${icon("play",14)} Play game</a><span>${icon("clock",14)} ${g.minutes} min</span></div>`;
-      for(const button of root.querySelectorAll("[data-feature]")) button.setAttribute("aria-pressed",String(Number(button.dataset.feature)===slide));
+      spot.dataset.poster=id;
+      spot.style.setProperty("--scene",`url("${new URL(poster,document.baseURI).href}")`);
+      $(".arc-spot-content").innerHTML=`<div class="arc-caption"><span class="arc-feature-tag">${icon("star",16)} Featured game</span><h2>${esc(g.name)}</h2><p>${blurb}</p>
+        <div class="arc-hero-actions"><a class="arc-play" href="#/exercise/${id}">${icon("play",17)} Play game</a>
+          <button data-hero-save="${id}">${icon("bookmark",19)}</button><span>${icon("clock",15)} ${g.minutes} min</span>
+        </div></div>`;
+      const hero=$("[data-hero-save]");
+      setBookmark(hero,g);
+      hero.onclick=()=>save(id);
+      for(const b of spot.querySelectorAll("[data-feature]")) b.setAttribute("aria-pressed",String(Number(b.dataset.feature)===slide));
     }
-    for(const button of root.querySelectorAll("[data-feature]")) button.onclick=()=>{slide=Number(button.dataset.feature);feature();};
-    const input=$(".arc-search input"),grid=$(".arc-grid");
-    for(const tab of root.querySelectorAll("[data-shelf]"))tab.onclick=()=>{
-      const events=tab.dataset.shelf==="events";
-      $("#shelf-games").hidden=events;
-      $("#shelf-events").hidden=!events;
-      $(".arc-search").hidden=events;
-      for(const other of root.querySelectorAll("[data-shelf]"))other.setAttribute("aria-pressed",String(tab===other));
+    for(const b of spot.querySelectorAll("[data-feature]")) b.onclick=()=>feature(+b.dataset.feature);
+    for(const b of spot.querySelectorAll("[data-direction]")) b.onclick=()=>feature(slide+Number(b.dataset.direction));
+    $(".feature-picker").onkeydown=e=>{
+      if(!["ArrowRight","ArrowLeft"].includes(e.key))return;
+      e.preventDefault();
+      feature(slide+(e.key==="ArrowRight"?1:-1));
+      $('[data-feature][aria-pressed="true"]').focus({preventScroll:true});
+    };
+    let touch;
+    spot.addEventListener("touchstart",e=>{
+      touch=e.touches.length===1&&!e.target.closest("button,a") ? e.touches[0] : null;
+    },{passive:true});
+    spot.addEventListener("touchend",e=>{
+      if(!touch)return;
+      const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;
+      touch=null;
+      if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(dy)*1.6)feature(slide+(dx<0?1:-1));
+    },{passive:true});
+    spot.ontouchcancel=()=>{touch=null;};
+    const tabs=root.querySelectorAll("[data-shelf]");
+    for(const tab of tabs)tab.onclick=()=>{
+      for(const other of tabs){
+        $("#shelf-"+other.dataset.shelf).hidden=tab!==other;
+        other.setAttribute("aria-pressed",String(tab===other));
+      }
+      $(".arc-utilities").hidden=tab.dataset.shelf!=="games";
+    };
+    // The layout belongs to this screen, independently of the player's training history.
+    const viewButtons=root.querySelectorAll("[data-view]");
+    function layout(mode) {
+      grid.classList.toggle("as-list",mode==="list");
+      for(const b of viewButtons)b.setAttribute("aria-pressed",String(b.dataset.view===mode));
+    }
+    let view="grid";
+    try { if(localStorage.getItem("nf.libraryLayout")==="list")view="list"; } catch {}
+    layout(view);
+    for(const b of viewButtons)b.onclick=()=>{
+      layout(b.dataset.view);
+      try {localStorage.setItem("nf.libraryLayout",b.dataset.view);} catch {}
     };
     function update(focusIndex) {
       const words=input.value.trim().toLowerCase().split(/\s+/);
@@ -160,9 +232,9 @@ globalThis.NeuroforgeWorkspace = (() => {
       grid.innerHTML=matches.slice(0,limit).map(g=>{
         return `<article data-tier="${mastery.get(g.id)?.tier||0}" class="arc-game card-type-${g.lab}">
         <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover"><img class="ft-cover" alt="" src="./assets/sleeves/${g.id}.webp" loading="lazy" decoding="async">${engraving(mastery.get(g.id)?.tier)}</div>
-        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${g.minutes} min</span></div><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${canPlay(g.id)?icon("play",13)+"Play":"Pro"}</span></a>
+        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${g.minutes} min</span></div><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${canPlay(g.id)?icon("play",18):"Pro"}</span></a>
         <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.how)}</p><a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}">${icon("play",13)} Play</a></div>
-        <button class="card-flip" type="button" data-flip aria-expanded="false" aria-label="Show details for ${esc(g.name)}">Details</button>
+        <button class="card-flip" type="button" data-flip aria-expanded="false" title="Game details" aria-label="Show details for ${esc(g.name)}">${icon("info",17)}</button>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`;}).join("");
       $("[data-more]").hidden=matches.length<=limit;
       $(".arc-empty").hidden=!!matches.length;
@@ -171,7 +243,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       if(Number.isInteger(focusIndex)) grid.children[focusIndex]?.querySelector("a")?.focus();
     }
     function selectLab(n) {
-      lab=n;limit=6;
+      lab=n;limit=batch;
       for(const button of root.querySelectorAll("[data-filter-lab]")) button.setAttribute("aria-pressed",String(Number(button.dataset.filterLab)===n));
       update();
     }
@@ -184,18 +256,17 @@ globalThis.NeuroforgeWorkspace = (() => {
         back.hidden=!open;card.classList.toggle("is-flipped",open);
         card.querySelector(":scope > a").inert=open;
         flip.setAttribute("aria-expanded",String(open));
-        flip.textContent=open?"Back":"Details";
-        if(open)card.scrollIntoView({block:"nearest",behavior:"instant"});
+        flip.innerHTML=icon(open?"close":"info",17);
+        flip.title=open?"Back":"Game details";
+        card.scrollIntoView({block:"nearest",behavior:"instant"});
         flip.setAttribute("aria-label",(open?"Hide":"Show")+" details for "+card.querySelector("h3").textContent);
         return;
       }
       const b=e.target.closest("[data-save]");if(!b)return;
-      const id=Number(b.dataset.save);saved.has(id)?saved.delete(id):saved.add(id);
-      const stored=write("savedGames",[...saved]);
+      const id=Number(b.dataset.save);
       const next=b.closest("article").nextElementSibling?.querySelector("[data-save]")?.dataset.save;
-      update();
+      save(id);
       (grid.querySelector(`[data-save="${id}"]`) || grid.querySelector(`[data-save="${next}"]`) || $('.arc-filters [aria-pressed="true"]')).focus();
-      $("[data-arc-status]").textContent=stored ? (saved.has(id)?"Game saved.":"Game removed from saved games.") : "Saved collection updated for this visit.";
     };
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     function clearTilt(card) {
@@ -214,10 +285,10 @@ globalThis.NeuroforgeWorkspace = (() => {
     grid.addEventListener("pointerout",e=>{const card=e.target.closest(".arc-game");if(card&&!card.contains(e.relatedTarget))clearTilt(card);});
     grid.addEventListener("pointerup",e=>{const card=e.target.closest(".arc-game");if(card&&e.pointerType==="touch")clearTilt(card);});
     grid.addEventListener("pointercancel",e=>{const card=e.target.closest(".arc-game");if(card)clearTilt(card);});
-    input.oninput=()=>{limit=6;update();};
+    input.oninput=()=>{limit=batch;update();};
     $("[data-reset]").onclick=()=>{input.value="";selectLab(-1);input.focus();};
-    $("[data-more]").onclick=()=>{const start=limit;limit+=6;update(start);};
-    feature();update();
+    $("[data-more]").onclick=()=>{const start=limit;limit+=batch;update(start);};
+    feature(slide);update();
   }
   return {render,connect,cover,cardArt,cardPalette};
 })();

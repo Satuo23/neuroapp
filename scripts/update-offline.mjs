@@ -17,6 +17,7 @@ async function filesUnder(directory) {
 const files = ["index.html", "manifest.webmanifest", ...await filesUnder("credits"), ...await filesUnder("assets")].sort();
 const homeArt = new Set([
   "assets/raceway/silver.webp",
+  "assets/arcade/mark.svg",
 ]);
 const homeScripts = new Set([
   "accounts", "feedback", "install", "media-map", "progress", "start", "workspace",

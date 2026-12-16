@@ -88,69 +88,54 @@ export function toast(msg) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove("show"), 2800);
 }
-function dateText() {
-  return new Date()
-    .toLocaleDateString("en-US", {
-      month: "short",
-      day: "2-digit",
-      year: "numeric",
-    })
-    .toUpperCase();
-}
+const destinations = [
+  ["home","Cognitive Lab"], ["universe","Universe"], ["programme","Programme"], ["analytics","Performance"]
+];
+const signature = '<img class="nf-mark" width="35" height="36" alt="" src="./assets/arcade/mark.svg">';
 function shell(content, title, active = route) {
-  const nav = navGroups
-    .map(
-      ([group, items]) =>
-        '<div class="navgroup"><div class="navtitle">' +
-        group +
-        "</div>" +
-        items
-          .map(
-            ([r, t, i, col]) =>
-              '<a class="navitem ' +
-              (active === r ? "active" : "") +
-              '" href="' +
-              href(r) +
-              '" ' +
-              (active === r ? 'aria-current="page"' : "") +
-              '><span style="color:' +
-              (col || "inherit") +
-              '">' +
-              icon(i, 17) +
-              "</span>" +
-              t +
-              "</a>",
-          )
-          .join("") +
-        "</div>",
-    )
-    .join("");
-  root.innerHTML =
-    '<a class="skiplink" href="#main">Skip to content</a><div class="overlay" data-action="menu"></div><aside><a class="brand" href="#/home"><img src="./assets/arcade/icon-192.png" alt=""><span><b>NeuroForge</b><small>COGNITIVE ARCADE</small></span></a><nav aria-label="Main navigation">' +
-    nav +
-    '</nav><div class="sidefoot"><a href="#/settings" class="navitem ' +
-    (active === "settings" ? "active" : "") +
-    '">' +
-    icon("settings", 17) +
-    'Settings</a><a href="#/account" class="profile"><span class="avatar">' +
-    icon("user", 17) +
-    "</span><span><strong>" +
-    esc(accounts.user?.name || settings.name) +
-    "</strong><small>Training account</small></span>" +
-    icon("chev", 14) +
-    '</a></div></aside><div class="mainwrap"><header><div class="crumb"><button class="iconbutton" data-action="menu" aria-label="Toggle navigation">' +
-    icon("panel", 18) +
-    '</button><a class="mobile-brand" href="#/home"><img src="./assets/arcade/icon-192.png" alt="">NeuroForge</a><i></i><span>Workspace</span>' +
-    icon("chev", 12) +
-    "<b>" +
-    esc(title) +
-    '</b></div><div class="header-status"><span class="date">' + dateText() + '</span><a class="account-link" aria-label="Training account" href="#/account">' + icon("user",14) + '<span>' + esc(accounts.user?.name || "Sign in") + '</span></a><button type="button" class="arc-install" data-install>' + icon("download",15) + '<span>Install app</span></button></div></header><main id="main" tabindex="-1">' +
-    content +
-    "</main></div>" + (["home","hangar","profile","universe","programme","analytics"].includes(active)?mobileNav(active):"");
+  const current = active.startsWith("lab/") ? "home" : active;
+  const primary = destinations.map(([path,name]) =>
+    `<a href="#/${path}" ${current===path?'aria-current="page"':""}>${name}</a>`
+  ).join("");
+  const menu = (cls,label) => `<button class="${cls}" data-action="menu" aria-label="Explore NeuroForge" aria-haspopup="dialog">${label}</button>`;
+  root.innerHTML = `<a class="skiplink" href="#main">Skip to content</a>
+    <div class="mainwrap">
+      <header class="nf-header" data-current="${esc(active)}">
+        <a class="nf-wordmark" href="#/home">${signature}NeuroForge</a>
+        <nav aria-label="Main navigation" class="nf-primary">
+          ${primary}${menu("nf-more","More "+icon("chev",14))}
+        </nav>
+        <div class="nf-tools">
+          <button class="arc-install" data-install aria-label="Install app">${icon("download",16)}<span>Install app</span></button>
+          <a class="nf-sign" aria-label="${esc(accounts.user?.name || "Sign in")}" href="#/account">${icon("user",16)}<span>${esc(accounts.user?.name || "Sign in")}</span></a>
+          ${menu("nf-menu",icon("menu",22))}
+        </div>
+      </header>
+      <main id="main" tabindex="-1">${content}</main>
+    </div>`+(["home","hangar","profile","universe","programme","analytics"].includes(active)?mobileNav(active):"");
   globalThis.NeuroforgeInstall?.sync();
   document.body.classList.toggle("workspace-home", active === "home");
   document.title = title + " · NEUROFORGE";
   document.body.classList.remove("menu-open");
+}
+function explore() {
+  const current=root.querySelector(".nf-header").dataset.current;
+  const sections = navGroups.map(([group,items]) => `<section><h3>${group}</h3>
+    ${items.map(([path,label,glyph])=>`<a href="#/${path}" ${current===path?'aria-current="page"':""}>${icon(glyph,17)}${label}</a>`).join("")}
+    ${group==="Resources"?`<a href="#/settings">${icon("settings",17)}Settings</a>`:""}
+  </section>`).join("");
+  const player=career(history());
+  const el=modal("Explore NeuroForge",`<p>Train attention, speed and language with short games in the Cognitive Lab.</p>
+    <nav class="nf-directory" aria-label="Explore">${sections}</nav>
+    <div class="sky-shortcuts">${universeLink(player)}${pilotLink(player)}</div>`);
+  el.classList.add("nf-explore");
+  el.setAttribute("aria-label","Explore NeuroForge");
+  el.addEventListener("click",event=>{
+    if(event.target.closest("a"))el.close();
+    if(event.target!==el)return;
+    const box=el.getBoundingClientRect();
+    if(event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom)el.close();
+  });
 }
 function labCard(l, i) {
   return (
@@ -197,11 +182,20 @@ function programmeRows(ids, full = false) {
     })
     .join("");
 }
+document.addEventListener("keydown",e=>{
+  if(e.key!=="/" || e.altKey || e.metaKey || e.ctrlKey || e.isComposing ||
+    e.target.closest("input,textarea,select,[contenteditable]") || document.querySelector("dialog[open]"))return;
+  const input=root.querySelector(".arc-search input");
+  if(!input)return;
+  e.preventDefault();
+  root.querySelector('[data-shelf="games"]').click();
+  input.focus({preventScroll:true});
+  input.closest(".arc-library").scrollIntoView({block:"start"});
+});
 function dashboard() {
   const workspace = globalThis.NeuroforgeWorkspace;
   const context = { read, write, games, labs, plan: activePlan(), all:history(), progress, icon, esc, art: NFassets };
   const player = career(context.all);
-  context.pilotLink = `<div class="sky-shortcuts">${universeLink(player)}${pilotLink(player)}</div>`;
   context.canPlay=canPlay;
   context.finish = styleFor(settings.finish,player.level).id;
   context.mastery = player.gamesPlayed;
@@ -276,7 +270,7 @@ function labPage(id) {
   const l = labs[i],
     gs = games.filter((g) => g.lab === i);
   shell(
-    '<div class="lab-banner illustrated-lab" data-art="' + (filter === "audio" && i === 0 ? "sonic" : artFamily(gs[0])) + '" data-lab="' + i + '" style="--lab-art:url(./assets/ultra/lab-' + i + '.svg);--accent:' +
+    '<div class="lab-banner illustrated-lab" data-art="' + (filter === "audio" && i === 0 ? "sonic" : artFamily(gs[0])) + '" data-lab="' + i + '" style="--lab-art:url(./ultra/lab-' + i + '.svg);--accent:' +
       l.color +
       '"><div>' +
       smallLabel("TRAINING LABORATORY / 0" + (i + 1), l.icon) +
@@ -557,6 +551,7 @@ function modal(title, body) {
   document.body.append(el);
   el.showModal();
   el.addEventListener("close", () => el.remove(), { once: true });
+  return el;
 }
 function editPlan() {
   modal(
@@ -982,6 +977,7 @@ async function playEvent(page){
   }
 }
 function render() {
+  document.querySelector(".nf-explore[open]")?.close();
   stopAudio();
   stopEvent?.();stopEvent=null;
   const next = location.hash.replace(/^#\/?/, "") || "home";
@@ -1323,9 +1319,7 @@ document.addEventListener("click", async (e) => {
   if(ac==="music"){stopAudio();score(1,true);}
   if(ac==="effects"){stopAudio();if(await unlock()&&a.isConnected)accent("unlock");}
   if (ac === "menu") {
-    document.body.classList.toggle(
-      innerWidth < 900 ? "menu-open" : "sidebar-hidden",
-    );
+    explore();
     return;
   }
   if (ac === "close-modal") {

@@ -17,6 +17,8 @@ test("the first-visit offline shell stays within 1 MB and defers audio and game 
   assert.ok(!core.some(path => path.endsWith(".mp3") || /\/(engine|trials|voice-bank)\.js$/.test(path)));
   assert.ok(extras.includes("assets/modules/trials.js"));
   assert.ok(core.includes("assets/raceway/silver.webp"));
+  for (const asset of ["navigation.css","media/instrument-serif.woff2","arcade/mark.svg"])
+    assert.ok(core.includes("assets/"+asset),asset);
   assert.ok(core.includes("assets/lab-home.css") && core.includes("assets/game-cards.css"));
   assert.ok(!core.some(path => /holo-(mesh|field)\.svg$/.test(path)));
   const sizes = await Promise.all(core.map(async path => (await stat(new URL(path, root))).size));

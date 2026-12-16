@@ -1,0 +1,170 @@
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("./media/instrument-serif.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  --nf-display:"Instrument Serif",Georgia,serif;
+  --ink:#0b0d10;
+  --surface:#14171b;
+  --rule:#ffffff1d;
+  --soft:#a9afb7;
+  --gold:#edce97;
+  --paper:#faf6ec;
+  --gutter:max(calc((100% - 1520px)/2),clamp(17px,5.2vw,92px));
+}
+body:not(.in-session) {background:var(--ink)}
+#app .mainwrap {margin-inline:0;transition:none}
+body:not(.in-session,.workspace-home) #app .mainwrap>main:not(:has(.sessionbar)){
+  max-width:1480px;
+}
+body:not(.in-session) .mainwrap>header.nf-header {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--gutter);height:76px;gap:22px;
+  background:#0b0d10;border-bottom:1px solid #ffffff12;box-shadow:none;
+  color:var(--paper);
+}
+.nf-header :is(a,button),.nf-primary,.nf-tools {display:flex;align-items:center}
+.nf-header :is(a,button),.nf-directory a {text-decoration:none;touch-action:manipulation}
+.nf-header :is(a,button):focus-visible,.nf-explore :focus-visible{outline-color:var(--gold);outline-offset:2px}
+.nf-wordmark {gap:9px;font:650 23px/1 var(--sans);letter-spacing:-1.25px}
+.nf-mark {width:35px;height:36px;color:var(--gold)}
+.nf-primary {gap:clamp(15px,2.5vw,46px);height:100%;overflow:visible}
+.nf-primary :is(a,button) {position:relative;height:100%;font:500 14px var(--sans);color:#b4b7bd;white-space:nowrap}
+.nf-primary :is(a,button):hover,.nf-header .arc-install:hover,.nf-directory a:hover{color:white}
+.nf-primary [aria-current] {color:var(--gold)}
+.nf-primary [aria-current]::after {content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--gold);box-shadow:0 0 16px #f6d59844}
+.nf-more{gap:6px;padding:0;background:none}
+.nf-more svg{transform:rotate(90deg)}
+.nf-tools{gap:22px}
+.nf-header .arc-install,.nf-sign,.nf-menu{display:flex;gap:8px;justify-content:center;min-height:40px;background:none;border:0;color:#c3c6ca;padding:0;font:500 14px var(--sans);white-space:nowrap}
+.nf-header .nf-sign{padding:0 18px;border:1px solid #ffffff3d;background:#ffffff05;border-radius:26px;color:var(--paper)}
+.nf-sign span{max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.nf-sign:hover{background:#ffffff12;border-color:var(--gold)}
+.nf-header .nf-menu,.nf-header [hidden]{display:none}
+body:not(.in-session) #app .ft-nav{background:#0c0e12f7;border-color:var(--rule);backdrop-filter:blur(15px)}
+#app .ft-nav a{color:var(--soft)}
+#app .ft-nav a[aria-current]{color:var(--gold);font-weight:550}
+body:has(.nf-explore[open]){overflow:hidden}
+body:not(.in-session) dialog.nf-explore{
+  width:min(820px,94vw);max-height:90dvh;padding:clamp(20px,3vw,38px);
+  background:#12151a;border:1px solid #42454a;border-radius:20px;color:var(--paper);
+  overflow:auto;overscroll-behavior:contain;box-shadow:0 30px 75px #0009
+}
+.nf-explore::backdrop{background:#040509bd;backdrop-filter:blur(10px)}
+.nf-explore .panel-heading{display:flex;align-items:center;justify-content:space-between;margin:0}
+.nf-explore .panel-heading h2{font:400 38px/1.1 var(--nf-display);margin:0;letter-spacing:-.02em}
+.nf-explore .iconbutton{border-radius:50%;border:1px solid var(--rule);width:40px;height:40px;color:var(--paper)}
+.nf-explore p{font-size:14px;color:var(--soft);margin:8px 0 24px}
+.nf-directory{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.nf-directory h3{font:550 11px var(--sans);letter-spacing:.15em;color:var(--gold);margin:0 0 8px;text-transform:uppercase}
+.nf-directory a{display:flex;align-items:center;gap:11px;color:#dbdbdd;font:450 14px var(--sans);min-height:39px}
+.nf-directory svg{color:#a1a5ae;flex:none}
+.nf-directory a:is(:hover,[aria-current]) :is(svg),.nf-directory [aria-current]{color:var(--gold)}
+.nf-explore .sky-shortcuts{display:flex;margin-top:22px;gap:12px;flex-wrap:wrap}
+.nf-explore .sky-shortcuts a{flex:1;background:var(--ink);border:1px solid var(--rule);border-radius:13px;padding:13px;filter:saturate(.45);box-shadow:none}
+.nf-explore .sky-shortcuts :is(b,small){margin:0;color:var(--paper)}
+body:not(.in-session) #main :is(.pagelead,.lab-banner) h1{font:400 clamp(40px,4.7vw,74px)/1.09 var(--nf-display);letter-spacing:-.024em;color:var(--paper)}
+#main :is(.pagelead,.lab-banner) .eyebrow{color:var(--gold);font:570 11px var(--sans);letter-spacing:.14em}
+#main .lab-banner[data-lab]{background:#101318;border-color:var(--rule);border-radius:20px}
+#main .lab-banner[data-lab]::before{filter:saturate(.38)}
+#main .lab-banner>div{max-width:min(640px,72%)}
+body:not(.in-session) #main :is(.pagelead,.lab-banner) p{color:#bec2ca;line-height:1.6}
+body:not(.in-session) #main :is(.pagelead~.panel,.account-panel,.stat,.planrow){background:var(--surface);border-color:var(--rule);border-radius:14px}
+body:not(.in-session) #main :is(.entry-play,.account-panel,.pagelead,.panel-heading,.plan-actions) .btn.primary,
+body:not(.in-session) #arc-install-dialog button{background:var(--gold);border-color:var(--gold);box-shadow:none;color:#17130b;border-radius:26px}
+@media(max-width:1160px){
+  .nf-tools{gap:14px}
+  .nf-primary{gap:17px}
+  .nf-primary :is(a,button){font-size:13px}
+  .nf-wordmark{font-size:21px}
+  .nf-header .arc-install{width:36px}
+  .nf-header .arc-install span{display:none}
+  .nf-sign span{max-width:6em}
+}
+@media(max-width:990px){
+  body:not(.in-session) .mainwrap>header.nf-header{height:65px;gap:8px}
+  .nf-primary{display:none}
+  .nf-header .nf-menu{display:flex;width:42px;margin-right:-8px;color:var(--paper)}
+  .nf-header .arc-install{width:auto}
+  .nf-header .arc-install span{display:inline}
+  .nf-tools{gap:20px}
+}
+@media(max-width:720px){
+  .nf-directory{grid-template-columns:1fr 1fr;gap:20px 14px}
+  .nf-directory section:first-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+  .nf-directory h3{grid-column:1/-1}
+  .nf-directory a{font-size:13px;line-height:1.28;gap:7px;min-height:44px}
+  .nf-explore .panel-heading h2{font-size:30px}
+  .nf-explore .sky-shortcuts a{width:100%;min-width:200px}
+  #main .lab-banner>div{max-width:100%}
+  .nf-directory svg{width:15px}
+}
+@media(max-width:590px){
+  .nf-tools{gap:5px}
+  .nf-header .arc-install{width:40px;color:var(--paper)}
+  .nf-header .arc-install span{display:none}
+  .nf-header .nf-sign{font-size:13px;padding:0 14px;min-height:36px}
+  .nf-header .nf-sign svg{display:none}
+  .nf-wordmark{gap:7px;font-size:20px}
+  .nf-mark{width:30px}
+  .nf-sign span{max-width:4.1em}
+}
+@media(max-width:365px){
+  .nf-header .nf-sign{width:40px;padding:0;border:0;background:none}
+  .nf-header .nf-sign span{display:none}
+  .nf-header .nf-sign svg{display:block}
+  .nf-tools{gap:0}
+}
+body.high-contrast{--gold:#fff;--paper:#fff;--soft:#fff;--rule:#fff;--surface:#000;--ink:#000}
+body.high-contrast :is(.nf-header,.nf-directory) :is(a,button,svg){color:white}
+body.high-contrast .nf-header [aria-current]{text-decoration:underline}
+
+/* Carry the typography and contrast into the rest of the site without touching trials. */
+.nf-header .arc-install .icon{color:var(--gold)}
+body:not(.in-session) #main:has(>.pagelead,>.lab-banner,>.pilot,>.sky-wrap,>.account-panel){
+  padding-inline:var(--gutter);max-width:none;
+  --mint:var(--gold);--text:var(--paper);--mute:var(--soft);
+}
+body:not(.in-session) #main:has(>.pagelead,>.lab-banner){padding-top:clamp(24px,2.6vw,46px)}
+body:not(.in-session) #main .pagelead{margin-bottom:28px}
+body:not(.in-session) #main .pagelead p{font-size:clamp(14px,1.14vw,18px);max-width:64ch}
+body:not(.in-session) #main :is(.pilot,.pilot-panel,.pilot-link){--ice:var(--gold);--rim:var(--rule);--muted:var(--soft);--lilac:#e7ca97}
+body:not(.in-session) #main :is(.pagelead~.split .panel,.pilot-panel,.planrow,.account-panel,.nf-privacy,.stat,.ability-trends>*,.game-details>.panel){background:var(--surface);border:1px solid var(--rule);box-shadow:none;border-radius:15px}
+body:not(.in-session) #main :is(.pagelead~.split,.account-panel,.nf-privacy,.game-details,.nf-coach,.nf-plans,.pagelead~.panel) :is(.btn.secondary,.btn.outline),
+body:not(.in-session) #main .entry-play .btn.secondary{border-radius:24px;background:#ffffff08;color:var(--paper);border:1px solid #ffffff38}
+body:not(.in-session) #main :is(.account-panel,.nf-privacy,.pagelead~.split,.nf-coach,.pagelead~.panel,.daily-focus) .btn.primary,
+body:not(.in-session) #main>.daily-focus .arc-play,
+body:not(.in-session) dialog .btn.primary{border:1px solid var(--gold);border-radius:26px;background:var(--gold);color:#100e0b;box-shadow:none}
+body:not(.in-session) #main :is(.pagelead~.split,.account-panel,.nf-privacy,.game-details,.nf-coach,.nf-plans) .btn:hover{border-color:var(--gold);filter:brightness(1.1)}
+body:not(.in-session) #main :is(.pagelead~.split,.pagelead~.panel,.pagelead~.inlinefield,.account-panel,.nf-privacy,.game-details,.nf-coach) :is(select,input:not([type=checkbox],[type=range])){background:#0c0e12;color:var(--paper);border:1px solid #ffffff29;border-radius:9px;min-height:44px}
+body:not(.in-session) #main :is(.ft-poster,.pilot-badge,.ft-shelf,.ft-shelf a,.pilot-nav,.ft-voyages a){border-color:var(--rule)}
+body:not(.in-session) #main :is(.pilot-nav a[aria-current],.pilot-more,.pilot-kicker,.entry-play+.entry-record,.pagelead~.split .mint,.sky-wrap>header .sky-caption){color:var(--gold)}
+body:not(.in-session) #main :is(.pilot-hero h1,.account-panel h1,.sky-wrap h1,.nf-mast h1){
+  color:var(--paper);background:none;-webkit-text-fill-color:currentColor;
+  font:400 clamp(44px,4.7vw,78px)/1.06 var(--nf-display);letter-spacing:-.02em;
+}
+body:not(.in-session) #main .pilot-hero{border-color:var(--rule);background:#0f1116;isolation:isolate}
+body:not(.in-session) #main .pilot-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:url("./worlds/pilot.webp") right 30%/cover;filter:saturate(.42);mask-image:linear-gradient(95deg,transparent 6%,#0003 31%,black 72%)}
+body:not(.in-session) #main .pilot-bar i,body:not(.in-session) #main .pagelead~.split .progressline i{background:var(--gold)}
+body:not(.in-session) #main :is(.pilot-hero,.sky-wrap,.ft-events) .ft-poster::before{filter:saturate(.55)}
+body:not(.in-session) #main>.daily-focus{border-radius:15px;background:linear-gradient(105deg,#28231c,var(--surface) 58%);border:1px solid #e4c28a36}
+body:not(.in-session) #main>.daily-focus :is(.training-streak,small){color:var(--gold)}
+body:not(.in-session) #main :is(.emptyicon,.tileicon){background:#ffffff06;border-color:var(--rule)}
+body:not(.in-session) #main :is(.tabs .tab,.inlinefield select){border-radius:21px;background:transparent;border:1px solid var(--rule);color:var(--soft)}
+body:not(.in-session) #main .tabs .tab.selected{background:#edce9717;border-color:#edce9785;color:var(--gold)}
+body:not(.in-session) #main .setrow input:checked{background:#7f6437;border-color:#e4c486}
+body:not(.in-session) #main .setrow input:checked::after{background:#fff}
+body:not(.in-session) #main .setrow,.nf-privacy details{border-color:var(--rule)}
+body:not(.in-session) #main .pagelead~.split input[type=range]{accent-color:var(--gold)}
+body:not(.in-session) #main .account-panel{padding:clamp(20px,3vw,44px);margin-top:20px}
+body:not(.in-session) #main .account-panel h1{font-size:clamp(36px,4.5vw,58px);overflow-wrap:anywhere}
+body:not(.in-session) #main .account-panel :is(label,p){color:var(--soft)}
+body:not(.in-session) #main .account-panel form .btn{min-width:120px}
+body:not(.in-session) #main .nf-privacy{max-width:620px}
+body:not(.in-session) #main .account-panel>a{color:var(--gold)}
+@media(max-width:650px){
+ body:not(.in-session) #main .pilot-hero::before{background-position:68% center;opacity:.65;mask-image:linear-gradient(45deg,transparent,#000c)}
+ body:not(.in-session) #main .pilot-hero h1{font-size:clamp(34px,8.5vw,45px);max-width:100%}
+}
+body.high-contrast:not(.in-session) #main .pilot-hero::before{display:none}

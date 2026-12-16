@@ -44,3 +44,28 @@ test("the library opens first and preserves access to featured games, saved game
   assert.match(html, /data-filter-lab="5"[^>]*>.*Saved/);
   assert.match(html, /id="shelf-events" hidden><a href="#\/circuit"/);
 });
+
+test("the catalogue exposes each destination and keeps both layouts and search in reach", () => {
+  const html = globalThis.NeuroforgeWorkspace.render({
+    games,esc,progress,icon,plan:[16,1,6],all:[],finish:"classic",resume:"",extra:"",
+    events:{count:1,html:'<a href="#/prix">Grand Prix</a>'},
+    duels:'<a href="#/skyspell">Skyspell</a><a href="#/rift">Rift Duel</a>'
+  });
+  for(const shelf of ["games","events","duels"]) {
+    assert.ok(html.includes('aria-controls="shelf-'+shelf+'"'));
+    assert.equal(html.split('id="shelf-'+shelf+'"').length,2);
+  }
+  assert.match(html,/id="shelf-duels" hidden>.*Skyspell.*Rift Duel/);
+  for(const mode of ["grid","list"])assert.ok(html.includes('data-view="'+mode+'"'));
+  assert.match(html,/aria-keyshortcuts="\/"/);
+  assert.equal(html.match(/data-direction=/g).length,2);
+  assert.equal(html.match(/class="arc-plan-row"/g).length,3);
+});
+
+test("a customised daily sequence keeps its order and links after a completed run", () => {
+  const ids=[32,29,1,6,16,4];
+  const view=programme([run(32)],ids);
+  assert.match(view,/1 of 6 complete/);
+  assert.match(view,/class="arc-play" href="#\/exercise\/29">Continue/);
+  assert.deepEqual([...view.matchAll(/class="arc-plan-row" href="#\/exercise\/(\d+)"/g)].map(x=>Number(x[1])),ids);
+});
