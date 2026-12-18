@@ -1,0 +1,219 @@
+// One clock and one ruleset for private rooms, matchmaking and solo play.
+// Times stored in the match are elapsed milliseconds, including all animations.
+export const DURATION=180000;
+export const EXIT=15000;
+export const BONUS=150;
+export const BEAT=550;
+export const pieces=["Crimson Star","Bastet","Midnight Egg","Jade Dragon","Royal Amethyst","Eclipse Watch","Sun Scarab","Apollo","Glass Rose"];
+export const cells=Array.from({length:9},(_,i)=>i);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function mix(a){
+  const b=a.slice();
+  for(let i=b.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [b[i],b[j]]=[b[j],b[i]];
+  }
+  return b;
+}
+
+// Track ends are bit masks in clockwise order N E S W. Never rely on a
+// particular solution: any complete route from the inlet to outlet counts.
+export const turn=m=>(m<<1&15)|(m>>3);
+const directions=[-3,1,3,-1];
+function nextTile(n,d){
+  if((d===1&&n%3===2)||(d===3&&n%3===0))return -1;
+  return n+directions[d];
+}
+export function flow(grid){
+  const lit=[];
+  let n=0,entry=8;
+  while(n>=0&&n<9&&!lit.includes(n)){
+    if(!(grid[n]&entry))break;
+    lit.push(n);
+    const d=Math.log2(grid[n]^entry);
+    if(n===8&&d===1)return {lit,open:true};
+    n=nextTile(n,d);
+    entry=1<<((d+2)%4);
+  }
+  return {lit,open:false};
+}
+function track(tier){
+  const routes=[[0,1,2,5,8],[0,3,4,7,8],[0,1,4,5,8],[0,3,4,1,2,5,8],[0,1,2,5,4,7,8],[0,3,6,7,4,1,2,5,8]];
+  const path=pick(routes.slice((tier-1)*2,(tier-1)*2+3));
+  const plan=cells.map(()=>pick([3,6,9,12,5,10]));
+  path.forEach((n,i)=>{
+    const into=i===0?8:1<<directions.indexOf(path[i-1]-n);
+    const out=i===path.length-1?2:1<<directions.indexOf(path[i+1]-n);
+    plan[n]=into|out;
+  });
+  const grid=plan.slice();
+  for(const n of mix(path).slice(0,tier*2+1)){
+    grid[n]=pick([turn(plan[n]),turn(turn(turn(plan[n])))]);
+  }
+  if(flow(grid).open)grid[0]=turn(grid[0]);
+  return {kind:"track",grid};
+}
+function lockOf(kind,tier){
+  const pattern=mix(cells).slice(0,tier+(kind==="echo"?2:3));
+  return {kind,pattern,grid:mix(cells),index:0};
+}
+export function solveStep(lock,n){
+  if(lock.kind==="track"){
+    lock.grid[n]=turn(lock.grid[n]);
+    return flow(lock.grid).open?"open":"hit";
+  }
+  const value=lock.kind==="echo"?n:lock.grid[n];
+  if(lock.pattern[lock.index]!==value){lock.index=0;return "miss";}
+  return ++lock.index===lock.pattern.length?"open":"hit";
+}
+
+export function match(){return {phase:"lobby",match:0,ready:[false,false]};}
+export function ready(s,i,now){
+  if(s.phase==="play"||s.ready[i])return false;
+  s.ready[i]=true;
+  if(!s.ready.every(Boolean))return true;
+  const order=mix(cells),art=mix(cells),kinds=mix(["echo","sigil","track"]);
+  const cases=order.map((id,n)=>{
+    const tier=1+Math.floor(id/3),first=kinds[id%3];
+    return {art:art[n],tier,value:tier*200,owner:-1,kinds:[first,...mix(kinds.filter(x=>x!==first))].slice(0,tier)};
+  });
+  const contracts=[1,2,3].map(tier=>mix(cells.filter(n=>cases[n].tier===tier)));
+  // A contested circuit must cost the same number of turns for either
+  // thief. Keep separate grids so one player cannot rotate the other's.
+  const tracks=cases.map(c=>c.kinds.includes("track")?track(c.tier):null);
+  const players=[0,1].map(side=>({
+    target:-1,trail:null,exit:false,score:0,secured:0,ack:0,epoch:0,bad:0,
+    keys:cells.map(()=>0),marks:contracts.map(c=>c[side]),decoys:2,fake:null,
+    puzzles:cases.map((c,n)=>c.kinds.map(kind=>kind==="track"
+      ?{kind,grid:tracks[n].grid.slice()}:lockOf(kind,c.tier)))
+  }));
+  Object.assign(s,{phase:"play",match:s.match+1,ready:[false,false],t:-1800,at:now,
+    last:-1800,paused:false,cases,players,until:DURATION,reason:""});
+  return true;
+}
+export function pause(s){s.paused=true;}
+export function resume(s,now){s.paused=false;s.at=now;}
+function finish(s,reason){
+  s.phase="end";s.reason=reason;
+  for(const p of s.players){
+    if(reason==="empty")p.exit=true;
+    p.secured=p.exit?p.score:Math.floor(p.score/2);
+    p.fake=null;
+  }
+}
+export function advance(s,now){
+  if(s.phase!=="play"||s.paused)return false;
+  s.t=Math.min(s.until,s.t+Math.max(0,now-s.at));
+  s.at=now;
+  for(const p of s.players)if(p.fake?.until<=s.t)p.fake=null;
+  if(s.t>=s.until){finish(s,"timeout");return true;}
+  if(s.t-s.last<130)return false;
+  s.last=s.t;
+  return true;
+}
+export function position(trail,t){
+  if(!trail)return [1,3];
+  const a=Math.max(0,Math.min(1,(t-trail.start)/trail.ms));
+  const k=a*a*(3-2*a);
+  const x=trail.n<0?1:trail.n%3,y=trail.n<0?3:Math.floor(trail.n/3);
+  return [trail.x+(x-trail.x)*k,trail.y+(y-trail.y)*k];
+}
+export function travel(trail,n,t){
+  const [x,y]=position(trail,t);
+  return {x,y,n,start:t,ms:270+110*Math.hypot(n%3-x,Math.floor(n/3)-y)};
+}
+function current(p){return p.puzzles[p.target]?.[p.keys[p.target]];}
+function setup(s,p){
+  p.epoch++;
+  const lock=current(p);
+  p.show=s.t+450;
+  p.wait=s.t;
+  if(lock?.kind==="echo"){
+    lock.index=0;
+    p.wait=p.show+BEAT*lock.pattern.length;
+  }
+}
+function valid(n){return Number.isInteger(n)&&n>=0&&n<9;}
+export function command(s,i,d){
+  if(s.phase!=="play"||s.paused||s.t<0)return false;
+  if(Array.isArray(d.moves)){
+    if(d.moves.length>8)return false;
+    let applied=false;
+    for(const move of d.moves){
+      if(s.phase!=="play"||!move||typeof move!=="object")break;
+      if(input(s,i,move))applied=true;
+    }
+    return applied;
+  }
+  return input(s,i,d);
+}
+function input(s,i,d){
+  const p=s.players[i],other=s.players[1-i],n=d.n;
+  // Acknowledge stale inputs too. Retrying a lost response must never turn
+  // a tile twice, or carry a tap from the previous puzzle into the next one.
+  if(p.exit||d.seq!==p.ack+1)return false;
+  p.ack=d.seq;
+  if(d.op==="exit"&&p.score>0){
+    p.exit=true;p.target=-1;p.fake=null;p.trail=travel(p.trail,-1,s.t);
+    if(other.exit)finish(s,"escaped");
+    else s.until=Math.min(s.until,s.t+EXIT);
+    return true;
+  }
+  if(d.op==="back"){
+    p.target=-1;setup(s,p);return true;
+  }
+  if(!valid(n))return false;
+  if(d.op==="fake"&&p.decoys&&!p.fake&&s.cases[n].owner<0&&p.target!==n){
+    p.decoys--;
+    p.fake={trail:travel(p.trail,n,s.t),until:s.t+9000};
+    return true;
+  }
+  if(d.op==="go"&&s.cases[n].owner<0&&n!==p.target){
+    p.trail=travel(p.trail,n,s.t);p.target=n;setup(s,p);
+    return true;
+  }
+  const lock=current(p);
+  if(!lock||d.epoch!==p.epoch||p.wait>s.t)return false;
+  if(d.op==="replay"&&lock.kind==="echo"){setup(s,p);return true;}
+  if(d.op!=="key")return false;
+  const result=solveStep(lock,n);
+  if(result==="miss"){
+    p.bad++;setup(s,p);p.wait=Math.max(s.t+420,p.wait);
+  }
+  if(result==="open"){
+    const k=p.target,c=s.cases[k];
+    if(++p.keys[k]===c.tier){
+      c.owner=i;
+      p.score+=c.value+(p.marks.includes(k)?BONUS:0);
+      p.target=-1;
+      if(other.target===k){other.target=-1;setup(s,other);}
+      if(s.cases.every(a=>a.owner>=0))finish(s,"empty");
+    }
+    setup(s,p);
+  }
+  return true;
+}
+// Produce a fresh, seat-specific projection. The decoy replaces the entire
+// public trail. Solutions, private contracts and unvisited locks stay here.
+export function view(s,i){
+  if(s.phase==="lobby")return {phase:s.phase,match:s.match,ready:s.ready};
+  const {phase,match,ready,t,until,cases,reason}=s;
+  const p=s.players[i],lock=current(p);
+  const players=s.players.map((a,j)=>{
+    const trail=j===i?a.trail:a.fake?.trail||a.trail;
+    const pub={score:a.score,secured:a.secured,exit:a.exit,trail};
+    if(phase==="end")Object.assign(pub,{marks:a.marks,bad:a.bad});
+    return pub;
+  });
+  let puzzle;
+  if(lock){
+    puzzle={kind:lock.kind,grid:lock.grid.slice(),index:lock.index};
+    if(lock.kind!=="track"){
+      puzzle.count=lock.pattern.length;
+      if(lock.kind!=="echo"||t<p.wait)puzzle.pattern=lock.pattern.slice();
+    }
+  }
+  return {phase,match,ready,t,until,cases:cases.map(c=>({...c})),reason,players,puzzle,target:p.target,
+    marks:p.marks,keys:p.keys.slice(),ack:p.ack,epoch:p.epoch,wait:p.wait,show:p.show,
+    bad:p.bad,decoys:p.decoys,fake:p.fake};
+}

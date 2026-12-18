@@ -2,6 +2,7 @@
 import {newSave,validAdventure} from './assets/modules/frontier-state.js';
 import http from 'node:http';
 import {createArena} from './rift.mjs';
+import * as heist from './assets/heist/rules.js';
 import * as sunfall from './assets/sunfall/rules.js';
 import * as masks from './assets/masquerade/rules.js';
 import * as skyspell from './assets/skyspell/rules.js';
@@ -45,6 +46,7 @@ const arenas=new Map([
   ["rift",createArena()],
   ["skyspell",createArena({rules:skyspell})],
   ["masquerade",createArena({rules:masks,capacity:60})],
+  ["heist",createArena({rules:heist,capacity:80})],
   ["sunfall",createArena({rules:sunfall,capacity:80})],
 ]);
 setInterval(()=>{for(const game of arenas.values())game.tick();},50).unref();
@@ -259,9 +261,9 @@ const server=http.createServer(async(req,res)=>{
     if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
     // A direct launch must also work under an older cache-first worker.
     // The distinct document and entry URL bypass its cached route table.
-    if(url.pathname==='/sunfall'){
+    if(url.pathname==='/sunfall'||url.pathname==='/mind-heist'){
       const page=(await readFile(path.join(root,'index.html'),'utf8'))
-        .replace('./assets/start.js','./assets/launch.js');
+        .replace('./assets/start.js',url.pathname==='/sunfall'?'./assets/launch.js':'./assets/heist/launch.js');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       return res.end(req.method==='HEAD'?undefined:page);
     }

@@ -41,6 +41,7 @@ const navGroups = [
     "Workspace",
     [
       ["home", "Cognitive Lab", "gamepad"],
+      ["heist","Mind Heist","cube"],
       ["sunfall","Sunfall","sun"],
       ["masquerade","Masquerade","star"],
       ["skyspell","Skyspell","star"],
@@ -929,7 +930,7 @@ function membership(part) {
 }
 let stopEvent, eventCSS;
 const duelStyles=new Map();
-const duelNames={rift:"Rift Duel",skyspell:"Skyspell",masquerade:"Masquerade",sunfall:"Sunfall"};
+const duelNames={heist:"Mind Heist",rift:"Rift Duel",skyspell:"Skyspell",masquerade:"Masquerade",sunfall:"Sunfall"};
 async function duel(page,part){
   const title=duelNames[page];
   const controller=new AbortController();

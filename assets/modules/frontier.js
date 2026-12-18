@@ -74,7 +74,7 @@ export function homeExtras(context,player,f){
   context.events={count:Object.keys(paths).length,html:eventRow("",false)};
   context.extra=personal;
   context.duels=`<section class="duel-row" aria-label="Multiplayer games">
-    ${[["sunfall","sf","Sunfall","Falling gems"],["masquerade","mq","Masquerade","Hidden identities"],["skyspell","ss","Skyspell","Word battle"],["rift","rd","Rift Duel","Rune race"]].map(([key,short,title,type])=>
+    ${[["heist","mh","Mind Heist","Museum rivalry"],["sunfall","sf","Sunfall","Falling gems"],["masquerade","mq","Masquerade","Hidden identities"],["skyspell","ss","Skyspell","Word battle"],["rift","rd","Rift Duel","Rune race"]].map(([key,short,title,type])=>
       `<a class="duel-promo ${short}-promo" href="#/${key}">
         <img src="./assets/${key}/card.webp" loading="lazy" decoding="async" alt="">
         <span><small>${type} · 2 players</small><strong>${title}</strong></span>
