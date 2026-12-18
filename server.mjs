@@ -1,6 +1,7 @@
 // Node 24+. Run behind an HTTPS reverse proxy for a public deployment.
 import {newSave,validAdventure} from './assets/modules/frontier-state.js';
 import http from 'node:http';
+import {createSqliteRooms} from './sqlite-rooms.mjs';
 import {createArena} from './rift.mjs';
 import * as heist from './assets/heist/rules.js';
 import * as sunfall from './assets/sunfall/rules.js';
@@ -37,6 +38,12 @@ for(const directory of ['assets','credits']){
 }
 process.umask(0o077);
 mkdirSync(dataDir,{recursive:true,mode:0o700});
+const retired = renderHost === 'neuroforge-1pyn.onrender.com' &&
+  process.env.RENDER === 'true' && dataDir === '/var/data/neuroforge' &&
+  await (await import('./scripts/source-cutover.mjs')).retiredSource(dataDir,port);
+let dispatch;
+export function handleRequest(req,res) { return dispatch(req,res); }
+if(!retired){
 const db = new DatabaseSync(path.join(dataDir,'training.sqlite'));
 db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
 CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT UNIQUE NOT NULL,salt BLOB NOT NULL,hash BLOB NOT NULL);
@@ -49,14 +56,15 @@ if(!db.prepare('PRAGMA table_info(prefs)').all().some(c=>c.name==='revision')){
 }
 db.exec('CREATE TABLE IF NOT EXISTS recovery(owner TEXT PRIMARY KEY, code TEXT NOT NULL, FOREIGN KEY(owner) REFERENCES users(id) ON DELETE CASCADE)');
 const billing=createBilling(db,origin.origin);
-const arenas=new Map([
+const sharedRooms = process.env.NF_SQLITE_ROOMS === '1';
+const arenas=sharedRooms ? createSqliteRooms(new DatabaseSync(path.join(dataDir,'rooms.sqlite'))) : new Map([
   ["rift",createArena()],
   ["skyspell",createArena({rules:skyspell})],
   ["mine",createMine()],
   ["heist",createArena({rules:heist,capacity:80})],
   ["sunfall",createArena({rules:sunfall,capacity:80})],
 ]);
-setInterval(()=>{for(const game of arenas.values())game.tick();},50).unref();
+if(!sharedRooms)setInterval(()=>{for(const game of arenas.values())game.tick();},50).unref();
 const hashPassword = promisify(scrypt);
 const digest = text=>createHash('sha256').update(text).digest('hex');
 const tokenName=secure?'__Host-nf_login':'nf_login';
@@ -266,7 +274,7 @@ async function appDocument(requestOrigin, entry = './assets/start.js') {
   const card = './assets/arcade/cereora-share.png';
   return Buffer.from(html.replace(card, new URL(card, requestOrigin).href).replace('./assets/start.js', entry));
 }
-const server=http.createServer(async(req,res)=>{
+dispatch = async function(req,res){
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'");
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
@@ -297,6 +305,10 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':type,'Content-Length':page?.length??info.size});
     if(req.method==='HEAD')res.end();else if(page)res.end(page);else createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch(error){if(!res.headersSent)json(res,{error:error.status?error.message:error.code==='ENOENT'?'Not found.':'Request failed.'},error.status||(error.code==='ENOENT'?404:500));else res.destroy();}
-});
-server.requestTimeout=20000;server.headersTimeout=15000;
-server.listen(port,process.env.BIND_HOST||'127.0.0.1',()=>console.log('Cereora running at '+origin.origin));
+};
+if(process.env.CEREORA_CPANEL !== '1'){
+  const server=http.createServer(handleRequest);
+  server.requestTimeout=20000;server.headersTimeout=15000;
+  server.listen(port,process.env.BIND_HOST||'127.0.0.1',()=>console.log('Cereora running at '+origin.origin));
+}
+}

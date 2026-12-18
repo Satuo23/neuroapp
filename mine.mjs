@@ -6,8 +6,8 @@ import {player,character,start,advance,move,view} from "./assets/mine/rules.js";
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const roomCode=()=>Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join("");
 const fail=(status,message)=>{throw Object.assign(Error(message),{status});};
-export function createMine({clock=Date.now,capacity=80}={}){
-  const rooms=new Map(),visits=new Map();
+export function createMine({clock=Date.now,capacity=80,storage}={}){
+  const rooms=storage?.rooms??new Map(),visits=storage?.visits??new Map();
   const present=p=>!!p.secret&&!p.away;
   function snapshot(r,i){
     return {now:clock(),code:r.code,version:r.version,side:i,public:r.quick,
@@ -76,7 +76,7 @@ export function createMine({clock=Date.now,capacity=80}={}){
     if(!r){
       if(rooms.size>=capacity)fail(503,"All rooftops are full. Try again shortly.");
       let code;
-      do{code=roomCode();}while(rooms.has(code));
+      do{code=roomCode();}while(rooms.has(code)||storage?.taken(code));
       r={code,quick:d.action==="quick",active:now,version:0,seats:[],game:null};
       rooms.set(code,r);
     }
@@ -112,6 +112,7 @@ export function createMine({clock=Date.now,capacity=80}={}){
     }
     if(p.away){p.away=false;r.game.players[i].bot=false;publish(r);}
     if(d.action==="watch"&&d.version===r.version){
+      if(storage)return storage.watch(p);
       p.send?.({superseded:true});
       return new Promise(resolve=>{
         const send=value=>{
@@ -138,5 +139,5 @@ export function createMine({clock=Date.now,capacity=80}={}){
     }
     return snapshot(r,i);
   }
-  return {handle,tick};
+  return storage?{handle,tick,snapshot}:{handle,tick};
 }

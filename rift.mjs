@@ -8,10 +8,10 @@ const fail=(status,message)=>{throw Object.assign(new Error(message),{status});}
 
 // One ephemeral room per pair on a single Node instance. A long poll delivers
 // changes immediately, with a four-second heartbeat for reconnect detection.
-export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
+export function createArena({clock=Date.now,capacity=300,rules=rift,storage}={}){
   const {match,ready,play,advance,pause,resume}=rules;
   const {reactions}=rift;
-  const rooms=new Map(), attempts=new Map();
+  const rooms=storage?.rooms??new Map(), attempts=storage?.visits??new Map();
   const expired="That room has closed. Start another duel.";
   function admit(address,now){
     const b=attempts.get(address);
@@ -61,7 +61,7 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
     if(!r){
       if(rooms.size>=capacity)fail(503,"All arenas are busy. Please try again soon.");
       let code;
-      do{code=makeCode();}while(rooms.has(code));
+      do{code=makeCode();}while(rooms.has(code)||storage?.taken(code));
       r={code,public:d.action==="quick",version:0,state:rules.createRoom?.(d)??match(),active:now,seats:[],signals:[null,null],away:-1};
       rooms.set(code,r);
     }
@@ -69,7 +69,7 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
     r.active=now;notify(r);
     return {...snapshot(r,i),secret:player.secret};
   }
-  async function handle(d,address,res){
+  function handle(d,address,res){
     const now=clock();
     if(["create","quick","join"].includes(d.action))return enter(d,address,now);
     const r=rooms.get(d.code);
@@ -90,6 +90,7 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
     if(!rooms.has(d.code))fail(410,expired);
     if(d.action==="leave"){close(r);return {closed:true};}
     if(d.action==="watch"&&d.version===r.version){
+      if(storage)return storage.watch(p);
       // A second tab may inherit sessionStorage. Hand control to the new
       // connection instead of letting two watchers displace each other.
       p.send?.({closed:true,superseded:true});
@@ -124,5 +125,7 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
     if(changed){r.active=now;notify(r);}
     return snapshot(r,i);
   }
-  return {handle,tick};
+  // The database adapter completes one synchronous turn under a write lock.
+  // In-memory callers keep the original promise-based interface.
+  return storage?{handle,tick,snapshot}:{handle:async (...args)=>handle(...args),tick};
 }
