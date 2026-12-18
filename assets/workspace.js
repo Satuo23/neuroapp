@@ -122,7 +122,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       ${resume}<section class="arc-library" aria-label="Browse games and events">
         <div class="arc-heading"><div class="arc-tabs">
           <button data-shelf="games" aria-pressed="true" aria-controls="shelf-games">Game library <span>${games.length}</span></button>
-          <button data-shelf="duels" aria-pressed="false" aria-controls="shelf-duels">Multiplayer <span>3</span></button>
+          <button data-shelf="duels" aria-pressed="false" aria-controls="shelf-duels">Multiplayer <span>4</span></button>
           <button data-shelf="events" aria-pressed="false" aria-controls="shelf-events">Special events <span>${events.count}</span></button>
         </div>
         <div class="arc-utilities">

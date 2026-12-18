@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "602cd8b457fbac82",
+  "version": "9e1f978c2132bc4e",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -257,6 +257,14 @@ self.offlineFiles = {
     "assets/sleeves/8.webp",
     "assets/sleeves/9.webp",
     "assets/specials.css",
+    "assets/sunfall/arena.css",
+    "assets/sunfall/art.js",
+    "assets/sunfall/card.webp",
+    "assets/sunfall/controls.js",
+    "assets/sunfall/duel.js",
+    "assets/sunfall/rules.js",
+    "assets/sunfall/sky.webp",
+    "assets/sunfall/temple.webp",
     "assets/thumbnails/1-384.webp",
     "assets/thumbnails/12-384.webp",
     "assets/thumbnails/14-384.webp",
