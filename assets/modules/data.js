@@ -160,7 +160,7 @@ const rows = [
     0,
     "Task reorientation",
     "Returning to a goal after a controlled interruption can carry a measurable response-time cost.",
-    "Classify each signal number as odd or even. After a disconnect, tap the ports in order or press their letter keys. Three correct decisions earn a station stamp.",
+    "Choose Odd or Even. When letters interrupt, tap them in order or use the letter keys, then return to the number.",
     "attention",
   ],
   [

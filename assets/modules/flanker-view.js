@@ -19,7 +19,7 @@ function reading(trial) {
 export function flankerResult(session) {
   const trials = session.trials;
   const title = session.assessment ? "Assessment result" : session.completed === false ? "Partial run" : "Run complete";
-  const heading = `<header class="echo-result"><small class="echo-kicker">Flight log · ${title}</small><h1>Neural Flanker</h1>
+  const heading = `<header class="echo-result"><small class="echo-kicker">Signal review · ${title}</small><h1>Neural Flanker</h1>
     <p>${trials.filter(t=>t.correct).length} of ${trials.length} signals read · ${esc(session.mode)}</p></header>`;
   const groups = [["Congruent","Aligned neighbours"],["Incongruent","Opposing neighbours"]];
   const breakdown = groups.map(([key,label]) => {
@@ -33,7 +33,7 @@ export function flankerResult(session) {
   const replay = first === undefined ? "" : `<div class="echo-replay"><h3>Replay a signal</h3><div class="echo-picks">
     ${rows.map(i=>`<button type="button" data-echo-pick="${i}" class="${trials[i].correct ? "hit" : "miss"}" aria-label="Signal ${i+1}, ${trials[i].correct ? "correct" : "missed"}" aria-pressed="${i===first}">${number(i+1)} <span aria-hidden="true">${trials[i].correct ? "✓" : "×"}</span></button>`).join("")}</div>
     <div data-echo-reading aria-live="polite">${reading(trials[first])}</div></div>`;
-  return {heading, detail:`<section class="echo-review" data-scene="flightpath"><h2>Signal review</h2><div class="echo-breakdown">${breakdown}</div>${replay}</section>`};
+  return {heading, detail:`<section class="echo-review" data-scene="focus"><h2>Signal review</h2><div class="echo-breakdown">${breakdown}</div>${replay}</section>`};
 }
 
 export function connectReplay(root, session) {

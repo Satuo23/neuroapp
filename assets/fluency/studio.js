@@ -1,3 +1,4 @@
+import { gameBar } from "../modules/game-frame.js";
 import { settings } from "../modules/data.js";
 import { tone, unlock } from "../modules/sound.js";
 import { createRound, duration } from "./rules.js";
@@ -7,32 +8,12 @@ const mixNotes = {
   "Semantic categories":"Name things in a category. Phrases like “polar bear” count.",
   "Initial letter":"Start with the given letter. Use one word of 3+ letters.",
 };
-const wings = '<i class="vf-wing" aria-hidden="true"></i>';
 const wave = '<span class="vf-wave" aria-hidden="true">'+
   [3,5,9,5,14,19,7,12,22,17,6,14,10,7,4,2].map((h,i)=>
     `<i style="--h:${h}px;--i:${(i*7)%13}"></i>`).join("")+'</span>';
 
-export function briefing(game, back, playIcon) {
-  return `<a class="backlink" href="#/lab/language">${back} Language Intelligence</a>
-  <header class="vf vf-poster">
-    <div class="vf-title">
-      <div class="vf-kicker">Midnight FM &nbsp; / &nbsp; 103.1</div>
-      <h1 aria-label="${game.name} · On Air">${wings}<em>On Air</em>${wings}</h1>
-      <div class="vf-mark">${game.name}</div>
-    </div>
-    <div class="vf-panel vf-brief">
-      <p><b>60 seconds.</b> Type one English answer at a time. Every three matches change the prompt.</p>
-      <label class="vf-select"><span>Mode</span><select id="mode" aria-label="Training mode">
-        ${game.modes.map(m=>`<option value="${m}">${m}</option>`).join("")}
-      </select></label>
-      <p id="vf-description"></p>
-      <div class="entry-play">
-        <button class="vf-gold" data-quick data-start="31">${playIcon} Play</button>
-        <button data-start="31">Practice</button>
-      </div>
-      <small>Checked automatically against English word lists. Repeats and common forms count once.</small>
-    </div>
-  </header>`;
+export function briefing(){
+  return {help:'Type one English answer at a time. Three matches change the prompt. Repeats and common forms count once. <span id="vf-description"></span>'};
 }
 
 export function bindMode(root, previous) {
@@ -43,15 +24,12 @@ export function bindMode(root, previous) {
   describe();
 }
 
-export function play(host, opt, save, exit) {
+export function play(host, opt, save, exit, game) {
   const controller = new AbortController();
   const listen = (node,event,fn) => node.addEventListener(event,fn,{signal:controller.signal});
   host.innerHTML = `<section class="vf vf-live" aria-label="Verbal Fluency Engine">
     <div class="vf-stage">
-      <header class="vf-top">
-        <div class="vf-light"></div><div class="vf-station">Midnight FM <span>103.1</span></div>
-        <button class="vf-pause" aria-label="Pause game"><i></i> Pause</button>
-      </header>
+      ${gameBar({game,opt},{time:"1:00",percent:0})}
       <div class="vf-panel vf-desk">
         <div class="vf-strip">
           <div><small>Words</small><b id="vf-score"></b></div>
@@ -89,6 +67,7 @@ export function play(host, opt, save, exit) {
   const slots = [...host.querySelectorAll(".vf-slots li")];
   const feedback = $(".vf-feedback"), clock = $("time"), tuner = $(".vf-tuner i");
   const focus = () => answer.focus({preventScroll:true});
+  let leaveHome=false;
   let round, practice, started, frozen, status, interval, lastSecond;
 
   function fit() {
@@ -162,11 +141,15 @@ export function play(host, opt, save, exit) {
       lastSecond = remaining;
       clock.textContent = remaining===60 ? "1:00" : "0:"+String(remaining).padStart(2,"0");
       tuner.style.transform = `scaleX(${remaining/60})`;
+      $(".game-status b").textContent=clock.textContent;
+      $(".game-fill").style.width=(60-remaining)*100/60+"%";
       live.classList.toggle("vf-final",remaining<=10);
     }
     return true;
   }
   function run() {
+    leaveHome=false;
+    $("#vf-exit").textContent="End session";
     curtain.hidden = true;
     stage.inert = false;
     status = "playing";
@@ -181,7 +164,8 @@ export function play(host, opt, save, exit) {
     answer.value = "";
     frozen = 0;
     lastSecond = null;
-    $(".vf-light").textContent = practice ? "Practice" : "On air";
+    $(".game-status span").textContent = practice ? "Practice" : opt.mode;
+    $(".game-status b").textContent = practice ? "Untimed" : "1:00";
     skip.textContent = practice ? "Play now" : "Skip ↠";
     clock.textContent = "∞";
     message(practice ? "Untimed · No scores saved" : "One point per new word");
@@ -192,7 +176,15 @@ export function play(host, opt, save, exit) {
     frozen = elapsed();
     if (tick(frozen)) interrupt("paused");
   }
-  listen($(".vf-pause"),"click",pause);
+  listen($("[data-pause]"),"click",pause);
+  listen($("[data-session-exit]"),"click",pause);
+  listen($("[data-session-home]"),"click",e=>{
+    e.preventDefault();
+    pause();
+    if(status!=="paused")return;
+    $("#vf-exit").textContent="Return home";
+    leaveHome=true;
+  });
   listen(document,"visibilitychange",()=>{ if (document.hidden && status === "playing") pause(); });
   listen(document,"keydown",e=>{
     if (e.key === "Escape" && !e.isComposing && !e.repeat) {
@@ -201,7 +193,7 @@ export function play(host, opt, save, exit) {
     }
   });
   listen(resume,"click",()=>status === "paused" ? run() : start(false));
-  listen($("#vf-exit"),"click",exit);
+  listen($("#vf-exit"),"click",()=>{if(leaveHome)location.hash="/home";else exit();});
   for (const button of [skip,$("form button")]) {
     listen(button,"pointerdown",e=>{ if (document.activeElement === answer) e.preventDefault(); });
   }

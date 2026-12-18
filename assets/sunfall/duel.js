@@ -1,3 +1,4 @@
+import {duelToolbar} from "../modules/multiplayer.js";
 import {settings,esc} from "../modules/data.js";
 import {icon} from "../modules/icons.js";
 import {tone,unlock,stopAudio} from "../modules/sound.js";
@@ -7,10 +8,6 @@ import {well,dial,pairArt,review} from "./art.js";
 import {controls,predictor} from "./controls.js";
 
 const btn=(name,label,cls="",aria="")=>`<button type="button" data-sf="${name}" class="${cls}" ${aria?'aria-label="'+aria+'"':""}>${label}</button>`;
-const sigil=`<svg class="sf-sigil" viewBox="-58 -38 116 76" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
- <circle r="22"/><circle r="17" stroke-width=".8"/>
- <path d="M-57 0H-22M57 0H22M0-38V-22M0 38V22M-21-21L-15-15M21 21L15 15M-21 21L-15 15M21-21L15-15M-33-6L-40 0L-33 6L-26 0Z M33-6L40 0L33 6L26 0Z"/>
- <path d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16" fill="currentColor"/></svg>`;
 const clock=t=>Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
 function instructions(){
   return `<ol class="sf-directions">
@@ -43,11 +40,7 @@ export function enter(root,part,signal){
   const $=sel=>root.querySelector(sel);
   root.innerHTML=`<main class="sf" aria-label="Sunfall">
     <div class="sf-motes" aria-hidden="true">${Array.from({length:32},(_,i)=>`<i style="left:${i*47%100}%;animation-delay:-${i*.89}s"></i>`).join("")}</div>
-    <header class="sf-nav">
-      ${btn("back",icon("back",17)+"<span>Arcade</span>","sf-back")}
-      <div class="sf-brand">${sigil}<span>NeuroForge</span></div>
-      <div>${btn("help",icon("info",20),"sf-round","How to play")}${btn("sound",icon("volume",19),"sf-round","Toggle sound")}</div>
-    </header>
+    ${duelToolbar("sunfall",btn)}
     <div class="sf-body"></div>
     <div class="sf-status" role="status" hidden></div>
     <div class="sf-note" role="status" hidden></div>

@@ -18,9 +18,9 @@ export function banner(values){
   return values.map(({name,score,win})=>`<div class="${win?"obtained":""}">${icon(win?"star":"target",17)}<strong>${name}</strong><span>${score}</span></div>`).join("");
 }
 export const courses={
-  2:{art:"flightpath",attention:true,stages:["Polar Dawn","Aurora Run","High Orbit"],goal:2,progress:"Waypoint",earned:"Locked"},
+  2:{art:"focus",attention:true,simple:true,stages:["Set 1","Set 2","Set 3"],goal:2,progress:"Set goal",earned:"Met"},
   5:{art:"depths",attention:true,stages:["Sunken Court","Ice Cathedral","Ember Deep"],goal:3,progress:"Species",earned:"Logged"},
-  8:{art:"rail",attention:true,stages:["Maple Pass","Rain District","Star Terminal"],goal:3,progress:"Stamp",earned:"Stamped"},
+  8:{art:"reset",attention:true,simple:true,stages:["Set 1","Set 2","Set 3"],goal:3,progress:"Set goal",earned:"Met"},
   4:{art:"siege",stages:threats},
   6:{art:"wild",stages:biomes,goal:3,progress:"Specimen",earned:"Collected"},
   17:{art:"forge",stages:orbits,goal:3,progress:"Star",earned:"Star lit"}
@@ -41,8 +41,15 @@ export function stageResults(id,trials){
 export function stageRecap(s){
   const course=courses[s.game];
   if(!course||!s.completed||s.assessment)return "";
-  const cards=stageResults(s.game,s.trials).map(({name,win,label},i)=>`<div class="${win?"earned":""}" style="--scene:url(./expeditions/${course.art}-${i}.webp)">
-    <strong>${s.game===6?specimens[i]:name}</strong><span>${icon(win?"star":"target",14)}${label}</span></div>`);
+  const cards=stageResults(s.game,s.trials).map(({name,win,label,score},i)=>{
+    const art=course.simple?"":` style="--scene:url(./expeditions/${course.art}-${i}.webp)"`;
+    const marks=course.simple ? s.trials.filter((_,n)=>stageIndex(n)===i)
+      .map(t=>`<i class="${t.correct?"hit":"miss"}"></i>`).join("") : "";
+    return `<div class="${win?"earned":""}"${art}>
+      <strong>${s.game===6?specimens[i]:name}</strong>
+      ${marks?`<div class="game-track" aria-hidden="true">${marks}</div>`:""}
+      <span>${icon(win?"star":"target",14)}${course.simple?score:label}</span></div>`;
+  });
   return `<div class="vx-stages" data-course="${course.art}">${cards.join("")}</div>`;
 }
 
@@ -52,16 +59,16 @@ export function campaignResult(s,all){
   let title,events=[],note="",detail="";
   if(courses[id]){
     events=stageResults(id,ts);
-    title={2:"Navigation log",4:"City defence",5:"Dive log",6:"Field journal",8:"Station log",17:"Star chart"}[id];
-    note={2:"Lock each waypoint with two correct bearings.",
+    title={2:"Centre arrows",4:"City defence",5:"Dive log",6:"Field journal",8:"Number decisions",17:"Star chart"}[id];
+    note={2:"Aim for two correct arrows in each set.",
       5:"Log a species with three correct scans at its dive site.",
-      8:"Earn a stamp with three correct decisions at each station.",
+      8:"Aim for three correct answers in each set.",
       4:"Stop each boss with six correct decisions and both locks blocked.",
       6:"Earn a specimen with three correct scans per biome.",
       17:"Three matches in one sky light its star."}[id];
     if(id===8){
       const recovered=ts.filter(t=>t.condition==="Resumption");
-      if(recovered.length)note+=" After reconnecting, you got "+recovered.filter(t=>t.correct).length+" of "+recovered.length+" numbers right.";
+      if(recovered.length)note+=" After interruptions, you got "+recovered.filter(t=>t.correct).length+" of "+recovered.length+" numbers right.";
     }
   }else if(id===16){
     const names=planets;

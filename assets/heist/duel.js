@@ -1,3 +1,4 @@
+import {duelToolbar} from "../modules/multiplayer.js";
 import {places,levelOf,ranks,recordTour,displayCase,RUN_REWARD,routes,expressIndex} from "./tour.js";
 import {adventure} from "../modules/frontier-state.js";
 import {gallery,siteButton,suit,selection,visit,inspect,countLoot,progress} from "./salon.js";
@@ -46,11 +47,7 @@ export function enter(root,part,signal){
   let raf,receivedAt,lastBeat,toast,eventTimer,disabled=false,arming=false,controls;
   let queue=[],sending=false,serial=0,flashing=-1,echo,overlay,prev;
   root.innerHTML=`<main class="mh ${reduced?"mh-still":""}" aria-label="Mind Heist">
-    <header class="mh-nav">
-      ${btn("home",icon("back")+"<span>Arcade</span>","mh-home","Back")}
-      <div>${gem} <span>Mind Heist</span></div>
-      <div>${btn("help",icon("info",19),"mh-round","How to play")}${btn("audio",icon("volume",19),"mh-round","Toggle sound")}</div>
-    </header>
+    ${duelToolbar("heist",btn)}
     <div class="mh-body"></div><div class="mh-toast" role="status" hidden></div><div class="mh-net" role="status" hidden></div>
     <dialog class="mh-modal"></dialog>
   </main>`;

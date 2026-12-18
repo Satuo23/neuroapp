@@ -57,9 +57,8 @@ export function flankerTrial(c, {coin, shuffle}) {
     compass, choices:compass ? compassChoices : choices, answer:directions.indexOf(target), condition:aligned ? "Congruent" : "Incongruent", flankerRow:row,formation:layout,
     feedbackMs:400,
     stim:`<div class="echo-console" data-formation="${layout}">
-      <div class="fp-ruler" aria-hidden="true"><b></b></div>
       <div class="fp-visor">${fleet}<span class="fp-fix" aria-hidden="true">+</span></div>
-      <div class="fp-instruments"><small>${layout}</small><i aria-hidden="true"></i><small>${exposures[level-1]} ms</small></div>
+      <div class="fp-instruments">${exposures[level-1]} ms</div>
     </div>`,
     setup(view) {
       const panel = view.area.querySelector(".echo-console");
@@ -74,7 +73,6 @@ export function flankerTrial(c, {coin, shuffle}) {
       results.push(record.correct === true);
       panel.classList.remove("echo-masked");
       panel.querySelector(".echo-arrows").removeAttribute("aria-hidden");
-      if(!practice)panel.dataset.bearing=target;
       panel.dataset.outcome = record.correct ? "hit" : "miss";
       const nextChain = record.correct ? chain + 1 : 0;
       const direction = directionNames[target].toLowerCase();

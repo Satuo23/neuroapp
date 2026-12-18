@@ -55,47 +55,10 @@ body.in-session #main {
   max-width:1024px; width:100%; margin:0 auto;
   padding:clamp(10px,1.65vw,24px); box-sizing:border-box;
 }
-body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) {
-  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
-  min-height:105px; padding:17px 24px; margin:0 0 14px; gap:12px;
-  background:radial-gradient(ellipse at 62% 105%,color-mix(in srgb,var(--tint) 16%,transparent),transparent 52%),
-    linear-gradient(112deg,#112239,#0b1527 65%,#12243d);
-  border:1px solid #38465b; border-radius:16px;
-}
-body.in-session #main .sessionbar[data-cover]:not([data-cover="2"])::before,
-body.in-session #main .sessionbar[data-cover]:not([data-cover="2"])::after {display:none!important}
-body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) h1 {
-  margin:4px 0; color:#f3f7ff; font-size:clamp(26px,3.2vw,38px); line-height:1.08;
-  text-transform:none; letter-spacing:-.035em; text-shadow:0 1px 8px #08101e;
-}
-body.in-session #main .sessionbar .session-emblem {
-  position:absolute;left:62%;top:50%;width:243px;transform:translate(-50%,-50%);
-  z-index:0;pointer-events:none;color:var(--card-primary);
-}
-.session-emblem svg {display:block;width:100%;filter:drop-shadow(0 5px 7px #0006)}
-body.in-session #main .sessionbar .eyebrow {color:var(--tint);letter-spacing:.14em}
-body.in-session #main .sessionbar .session-ability {color:#cfddf0;font-size:14px}
-body.in-session #main .session-actions {display:flex;gap:8px;align-items:center}
-body.in-session #main .session-actions .btn {border:1px solid #a1bad766;color:#eff7ff;background:#091526e8;min-height:44px;padding:0 14px;border-radius:10px}
 body.in-session #main .exercise-screen[data-game] {
   border:1px solid #33435c; border-radius:16px; background:linear-gradient(130deg,#101c31,#0b1221 74%);
   box-shadow:0 18px 40px #0003;
 }
-body.in-session #main .exercise-screen[data-game] .sessionmeta {
-  background:#ffffff03;display:flex;align-items:center;gap:14px;
-  margin:0;padding:8px 20px;min-height:50px;color:#ebf2ff;border:0;
-}
-body.in-session #main .exercise-screen[data-game] .sessionmeta .badge {
-  display:inline-block;margin-right:auto;min-width:0;padding:3px 0;line-height:1.35;
-  color:var(--tint);font-size:12px;letter-spacing:.07em;white-space:normal;
-  border:0;background:none;box-shadow:none;
-}
-body.in-session #main .sessionmeta .badge::before {display:none}
-body.in-session #main .sessionmeta :is(.mono,.small-link) {white-space:nowrap;color:#dae7fb;font-size:13px;letter-spacing:0}
-body.in-session #main .sessionmeta .small-link {min-height:36px;padding:5px 10px;border-radius:8px}
-body.in-session #main .progressline {height:4px;background:#26344a}
-body.in-session #main .progressline i {background:linear-gradient(90deg,#9baaf0,var(--tint));box-shadow:none}
-body.in-session #main .progressline i::after {display:none}
 body.in-session #main .exercise-screen[data-game]:not([data-game="32"],[data-game="2"]) .arena {
   display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-height:0;
   gap:14px;padding:18px 20px;
@@ -176,26 +139,7 @@ body.in-session #main .exercise-screen[data-game="1"] .choice .answer-content {d
 body.in-session #main .exercise-screen .arena :is(.trialmessage,.trialtime,.round-footer):empty {display:none}
 body.in-session #main .exercise-screen .arena :is(.trialmessage,.trialtime) {margin:0;min-height:0}
 body.in-session #main .exercise-screen .arena .swipe-hint {margin:8px 0 0;color:#b5c5df}
-.round-stats {
-  display:flex;align-items:center;gap:22px;padding:16px 20px;
-  color:#bbc9df; font-size:14px; border-top:1px solid #859db737;
-}
-.round-stats>span,.charge-pips {display:inline-flex;align-items:center;gap:6px}
-.round-stats b {color:white;font-variant-numeric:tabular-nums}
-.round-stats svg {color:var(--tint)}
-.round-charge {margin-left:auto}
-.charge-pips {gap:4px}
-.charge-pips i {height:7px;width:18px;border-radius:9px;background:#344561}
-.charge-pips .charged {background:var(--tint);box-shadow:0 0 10px color-mix(in srgb,var(--tint) 45%,transparent)}
-@media(max-width:950px) {
-  body.in-session #main .sessionbar .session-emblem {width:190px;left:59%}
-}
-@media(min-width:681px) and (max-width:850px) {
-  body.in-session #main .sessionbar .session-emblem {display:none}
-}
 @media(max-width:680px) {
-  body.in-session #main .sessionbar[data-cover]:not([data-cover="2"])>div:first-child {flex:initial;width:100%}
-  body.in-session #main .sessionbar .session-emblem {width:194px;left:auto;right:-31px;transform:translateY(-50%)}
   body.in-session #main .exercise-screen:is([data-game="23"],[data-game="33"],[data-game="36"],[data-game="38"]) .choicebar {grid-template-columns:1fr!important;gap:7px}
   body.in-session #main .exercise-screen:is([data-game="23"],[data-game="33"],[data-game="36"],[data-game="38"]) .choicebar .choice {min-height:46px;height:auto;padding:10px}
 
@@ -212,34 +156,10 @@ body.in-session #main .exercise-screen .arena .swipe-hint {margin:8px 0 0;color:
   #main .stage-banner + .game-details .setup {padding:17px;gap:12px}
   #main .stage-banner + .game-details .setup p {font-size:15px}
   #main .stage-result {min-height:185px;background-size:auto,cover}
-  body.in-session #main {padding:8px}
-  body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) {
-    flex-direction:column;align-items:flex-start;
-    padding:12px 103px 12px 14px;min-height:108px;margin-bottom:9px;gap:8px;
-    border-radius:13px;
-  }
-  body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) h1 {font-size:clamp(21px,5.6vw,29px);margin:4px 0 0}
-  body.in-session #main .sessionbar .session-ability {display:none}
-  body.in-session #main .sessionbar .session-actions {align-self:flex-start;justify-content:flex-start}
-  body.in-session #main .sessionbar .session-actions .btn {min-height:38px;font-size:13px;padding:0 12px}
-  body.in-session #main .exercise-screen[data-game] .sessionmeta {gap:9px;padding:5px 11px}
-  body.in-session #main .exercise-screen[data-game] .sessionmeta .badge {font-size:11px;letter-spacing:.03em}
-  body.in-session #main .sessionmeta :is(.mono,.small-link) {font-size:12px}
   body.in-session #main .exercise-screen[data-game]:not([data-game="32"],[data-game="2"]) .arena {padding:14px 10px;gap:12px}
   body.in-session #main .exercise-screen.scenic[data-game] .arena #stim {min-height:clamp(164px,24vh,230px)}
   body.in-session #main .exercise-screen.scenic[data-game] .reading-arena #stim {min-height:110px}
   body.in-session #main .exercise-screen[data-game] .arena .response-title {line-height:1.4;letter-spacing:.04em}
-  .round-stats {font-size:12px;gap:11px;padding:14px 10px}
-  .round-stats>span {gap:4px}
-  .round-stats .last-time {display:none}
-  .charge-pips i {width:12px}
-}
-@media(max-width:365px) {
-  body.in-session #main .sessionbar .session-emblem {width:145px;right:-25px}
-  body.in-session #main .sessionbar[data-cover]:not([data-cover="2"]) {padding-right:75px}
-  .round-stats svg {display:none}
-  .round-stats {font-size:11px}
-  .charge-pips i {width:9px}
 }
 
 /* Language and composition. */

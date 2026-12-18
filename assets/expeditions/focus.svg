@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" fill="none">
+  <defs>
+    <radialGradient id="bg" cx=".56" cy=".46" r=".61"><stop stop-color="#204a80"/><stop offset=".56" stop-color="#0e2343"/><stop offset="1" stop-color="#081020"/></radialGradient>
+    <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#a9efff"/><stop offset="1" stop-color="#5082e0"/></linearGradient>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="24" height="24"><circle cx="12" cy="12" r="1.5" fill="#9bdcff" opacity=".28"/></pattern>
+    <path id="arrow" d="M-49-15H-4V-46L51 0-4 46V15H-49L-40 0Z" fill="url(#ice)"/>
+    <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+  <rect width="960" height="520" fill="url(#bg)"/><rect width="960" height="520" fill="url(#grid)"/>
+  <g transform="translate(520 231)">
+    <g stroke="#89ccff"><circle r="320" opacity=".23"/><circle r="240" opacity=".18"/><circle r="160" stroke-dasharray="2 8" stroke-width="8" opacity=".4"/><circle r="130" opacity=".45"/>
+      <path d="M-520 0H-82M82 0H440M0-231V-82M0 82V289" stroke-dasharray="4 8" opacity=".6"/>
+      <path d="M-108-193A221 221 0 0 1 108-193M-108 193A221 221 0 0 0 108 193" stroke-width="4"/>
+    </g>
+    <rect x="-72" y="-72" width="144" height="144" rx="37" fill="#137bb9" filter="url(#glow)"/>
+    <rect x="-71" y="-71" width="142" height="142" rx="36" stroke="#a4eaff" stroke-width="3" fill="#0f2d58"/>
+    <use href="#arrow" x="-285" opacity=".66"/><use href="#arrow" x="-158"/><use href="#arrow" transform="rotate(-90)"/><use href="#arrow" x="158"/><use href="#arrow" x="285" opacity=".66"/>
+  </g>
+</svg>

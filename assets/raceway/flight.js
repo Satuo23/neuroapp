@@ -1,32 +1,13 @@
 import { planets, sectorIndex } from "../modules/campaign.js";
 import { engines, ships } from "../modules/fleet.js";
-import { icon } from "../modules/icons.js";
+import { gameBar } from "../modules/game-frame.js";
 
 const pad = number => String(number).padStart(2, "0");
-const stripes = '<i class="ls-stripes" aria-hidden="true"></i>';
 const sectors = ["cloud", "canyon", "orbit"];
 
 export function briefing() {
-  return `<a class="backlink" href="#/lab/speed">${icon("back",15)} Processing Speed</a>
-    <header class="ls-poster">
-      <div class="ls-copy">
-        <div class="ls-eyebrow">${stripes} Reaction time</div>
-        <h1>Light<span>speed</span></h1>
-        <p id="ls-help"></p>
-        <label class="ls-switch"><span>Signal</span>
-          <select id="mode" aria-label="Signal mode"><option>Visual</option><option>Auditory</option></select>
-        </label>
-        <div class="entry-play">
-          <button class="btn primary" data-quick data-start="16">${icon("play",18)} Play</button>
-          <button class="btn secondary" data-start="16">Tutorial &amp; practice</button>
-        </div>
-      </div>
-      <div class="ls-route" aria-label="Flight path">
-        ${planets.map((name,i)=>`<div style="--sector:url(./sector-${i}.webp)">
-          <b>${name}</b><small>Gates ${["01–04","05–07","08–10"][i]}</small>
-        </div>`).join("")}
-      </div>
-    </header>`;
+  return {help:'<span id="ls-help"></span>',
+    previews:planets.map((title,i)=>({title,detail:"Gates "+["01–04","05–07","08–10"][i],art:`./raceway/sector-${i}.webp`}))};
 }
 
 const shipArt = model => `./assets/raceway/racer-${model}.webp`;
@@ -88,11 +69,8 @@ const gate = `<svg class="ls-hoop" viewBox="-200 -200 400 400" aria-hidden="true
   ${Array.from({length:8},(_,i)=>`<use href="#ls-segment" transform="rotate(${i*45})"/>`).join("")}
 </svg>`;
 
-export function launchBay({index,total,memory,opt,mode}) {
+export function launchBay({index,opt,mode}) {
   const planet = sectorIndex(index);
-  const splits = memory.flightSplits || [];
-  const track = Array.from({length:total}, (_,i) =>
-    `<i class="${i === index ? "current" : splits[i]?.state || "pending"}"></i>`).join("");
   const wait = mode === "Auditory" ? "the tone" : "Launch";
   return `<button type="button" class="race-stage" data-sector="${sectors[planet]}" data-flight="waiting"
       aria-label="Gate ${index+1} on ${planets[planet]}. Wait for ${wait}, then tap.">
@@ -105,23 +83,12 @@ export function launchBay({index,total,memory,opt,mode}) {
     </span>
     ${racer(opt.ship,opt.engine,"ls-player")}
     ${opt.ghost ? racer(opt.ghost.ship,opt.ghost.engine,"ls-ghost") : ""}
-    <span class="ls-progress">
-      <span>${planets[planet]} <small>Gate ${pad(index+1)} / ${pad(total)}</small></span>
-      <span class="race-track" aria-hidden="true">${track}</span>
-    </span>
   </button>`;
 }
 
 export function flightScreen(session, trial, stats) {
-  const {practice,opt} = session;
-  const mode = practice ? "Practice" : opt.assessment ? "Assessment" : opt.ghost ? "Ghost race" : opt.mode;
   return `<section class="ls-flight" data-game="16" aria-label="Lightspeed">
-    <div class="ls-tools">
-      <a href="#/home" data-session-home aria-label="Home">${stripes}<b>Lightspeed</b></a>
-      <span>${mode}</span>
-      <button data-pause aria-label="Pause"><i></i><span>Pause</span></button>
-      <button data-session-exit aria-label="End session">${icon("close",18)}</button>
-    </div>
+    ${gameBar(session,{detail:planets[sectorIndex(session.index)]+" · "+session.opt.mode})}
     <div class="ls-play">
       <div id="stim">${trial.stim}</div>
       <div id="responses" hidden>
@@ -165,7 +132,6 @@ export function flightResult(stim,record,memory,ghost) {
   splits.push({state, rt: record.rt});
   stage.disabled = true;
   stage.dataset.flight = record.correct ? "launched" : state;
-  stage.querySelector(".race-track .current").className = state;
   stage.querySelector(".flight-readout b").textContent = record.correct ? record.rt+" ms" : state==="early" ? "Early" : "Missed";
   if(ghost && !record.correct && ghost.correct)stage.dataset.chase="missed";
   if (!record.correct) return state==="early" ? "Early launch · wait for the signal" : "Missed gate · launch before the window closes";

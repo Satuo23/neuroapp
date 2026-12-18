@@ -25,7 +25,7 @@ const prompts=[
   "Keep your gaze centred and find the diamond at the edge.",
   "Spot the changing target in three alien landscapes.",
   "Follow the marked particles as they cross paths.",
-  "Pick up the number sequence after the relay cuts out.",
+  "Switch from letters back to odd and even numbers.",
   "Hold your focus through a longer watch for X.",
   "Switch between the large letter and the tiny letters inside it.",
   "Move your attention between sounds in a guided session.",

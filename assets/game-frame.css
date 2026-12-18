@@ -1,0 +1,205 @@
+/* Shared training launch screen */
+#main .game-launch {
+  position:relative;isolation:isolate;overflow:hidden;color:#f7f9ff;
+  padding:clamp(26px,4vw,58px);background:#0a1220;
+  border-radius:22px;border:1px solid #9ab4d738;
+}
+.game-cover {
+  position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#09111f 0%,#09111ffa 27%,#09111fe0 43%,#09111f24 73%),
+    linear-gradient(0deg,#09111fec,transparent 38%),var(--panorama) right center/auto 100% no-repeat;
+}
+.game-info {max-width:54%;display:grid;justify-items:start;gap:17px}
+.game-meta {display:flex;align-items:center;gap:9px;font:600 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:#ebd2a6}
+#main .game-launch h1 {margin:0;letter-spacing:-.055em;font:750 clamp(39px,4.1vw,68px)/1.02 var(--sans);text-wrap:balance}
+.game-help {color:#e0e7f3;line-height:1.52;font-size:clamp(15px,1.3vw,18px);max-width:49ch}
+.game-options {display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;width:100%;min-width:0}
+.game-options:not(:has(.field:not([hidden]))) {display:none}
+#main .game-options .field {display:grid;gap:6px;color:#c0cede;font:530 13px/1.25 var(--sans);margin:0;min-width:0}
+#main .game-options .field[hidden] {display:none}
+#main .game-options select {
+  color:white;font:500 16px/1.25 var(--sans);background:#0e1b2c;border:1px solid #455675;
+  border-radius:10px;padding:8px 12px;max-width:100%;min-height:45px;min-width:146px;
+}
+#main .game-options .nf-case-brief {flex-basis:100%;margin:0}
+body:not(.in-session) #main .game-info .entry-play {
+  display:grid;grid-template-columns:minmax(110px,1fr) minmax(max-content,1.3fr);gap:10px;
+  margin:4px 0 0;width:min(100%,445px);
+}
+#main .game-info .entry-play .btn {
+  border-radius:12px;min-height:52px;padding:9px 16px;
+  font:650 16px/1.15 var(--sans);justify-content:center;
+  box-shadow:none;background:#121e30;border:1px solid #455675;color:white;
+}
+#main .game-info .entry-play .btn.primary {background:#f7d79a;color:#201806;border-color:#ffe5b4}
+#main .game-info .entry-record {margin:0}
+#main .game-details:has(.game-science) {display:flex;flex-direction:column;gap:14px;margin:16px 0}
+#main .game-details .game-science {margin:0;width:100%}
+.game-previews {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:26px 0 0;gap:12px}
+.game-previews button {
+  min-width:0;min-height:110px;display:grid;text-align:left;align-content:end;gap:4px;
+  color:#fff;background:linear-gradient(transparent,#06111fe8 90%),var(--art) center/cover;
+  border:1px solid #d8e2ff52;border-radius:12px;padding:15px;cursor:pointer;
+}
+.game-previews strong {font:650 clamp(16px,1.5vw,22px)/1.12 var(--sans);letter-spacing:-.03em;text-shadow:0 1px 4px black}
+.game-previews small {color:#d9e5f3;font:11px/1.1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.game-previews [aria-pressed=true] {border-color:#ffdf9f;box-shadow:inset 0 -3px #ffdf9f}
+@media(hover:hover){
+  #main .game-launch button:hover {filter:brightness(1.12)}
+  .game-previews button:hover {border-color:white}
+}
+@media(max-width:820px){
+  #main .game-launch {padding:clamp(116px,37vw,254px) clamp(14px,4vw,32px) 19px;border-radius:17px}
+  .game-cover {height:clamp(144px,48vw,345px);
+    background:linear-gradient(transparent 43%,#09111f9e 72%,#09111f 100%),var(--panorama) center/cover}
+  .game-info {max-width:100%;grid-template-columns:minmax(0,1fr);gap:12px}
+  .game-meta {gap:6px;font-size:clamp(10px,2.6vw,12px);letter-spacing:.04em;text-shadow:0 2px 4px #030815}
+  #main .game-launch h1 {font-size:clamp(29px,8vw,48px)}
+  .game-help {font-size:15px}
+  #main .game-options .field {flex:1 1 155px}
+  #main .game-options select {width:100%;min-width:0}
+  body:not(.in-session) #main .game-info .entry-play {width:100%;grid-template-columns:1fr 1.48fr;gap:8px}
+  #main .game-info .entry-play .btn {padding:7px 3px;min-width:0;font-size:clamp(13px,3.8vw,16px)}
+  .game-previews {margin-top:16px;gap:6px}
+  .game-previews button {min-height:90px;border-radius:9px;padding:10px 6px}
+  .game-previews strong {font-size:clamp(12px,3.45vw,18px);overflow-wrap:anywhere}
+  .game-previews small {font-size:clamp(9px,2.2vw,11px);letter-spacing:0}
+}
+
+/* One layout for instructions, pauses, rounds and ghost races. */
+body.in-session #main {
+  --game-head:78px;--game-edge:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  padding:0;max-width:none;animation:none;transform:none;
+}
+body.in-session #main>.exercise-screen,body.in-session #main>.tutorial,body.in-session #main>.sessionnote {
+  width:min(100% - 24px,990px);margin:16px auto;
+}
+body.in-session #main>.exercise-screen[data-game] {
+  display:flex;flex-direction:column;
+  min-height:min(940px,calc(100dvh - var(--game-head) - 92px - env(safe-area-inset-top)));
+}
+body.in-session #main>.exercise-screen .arena {margin-block:auto}
+body.in-session #main>.exercise-screen .round-footer {flex:none}
+@media(pointer:coarse){
+  body.in-session #main>.exercise-screen:has(+.sessionnote:not(.keyboard-note)) {--frame-space:66px}
+  body.in-session #main>.exercise-screen[data-game] {
+    min-height:calc(100dvh - var(--game-head) - var(--frame-space,22px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+body.in-session #main>.game-bar {position:sticky;top:0;margin-top:env(safe-area-inset-top)}
+#main .ls-flight .game-bar {position:absolute;inset:env(safe-area-inset-top) 0 auto}
+#main .ex-session {--head:var(--game-head)}
+#main .vf-stage {padding:env(safe-area-inset-top) 0 max(3vh,env(safe-area-inset-bottom));gap:10px}
+#main .vf-desk {max-width:calc(100% - 24px)}
+#main .game-bar {
+  width:100%;height:var(--game-head);flex-shrink:0;position:relative;z-index:8;
+  background:#080f1cf7;border-bottom:1px solid #d8e6ff24;color:#f6f8ff;
+  display:flex;align-items:center;gap:10px;padding:0 var(--game-edge);margin:0;
+  font-family:var(--sans);user-select:none;
+}
+#main .game-bar :is(button,a) {
+  display:grid;place-items:center;cursor:pointer;flex:none;padding:0;min-width:44px;width:44px;height:44px;
+  min-height:44px;color:#ecf4ff;background:#121e30;border:1px solid #39475b;box-shadow:0 1px 2px #0003;
+  border-radius:12px;touch-action:manipulation;
+}
+#main .game-bar :is(button,a):focus-visible {outline:2px solid #f9db9d;outline-offset:2px}
+#main .game-bar :is(button,a):hover {background:#243449;border-color:#7994b5}
+#main .game-bar [data-pause] i {height:14px;width:10px;border-inline:3px solid currentColor}
+#main .game-bar [data-pause]:disabled {opacity:.6;cursor:default}
+#main .game-title {
+  color:white;font:670 clamp(16px,1.55vw,23px)/1.12 var(--sans);
+  letter-spacing:-.035em;margin-right:auto;max-width:29%;text-wrap:balance;
+}
+#main .game-status {
+  position:absolute;left:50%;transform:translateX(-50%);width:min(34vw,530px);text-align:left;
+  color:#f2f6fd;font:560 15px/1.2 var(--sans);letter-spacing:-.01em;
+}
+.game-status>div:first-child {display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+#main .game-status b {flex:none;font:550 13px/1 var(--mono);color:#e1e9f7}
+.game-status span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.game-track {display:flex;gap:3px;margin-top:9px;height:5px;border-radius:2px;overflow:hidden}
+.game-track i {height:100%;flex:1;border-radius:2px;background:#354256}
+.game-track .current,.game-track .game-fill {background:#ffda95}
+.game-track .complete {background:#bccde1}
+.game-track .hit {background:#75e5c7}
+.game-track .miss {background:#ff9082}
+.game-track:has(.game-fill){background:#354256}
+.game-track .game-fill {flex:none}
+#main .round-footer .game-stats {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;gap:0;
+  width:min(94vw,875px);max-width:100%;margin:0 auto;color:white;text-align:center;
+}
+#main .game-stats span {display:grid;gap:5px;align-content:center}
+#main .game-stats span+span {border-left:1px solid #dbe9fe2b}
+#main .game-stats small {font:500 11px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#b7c9de}
+#main .game-stats b {font:650 clamp(17px,1.45vw,24px)/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#main .exercise-screen .round-footer:has(.game-stats) {margin:0;padding:15px 6px;border-top:1px solid #b7c9de29}
+#main .exercise-screen .round-footer:empty {display:none}
+@media(max-width:960px),(max-aspect-ratio:1/1){
+  body.in-session #main {--game-head:103px;--game-edge:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+  #main .game-bar {padding-top:9px;align-items:flex-start;gap:8px}
+  #main .game-bar .game-title {display:flex;align-items:center;min-height:44px;max-width:none;font-size:clamp(16px,4.4vw,21px)}
+  #main .game-status {width:auto;left:var(--game-edge);right:var(--game-edge);bottom:10px;transform:none;font-size:14px}
+  #main .game-status b {font-size:12px}
+  .game-track {margin-top:7px}
+  #main .game-stats small {letter-spacing:0;font-size:clamp(9px,2.3vw,11px)}
+  #main .game-stats b {font-size:clamp(13px,3.65vw,18px)}
+  body.in-session #main>.exercise-screen,body.in-session #main>.tutorial {width:calc(100% - 16px);margin:9px auto}
+}
+@media(max-height:680px) and (max-width:960px) {
+  body.in-session #main {--game-head:90px}
+  #main .game-bar {padding-top:4px}
+  #main .game-status {bottom:7px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:575px){
+  body.in-session #main {--game-head:51px;--game-edge:10px}
+  #main .game-bar {align-items:center;padding-top:0;gap:6px}
+  #main .game-bar .game-title {font-size:14px;max-width:31%}
+  #main .game-status {position:static;transform:none;width:38%;margin-inline:5px auto;font-size:12px}
+  #main .game-status b {font-size:10px}
+  .game-track {height:4px;margin-top:5px}
+}
+#main .vf-short .game-bar {height:48px;padding-top:2px;align-items:center}
+@media(max-width:600px){#main .vf-short .game-status {display:none}}
+body.high-contrast #main :is(.game-bar,.game-launch,.game-bar button,.game-bar a,.game-options select) {background:black;color:white;border-color:white}
+body.high-contrast .game-cover {opacity:.4}
+@media(forced-colors:active){
+  .game-track i {border:1px solid CanvasText}
+  .game-track :is(.current,.game-fill,.hit) {background:Highlight;forced-color-adjust:none}
+}
+
+/* Live multiplayer rooms retain their own sound and help actions. */
+#app .duel-toolbar {
+  display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;
+  padding:0 max(3vw,env(safe-area-inset-right),env(safe-area-inset-left));
+  width:100vw;max-width:none;height:68px;margin:0 calc(50% - 50vw);
+  background:#080f1cf2;border-bottom:1px solid #d8e6ff24;z-index:6;position:relative;
+}
+#app .duel-toolbar strong {
+  font:670 clamp(16px,1.5vw,22px)/1.1 var(--sans);letter-spacing:-.035em;white-space:nowrap;
+  color:#f6f8ff;text-shadow:none;text-transform:none;
+}
+#app .duel-toolbar .duel-actions {display:flex;align-items:center;justify-self:end;gap:7px;visibility:visible}
+#app .duel-toolbar button {
+  min-height:44px;height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;
+  padding:0;gap:6px;position:relative;box-shadow:none;color:#ecf4ff;border:1px solid #39475b;background:#121e30;
+  font:570 14px/1 var(--sans);letter-spacing:0;text-transform:none;text-shadow:none;border-radius:12px;
+}
+#app .duel-toolbar button:hover {background:#243449}
+#app .duel-toolbar>button {justify-self:start;width:auto;padding:0 11px}
+#app .duel-toolbar>button svg {transform:none}
+#app :is(.mn,.mh)[data-page=menu] .duel-toolbar {position:absolute;inset:0 0 auto}
+@media(max-width:860px),(max-height:675px) {
+  #app .duel-toolbar {height:54px}
+  #app .duel-toolbar .duel-actions {gap:5px}
+  #app .duel-toolbar>button {padding:0 8px;font-size:13px;gap:4px}
+}
+@media(max-width:365px) {
+  #app .duel-toolbar>button span {position:absolute;clip-path:inset(100%);width:1px;overflow:hidden}
+}
+@media(max-height:575px) and (orientation:landscape){
+  #app .duel-toolbar {height:46px}
+  #app .sf[data-page=play] .duel-toolbar {position:static;height:0;border:0}
+  #app .sf[data-page=play] .duel-toolbar strong {display:none}
+  #app .sf[data-page=play] .duel-toolbar :is(.sf-back,.duel-actions) {position:absolute;top:8px}
+}

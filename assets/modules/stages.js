@@ -39,8 +39,8 @@ const scenes = [
   { art:"fluency/studio", tint:"#ffc78c", games:[31] },
   { art:"worlds/archive", tint:"#ddc2ff", games:[23,33,34,35,37,38,39] },
   { art:"worlds/station", tint:"#accfff", games:[30] },
-  { art:"expeditions/rail-0", tint:"#ffcf8a", games:[8] },
-  { art:"expeditions/flightpath-0", tint:"#acdeff", games:[2] },
+  { art:"expeditions/reset", tint:"#77edce", games:[8] },
+  { art:"expeditions/focus", tint:"#acdeff", games:[2] },
   { art:"expeditions/depths-0", tint:"#94ffef", games:[5] },
   { art:"night-watch", tint:"#efce91", games:[3] },
   { art:"expeditions/siege-0", tint:"#87eeff", games:[4] },
@@ -57,26 +57,22 @@ export function stageStyle(id,cover=false) {
   // URLs in CSS custom properties resolve relative to stages.css.
   const original=scenes.find(s=>s.games.includes(id))||scenes[0];
   const k=[4,16,2,6,29,32].indexOf(id);
-  const art=(cover&&[2,4,6,16].includes(id))||k===-1?original.art:"universe/scenario-"+k,tint=original.tint;
-  return `--panorama:url(./${art}.webp);--tint:${tint}`;
+  const art=id===2 || (cover&&[4,6,16].includes(id)) || k===-1 ? original.art : "universe/scenario-"+k;
+  const extension=[2,8].includes(id)?"svg":"webp";
+  return `--panorama:url(./${art}.${extension});--tint:${original.tint}`;
 }
 
-export function roundStats(session, measured) {
-  const {trials,practice,level,streak,opt,game} = session;
-  if (practice || opt.assessment || !measured) return "";
-  const {current} = globalThis.NeuroforgeProgress.chain(trials);
-  const correct = trials.filter(t => t.correct).length;
-  const latest = trials.findLast(t => t.correct && Number.isFinite(t.rt));
-  const charge = level === 7 ? 3 : streak;
-  const pips = [0,1,2].map(i=>`<i class="${i<charge ? "charged" : ""}"></i>`).join("");
-  const levelName = level === 7 ? "Max level" : "Level " + level;
-  return `<div class="round-stats">
-    <span>${icon("check",15)}<b>${correct}</b> correct</span>
-    ${[2,19].includes(game.id) ? "" : `<span>${icon("bolt",15)}<b>${current}</b> in a row</span>`}
-    <span class="last-time">${icon("clock",15)}Last correct <b>${latest ? latest.rt+" ms" : "—"}</b></span>
-    <span class="round-charge" title="Three consecutive correct answers raise the level">
-      <b>${levelName}</b><span class="charge-pips" aria-label="${level===7 ? 'Maximum level' : streak+' of 3 towards next level'}">${pips}</span>
-    </span></div>`;
+export function statStrip(items,style=""){
+  return `<div class="game-stats ${style}">${items.map(([name,value])=>`<span><small>${esc(name)}</small><b>${esc(String(value))}</b></span>`).join("")}</div>`;
+}
+
+export function roundStats(session,measured){
+  const {trials,practice,level,opt}=session;
+  if(practice || opt.assessment || !measured)return "";
+  const {current}=globalThis.NeuroforgeProgress.chain(trials);
+  const latest=trials.findLast(t=>t.correct && Number.isFinite(t.rt));
+  return statStrip([["Correct",String(trials.filter(t=>t.correct).length).padStart(2,"0")],["Streak",String(current).padStart(2,"0")],
+    ["Last correct",latest?latest.rt+" ms":"—"],["Level",String(level).padStart(2,"0")]]);
 }
 
 export function resultBanner(game, session) {

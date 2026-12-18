@@ -1,3 +1,4 @@
+import {duelToolbar} from "../modules/multiplayer.js";
 import {icon} from "../modules/icons.js";
 import {settings,esc} from "../modules/data.js";
 import {score,accent,tone,stopAudio,unlock} from "../modules/sound.js";
@@ -29,8 +30,7 @@ export function enter(root,part,signal){
   const now=()=>Date.now()+offset;
   root.innerHTML=`<main class="ss" aria-label="Skyspell">
     <canvas aria-hidden="true"></canvas><canvas aria-hidden="true" class="ss-sparks"></canvas>
-    <header class="ss-top">${btn("exit",icon("chev",16)+"<span>Arcade</span>","ss-exit")}
-      <div>✧ <b>Skyspell</b> ✧</div>${btn("audio",icon("volume",20),"ss-audio")}</header>
+    ${duelToolbar("skyspell",btn)}
     <div class="ss-scene"></div>
     <div class="ss-chat"></div>
     <div class="ss-toast" role="status" hidden></div>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" fill="none">
+  <defs>
+    <radialGradient id="bg" cx=".55" cy=".43" r=".62"><stop stop-color="#0c484f"/><stop offset=".7" stop-color="#092332"/><stop offset="1" stop-color="#08111f"/></radialGradient>
+    <linearGradient id="signal"><stop stop-color="#39bfb6" stop-opacity=".1"/><stop offset=".38" stop-color="#5ae2bf"/><stop offset=".56" stop-color="#dbffe8"/><stop offset=".74" stop-color="#8effd6"/><stop offset="1" stop-color="#45eed8" stop-opacity=".12"/></linearGradient>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="32" height="32"><path d="M32 0H0V32" stroke="#62ffe8" opacity=".16"/></pattern>
+    <filter id="halo" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="12"/></filter>
+    <path id="wave" d="M0 224H222Q244 224 250 211L276 158Q284 145 292 158L342 291Q350 310 358 294L389 237Q396 224 409 224H458L509 63Q515 43 521 65L580 376Q585 402 592 377L630 235Q634 224 648 224H701Q713 224 723 211L748 176Q757 163 767 179L786 211Q793 224 813 224H970" stroke="url(#signal)" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <rect width="960" height="520" fill="url(#bg)"/><rect width="960" height="520" fill="url(#grid)"/>
+  <g stroke="#69eeca"><circle cx="538" cy="224" r="229" opacity=".19"/><circle cx="538" cy="224" r="214" stroke-dasharray="1 11" stroke-width="7" opacity=".4"/>
+    <circle cx="538" cy="224" r="153" opacity=".22"/></g>
+  <use href="#wave" stroke-width="22" filter="url(#halo)" opacity=".7"/><use href="#wave" stroke-width="8"/>
+  <g stroke="#b8ffdd" fill="#104448" stroke-width="5"><circle cx="458" cy="224" r="12"/><circle cx="651" cy="224" r="12"/></g>
+</svg>

@@ -1,3 +1,4 @@
+import {duelToolbar} from "../modules/multiplayer.js";
 import {highlights} from "./moments.js";
 import {flashback,trophies} from "./party.js";
 import {settings,read,write} from "../modules/data.js";
@@ -6,7 +7,7 @@ import {unlock} from "../modules/sound.js";
 import {icon} from "../modules/icons.js";
 import {channel,savedSeat,validCode} from "../rift/channel.js";
 import {names,player,start,advance,move,view,record,unlockAt} from "./rules.js";
-import {src,button,logo,tutorial,title,wardrobe,sizePicker,lobby,table,ending,historyPanel} from "./views.js";
+import {src,button,tutorial,title,wardrobe,sizePicker,lobby,table,ending,historyPanel} from "./views.js";
 import {score,salute,replay} from "./show.js";
 import {board} from "./board.js";
 
@@ -19,9 +20,7 @@ export function enter(root,part,signal){
   let s,clock,received,raf,seq,paused,toast,ui,optimistic;
   root.innerHTML=`<main class="mn ${still?"mn-still":""}" aria-label="MINE!">
     <div class="mn-city"></div><div class="mn-lamps"></div><div class="mn-rain"></div>
-    <header class="mn-bar">${button("back",icon("back")+"<span>Arcade</span>","mn-back")}
-      <div>${logo}</div><div>${button("help",icon("info"),"mn-circle","How to play")}
-      ${button("sound",icon("volume"),"mn-circle","Toggle sound")}</div></header>
+    ${duelToolbar("mine",button)}
     <div class="mn-body"></div><div class="mn-alert" role="status" hidden></div>
     <dialog class="mn-modal"></dialog></main>`;
   const stage=$(".mn"),body=$(".mn-body"),dialog=$(".mn-modal");

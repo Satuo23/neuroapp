@@ -85,15 +85,15 @@ const exposure=[0,0,2300,1850,1480,1150,900];
 
 function numberBoard(digits,state){
   return `<div class="rt-box" data-rail="${state}">
-    <div class="rt-plate"><i></i><span>${state==="hold"?"Recall channel":"Signal channel"}</span><i></i></div>
+    <div class="rt-plate"><span>${state==="hold"?"Recall the number":"Number"}</span></div>
     <div class="rt-number" aria-label="${digits}">${[...digits].map(x=>`<span aria-hidden="true">${x}</span>`).join("")}</div>
-    <div class="rt-lamps" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="rt-wave" aria-hidden="true"></div>
   </div>`;
 }
 
 function switchboard(ports,sequence){
   return `<div class="rt-box" data-rail="disconnected">
-    <div class="rt-plate"><i></i><span>Reconnect in order</span><i></i></div>
+    <div class="rt-plate"><span>Select in order</span></div>
     <div class="rt-sequence">${sequence.map(letter=>`<b>${letter}</b>`).join("<span>→</span>")}</div>
     <div class="rt-sockets">${ports.map(letter=>`<button type="button" aria-keyshortcuts="${letter}" data-port="${letter}">${letter}</button>`).join("")}</div>
     <div class="rt-next" role="status">Tap or press ${sequence[0]}</div>
@@ -105,7 +105,7 @@ export function railTrial({index,level},{ri,shuffle}){
   const interrupted=index%(level<4?3:2)===1;
   const digits=String(num).padStart(2,"0");
   const display=numberBoard(digits,"live");
-  const prompt="Is the channel odd or even?";
+  const prompt="Odd or even?";
   return {
     prompt,stim:interrupted?"":display,choices:["Odd","Even"],answer:num%2?0:1,
     condition:interrupted?"Resumption":"Ongoing",
@@ -126,7 +126,7 @@ export function railTrial({index,level},{ri,shuffle}){
       function connect(button){
         if(!v.alive()||button.disabled)return;
         if(button.dataset.port!==sequence[step]){
-          hint.textContent="Try port "+sequence[step];
+          hint.textContent="Try "+sequence[step];
           hint.dataset.retry="true";
           return;
         }
@@ -138,7 +138,7 @@ export function railTrial({index,level},{ri,shuffle}){
           return;
         }
         hint.removeAttribute("data-retry");
-        hint.textContent="Next port · "+sequence[step];
+        hint.textContent="Next · "+sequence[step];
       }
       function onKey(event){
         if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.isComposing)return;

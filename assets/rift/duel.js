@@ -1,3 +1,4 @@
+import {duelToolbar} from "../modules/multiplayer.js";
 import {icon} from "../modules/icons.js";
 import {settings,esc} from "../modules/data.js";
 import {score,accent,tone,stopAudio,unlock} from "../modules/sound.js";
@@ -26,11 +27,7 @@ export function enter(root,part,signal){
   const $=sel=>root.querySelector(sel);
   const now=()=>Date.now()+offset;
   root.innerHTML=`<div class="rd" data-mode="menu" role="main" aria-label="Rift Duel">${defs}
-    <div class="rd-top">
-      ${button("exit",icon("chev",17)+"<span>Arcade</span>","rd-exit")}
-      <b>RIFT <i>✦</i> DUEL</b>
-      ${button("audio",icon("volume",19),"rd-audio")}
-    </div>
+    ${duelToolbar("rift",button)}
     <div class="rd-wrap">
       <section class="rd-sky" aria-label="Frost the ice dragon and Ember the solar phoenix">
         <canvas aria-hidden="true"></canvas>

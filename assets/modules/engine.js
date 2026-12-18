@@ -1,3 +1,4 @@
+import {gameBar,updateProgress} from "./game-frame.js";
 import { courses } from "./campaign.js";
 import { expeditionScreen, expeditionStats, showOutcome } from "../expeditions/view.js";
 import { flightScreen, flightStats } from "../raceway/flight.js";
@@ -84,23 +85,11 @@ export function launch(game, opt, host, onSave, onExit) {
       S.duration = seconds;
       S.total = 1;
       finish();
-    }, exit);
+    }, exit, game);
     return;
   }
   const theme = stageStyle(game.id);
-  const {cardArt, cardPalette} = globalThis.NeuroforgeWorkspace;
-  const palette = cardPalette(game.id);
-  const emblem = game.id === 2 ? "" : `<div class="session-emblem" aria-hidden="true"
-    style="--card-primary:${palette.primary};--card-secondary:${palette.secondary}">${cardArt(game, true)}</div>`;
-  const titlebar = () =>
-    '<div class="sessionbar" style="' + theme + '" data-art="' + artFamily(game) + '" data-cover="' + game.id + '"><div><div class="eyebrow" style="--accent:' +
-    lab.color +
-    '">' +
-    icon(lab.icon, 14) +
-    (game.id === 2 ? "Echo Array Observatory" : lab.name) +
-    "</div><h1>" +
-    game.name +
-    '</h1><span class="session-ability">' + esc(game.ability) + '</span></div>' + emblem + '<div class="session-actions"><a class="btn secondary session-home" href="#/home" data-session-home>' + icon("home", 16) + '<span>Home</span></a><button class="btn secondary" data-session-exit>End session</button></div></div>';
+  const titlebar = () => gameBar({game,opt},{screen:S.phase==="paused"?"Paused":S.phase==="ready"?"Ready":"Tutorial"});
   const goHome = () => {
     stopSession();
     location.hash = "/home";
@@ -191,10 +180,10 @@ export function launch(game, opt, host, onSave, onExit) {
   const introHelp =
     {
       1: "A red word can be printed in blue ink. When the cue asks for ink colour, choose Blue.",
-      2: opt.mode === "Compass" ? "For ← ← ↑ ← ←, choose Up. Use any arrow key, tap a direction, or swipe on the scope." : "For ← ← → ← ←, choose Right. The middle arrow determines the answer.",
+      2: opt.mode === "Compass" ? "For ← ← ↑ ← ←, choose Up. Use any arrow key, tap a direction, or swipe in that direction." : "For ← ← → ← ←, choose Right. The middle arrow determines the answer.",
       3: "Press Respond for X. Other letters pass automatically.",
       5: opt.mode === "Spatial cueing" ? "The arrow points to the upper or lower half. When the contacts appear, tap the quadrant that contains the diamond." : "Keep looking at the cross. You can tap the sonar screen or choose the quadrant where the diamond appeared.",
-      8: "Classify the number as odd or even. When the signal cuts out, connect the lettered ports in order, then classify the new number. The clock starts when the number appears.",
+      8: "Classify the number as odd or even. When the signal cuts out, select the letters in order, then classify the new number. The clock starts when the number appears.",
       6: "Check every candidate for the requested colour and shape before reporting the target absent.",
       7: "Remember locations during the highlight. Keep tracking through movement, then select the original targets.",
       11: "Use the source controls to set a comfortable mix. The end-of-phase tone probe is scored separately from your focus.",
@@ -451,14 +440,8 @@ export function launch(game, opt, host, onSave, onExit) {
     const expedition = courses[game.id];
     const drawStats = () => expedition ? expeditionStats(S) : game.id === 16 ? flightStats(S) : ghostTrial ? ghostHud(S) : roundStats(S, measured);
     host.innerHTML = expedition ? expeditionScreen(S,t,drawStats()) : game.id === 16 ? flightScreen(S, t, drawStats()) :
-      titlebar() +
-      '<section class="sessionpanel panel exercise-screen' + (path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
-      badge(S.practice ? "Practice" : opt.assessment ? "Assessment" : opt.mode === "Standard" ? game.ability : opt.mode) +
-      '<span class="mono">' +
-      (game.id === 9 && !S.practice ? '' : 'Trial ') + totalLabel +
-      '</span><button class="small-link" data-pause><i class="pause-symbol" aria-hidden="true"></i>Pause</button></div><div class="progressline"><i style="width:' +
-      progress +
-      '%"></i></div><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '">' + journey + '<h2 id="prompt">' +
+      gameBar(S,game.id===9 && !S.practice ? {time:totalLabel,percent:progress} : {}) +
+      '<section class="sessionpanel panel exercise-screen' + (path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '">' + journey + '<h2 id="prompt">' +
       (t.focusBadge ? '<span class="' + esc(t.focusBadge.style) + '">' + esc(t.focusBadge.label) + '</span> ' : '') +
       esc(t.prompt) +
       '</h2><div id="stim">' +
@@ -639,8 +622,7 @@ export function launch(game, opt, host, onSave, onExit) {
       const leveledUp = !S.practice && !opt.assessment && S.level > rec.level;
       const milestone = leveledUp ? 'Level up · Level ' + S.level : '';
       host.querySelector(".round-footer").innerHTML = drawStats();
-      const bar = host.querySelector(".progressline i");
-      if (bar && game.id !== 9) bar.style.width = (100 * (S.index + 1) / S.total) + "%";
+      updateProgress(host,rec,S);
       S.phase = "feedback";
       const pauseButton = host.querySelector("[data-pause]");
       if (pauseButton) pauseButton.disabled = true;

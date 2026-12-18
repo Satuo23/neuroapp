@@ -10,6 +10,25 @@ const games = [
 ];
 export const duelNames = Object.fromEntries(games);
 
+// Keep each game's event names and live room state under its own controller.
+export function duelToolbar(key,button){
+  const [bar,back,backClass,sound,soundClass,helpClass]={
+    mine:["mn-bar","back","mn-back","sound","mn-circle","mn-circle"],
+    heist:["mh-nav","home","mh-home","audio","mh-round","mh-round"],
+    sunfall:["sf-nav","back","sf-back","sound","sf-round","sf-round"],
+    skyspell:["ss-top","exit","ss-exit","audio","ss-audio"],
+    rift:["rd-top","exit","rd-exit","audio","rd-audio"]
+  }[key];
+  return `<header class="duel-toolbar ${bar}">
+    ${button(back,icon("back",17)+"<span>Arcade</span>",backClass)}
+    <strong>${duelNames[key]}</strong>
+    <div class="duel-actions">
+      ${helpClass?button("help",icon("info",19),helpClass,"How to play"):""}
+      ${button(sound,icon("volume",19),soundClass,"Toggle sound")}
+    </div>
+  </header>`;
+}
+
 function poster([key,title,genre,count]) {
   const label = title.split(" ").map(word=>`<b>${word}</b>`).join(" ");
   return `<a class="mp-poster mp-${key}" href="#/${key}" aria-label="${title}, ${genre}, ${count} players">

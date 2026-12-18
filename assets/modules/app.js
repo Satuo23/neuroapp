@@ -1,3 +1,4 @@
+import {gameLaunch,connectPreviews} from "./game-frame.js";
 import {multiplayer, connectMultiplayer, duelNames} from "./multiplayer.js";
 import { homeExtras,eventRow,eventFor,mobileNav,trophyCount,trophyShelf } from "./frontier.js";
 import { fleet,loadout } from "./fleet.js";
@@ -445,25 +446,20 @@ async function intro(id) {
     '<label class="field"' + (g.modes.length === 1 ? " hidden" : "") + '>Training mode<select id="mode">' +
     g.modes.map((x) => "<option>" + x + "</option>").join("") +
     "</select></label>";
+  const options=opts +
+      (id === 33
+        ? '<label class="field">Reading topic<select id="topic">' +
+          topics.map((x) => "<option>" + x + "</option>").join("") +
+          "</select></label>"
+        : "") +
+      (id === 22
+        ? '<label class="field">Number difficulty<select id="number-level"><option value="1">Foundation</option><option value="3">Intermediate</option><option value="6">Advanced</option></select></label><label class="field">Response deadline<select id="deadline"><option value="0">Self-paced</option><option value="8">8 seconds</option><option value="4">4 seconds</option></select></label>'
+        : "");
+  const config=expedition ? expedition.briefing(id) : flight ? flight.briefing() : id===31 ? studio.briefing() :
+    id===4 ? {extra:'<div id="firewall-guide">'+firewallGuide(g.modes[0])+'</div>'} : {};
   shell(
-    (expedition ? expedition.briefing(g,l,opts) : flight ? flight.briefing() : id === 31 ? studio.briefing(g, icon("back",15), icon("play",18)) :
-    '<a class="backlink" href="#/lab/' +
-      l.id +
-      '">' +
-      icon("back", 15) +
-      l.name +
-      '</a><header class="stage-banner" style="' + stageStyle(id) + '">' +
-      smallLabel(l.name, l.icon) +
-      "<h1>" +
-      g.name +
-      "</h1><p>" +
-      g.ability +
-      " <em>·</em> " +
-      g.minutes +
-      " min" +
-      (g.audio ? " <em>·</em> Uses audio" : "") +
-      '</p><div class="entry-play"><button class="btn primary" data-quick data-start="' + id + '">' + icon("play",18) + 'Play</button><button class="btn secondary" data-start="' + id + '">Tutorial &amp; practice</button></div></header>') +
-      '<div class="game-details"><details class="panel article game-science"><summary>About this game</summary><h2>The science</h2><p>' +
+    gameLaunch(g,l,options,config) +
+    '<div class="game-details"><details class="panel article game-science"><summary>About this game</summary><h2>The science</h2><p>' +
       g.science +
       "</p><h3>Brain networks</h3><p>" +
       (networkNotes[id] || d[0]) +
@@ -478,27 +474,13 @@ async function intro(id) {
       '" target="_blank" rel="noreferrer">' +
       ref[0] +
       icon("up", 13) +
-      '</a></details>' + (expedition || flight || id === 31 ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
-      icon("sliders", 14) +
-      "How to play</div><p>" +
-      g.how +
-      "</p>" +
-      opts +
-      (id === 4 ? '<div id="firewall-guide">'+firewallGuide(g.modes[0])+'</div>' : "") +
-      (id === 33
-        ? '<label class="field">Reading topic<select id="topic">' +
-          topics.map((x) => "<option>" + x + "</option>").join("") +
-          "</select></label>"
-        : "") +
-      (id === 22
-        ? '<label class="field">Number difficulty<select id="number-level"><option value="1">Foundation</option><option value="3">Intermediate</option><option value="6">Advanced</option></select></label><label class="field">Response deadline<select id="deadline"><option value="0">Self-paced</option><option value="8">8 seconds</option><option value="4">4 seconds</option></select></label>'
-        : "") +
-      '</section>') + '</div>',
+      '</a></details></div>',
     g.name,
     "lab/" + l.id,
   );
   if(!assessment && !g.audio)score(g.lab);
   const hangar = [4,16].includes(id) && !assessment ? fleet(career(history())) : null;
+  connectPreviews(root);
   if (expedition) expedition.connectBriefing(root,id);
   if (flight) flight.connectBriefing(root, hangar ? loadout(hangar,settings).ship : 0);
   if (hangar) root.querySelector(".game-details").insertAdjacentHTML("beforebegin",shortLink(id,hangar));

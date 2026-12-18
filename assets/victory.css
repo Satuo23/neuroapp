@@ -107,4 +107,9 @@ body.high-contrast .vx-inner{padding:18px}
   .vx-stages span{font:clamp(10px,2.7vw,13px) var(--sans);gap:3px}
   .vx-stages span svg{width:11px}
 }
+.vx-stages:is([data-course=focus],[data-course=reset])>div {
+  min-height:0;align-content:center;gap:10px;padding:clamp(10px,1.5vw,18px);
+  background:linear-gradient(135deg,#11233b,#111b2d);
+}
+.vx-stages .game-track {margin:0}
 .high-contrast .vx-stages>div{background:#000;border-color:white}

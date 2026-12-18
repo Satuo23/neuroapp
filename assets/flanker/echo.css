@@ -6,7 +6,7 @@
   align-content:end;
   border-radius:16px;
   color:#f2f8ff;
-  background:linear-gradient(90deg,#071426f5,#07142670 65%,transparent),url("../expeditions/flightpath-1.webp") center/cover;
+  background:linear-gradient(90deg,#071426f5,#07142670 65%,transparent),url("../expeditions/focus.svg") center/cover;
 }
 .echo-result h1 {margin:.14em 0;font:800 italic clamp(36px,5vw,62px)/1 var(--sans);letter-spacing:-.065em}
 .echo-result p {margin:0}
