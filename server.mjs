@@ -12,7 +12,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomBytes, randomUUID, scrypt, timingSafeEqual, createHash} from 'node:crypto';
 import {promisify} from 'node:util';
 import {mkdirSync, createReadStream} from 'node:fs';
-import {stat} from 'node:fs/promises';
+import {stat,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -257,6 +257,14 @@ const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url,origin);
     if(url.pathname.startsWith('/api/'))return await api(req,res,url.pathname.slice(5));
     if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
+    // A direct launch must also work under an older cache-first worker.
+    // The distinct document and entry URL bypass its cached route table.
+    if(url.pathname==='/sunfall'){
+      const page=(await readFile(path.join(root,'index.html'),'utf8'))
+        .replace('./assets/start.js','./assets/launch.js');
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      return res.end(req.method==='HEAD'?undefined:page);
+    }
     const name=url.pathname==='/'?'index.html':url.pathname.slice(1);
     if(!['index.html','manifest.webmanifest','sw.js','offline-files.js'].includes(name)&&!/^(assets|credits)\/[a-zA-Z0-9_./-]+$/.test(name))reject(404,'Not found.');
     const file=path.join(root,name),type=types[path.extname(file)];

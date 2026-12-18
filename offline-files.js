@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "9e1f978c2132bc4e",
+  "version": "03837df6e9fab1e3",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -115,6 +115,7 @@ self.offlineFiles = {
     "assets/frontier/small.webp",
     "assets/holo-field.svg",
     "assets/holo-mesh.svg",
+    "assets/launch.js",
     "assets/lexical-reactor.js",
     "assets/masquerade/arena.css",
     "assets/masquerade/card.webp",

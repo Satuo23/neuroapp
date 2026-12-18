@@ -12,7 +12,7 @@ let download;
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll(core.map(absolute));
+    await cache.addAll(core.map(file => new Request(absolute(file), {cache:"reload"})));
     // Keep the old working edition if a player’s saved library cannot be updated.
     for (const key of await caches.keys()) {
       if (key.startsWith(prefix) && key !== cacheName && await (await caches.open(key)).match(saved)) {
@@ -20,6 +20,9 @@ self.addEventListener("install", event => {
         break;
       }
     }
+    // Activate only after the complete update has succeeded. Open games
+    // continue running, and the next navigation sees the current routes.
+    await self.skipWaiting();
   })());
 });
 self.addEventListener("activate", event => {
