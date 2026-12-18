@@ -17,7 +17,7 @@ export const topics = [
 export function variantFor(id,opt) {
   const variants = {
     4: "Packet waves", 22: [opt.numberLevel,opt.deadline].join("/"),
-    29: "Fusion chamber", 32: "Night Edition", 33: opt.topic
+    29: "Fusion chamber", 31: "On Air", 32: "Night Edition", 33: opt.topic
   };
   return variants[id] || "";
 }

@@ -14,7 +14,6 @@ import {
   grammarSentences,
   claritySentences,
   passages,
-  groups,
   glossary,
   reviewPool,
   compression,
@@ -1230,37 +1229,6 @@ export function buildTrial(c) {
           v.ready();
           v.area.querySelectorAll("[data-node]").forEach((b) => (b.onclick = () => v.choose(+b.dataset.node)));
         },
-      };
-    }
-    case 31: {
-      const category =
-          mode === "Initial letter" ? pick("SBPTMCDR") : pick(Object.keys(groups)),
-        dict = Object.fromEntries(
-          Object.entries(groups[category] || {}).flatMap(([cl, s]) =>
-            s.split(" ").map((w) => [w, cl]),
-          ),
-        ),
-        accepted = read("acceptedWords", {});
-      const dur = practice ? 12 : 60;
-      return {
-        prompt:
-          mode === "Initial letter"
-            ? "Generate words starting with " + category
-            : "Generate words in the category “" + category + "”",
-        stim: textStim(
-          "Separate words with commas or new lines. Repetitions count once.",
-        ),
-        input: "textarea",
-        choices: ["Review words"],
-        answer: null,
-        wordLimitTime: dur,
-        fluency: {
-          category,
-          dict,
-          accepted,
-          letter: mode === "Initial letter",
-        },
-        condition: "Word generation",
       };
     }
     case 33:

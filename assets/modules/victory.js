@@ -48,7 +48,7 @@ const prompts=[
   "Find a second explanation for the same situation.",
   "Combine synonyms, opposites and context to evolve the core.",
   "Connect the closest meanings in a web of words.",
-  "Race the clock to find different words in a category.",
+  "Go on air for 60 seconds. Find three words per prompt.",
   "Follow a lead and pick the line that proves your theory.",
   "Read a full passage and test what you took away.",
   "Rebuild a sentence or choose its clearest revision.",
@@ -151,6 +151,17 @@ export function suggestionView({picks,progress,total,story,unlock}){
 function summary(s,a,record,m){
   const label=a.race?(a.race.outcome>0?"Ghost beaten":a.race.outcome<0?"Ghost wins":"Dead heat"):
     record?.improved?"New personal best":record&&!record.previous?"First record":"Run complete";
+  if(s.game===31 && s.variant==="On Air"){
+    const score=s.trials.filter(t=>t.correct).length;
+    const gain=record?.improved ? score-record.previous.words : 0;
+    const streak=P.chain(s.trials).best;
+    const sets=new Map();
+    for(const t of s.trials)if(t.correct)sets.set(t.set,(sets.get(t.set)||0)+1);
+    const cleared=[...sets.values()].filter(n=>n===3).length;
+    const line=gain ? gain+(gain===1?" more word":" more words")+" than your previous best." :
+      cleared+(cleared===1?" set cleared":" sets cleared")+" · Best chain of "+streak+".";
+    return {label,score,unit:score===1?"word":"words",line};
+  }
   let score=m.accuracy===null?Math.round(s.seconds/60)||"<1":m.accuracy,unit=m.accuracy===null?"min":"%";
   let line;
   if(a.race){

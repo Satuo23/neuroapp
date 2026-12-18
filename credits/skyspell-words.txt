@@ -1,4 +1,4 @@
-Skyspell uses a modified SCOWL word list from Debian hunspell-en-us.
+Skyspell and Verbal Fluency Engine use a modified SCOWL word list from Debian hunspell-en-us.
 It was filtered, expanded with common affixes, uppercased and sorted.
 
 This package was debianized by David Coe <davidc@debian.org>

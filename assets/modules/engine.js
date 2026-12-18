@@ -8,7 +8,7 @@ import { ghostHud } from "./race-view.js";
 import { buildTrial, shuffle } from "./trials.js";
 import { icon } from "./icons.js";
 import { unlock, stopAudio, tone, prepareVoices, accent } from "./sound.js";
-import { groups, reviewPool } from "./content.js";
+import { reviewPool } from "./content.js";
 let live = null,
   cancelCurrent = () => {};
 export const sessionActive = () => !!live;
@@ -19,12 +19,6 @@ export function stopSession() {
   live = null;
   document.body.classList.remove("in-session");
 }
-const fluencyWords = text => text.toLocaleLowerCase().split(/[,;\n\s]+/).map(trim).filter(Boolean);
-const trim = (s) =>
-  s
-    .toLocaleLowerCase()
-    .trim()
-    .replace(/[.!?]+$/, "");
 export function launch(game, opt, host, onSave, onExit) {
   stopSession();
   const S = (live = {
@@ -68,7 +62,7 @@ export function launch(game, opt, host, onSave, onExit) {
               parseInt(opt.mode) * 60000),
         colourCues: settings.colours,
         assessment: opt.assessment || null,
-        seconds: Math.max(0, (performance.now() - S.started - S.paused) / 1000),
+        seconds: S.duration ?? Math.max(0, (performance.now() - S.started - S.paused) / 1000),
         trials: S.trials,
         level: S.level,
       };
@@ -79,6 +73,17 @@ export function launch(game, opt, host, onSave, onExit) {
     stopSession();
     onExit();
   };
+  if (game.id === 31) {
+    cancelCurrent = opt.studio.play(host, opt, (trials, seconds) => {
+      if (!active()) return;
+      S.practice = false;
+      S.trials = trials;
+      S.duration = seconds;
+      S.total = 1;
+      finish();
+    }, exit);
+    return;
+  }
   const theme = stageStyle(game.id);
   const {cardArt, cardPalette} = globalThis.NeuroforgeWorkspace;
   const palette = cardPalette(game.id);
@@ -242,7 +247,7 @@ export function launch(game, opt, host, onSave, onExit) {
     S.streak = Math.max(0,Math.min(2,Number(last?.stairStreak)||0));
     S.level = opt.assessment ? 1 : Math.max(1,Math.min(7,Number(last?.level)||Number(settings.level)||1));
     S.total = practice
-      ? [7, 11, 23, 28, 31, 33, 35, 37, 39, 40].includes(game.id)
+      ? [7, 11, 23, 28, 33, 35, 37, 39, 40].includes(game.id)
         ? 1
         : game.id === 27
           ? 3
@@ -489,12 +494,6 @@ export function launch(game, opt, host, onSave, onExit) {
       written = area.querySelector("textarea");
     if (written)
       written.oninput = () => {
-        if (t.fluency) {
-          const words = fluencyWords(written.value);
-          const count = new Set(words).size;
-          area.querySelector("#word-count").textContent = count + " unique · " + (words.length-count) + " repeated";
-          return;
-        }
         area.querySelector("#word-count").textContent =
           written.value.trim().split(/\s+/).filter(Boolean).length +
           " words" +
@@ -532,20 +531,6 @@ export function launch(game, opt, host, onSave, onExit) {
           interval = setInterval(showTime, 250);
         }
         if (t.auto) later(t.auto, () => choose(-1, true));
-        if (t.wordLimitTime) {
-          const limit = t.wordLimitTime * 1000;
-          area.querySelector(".trialtime").textContent = t.wordLimitTime + " s";
-          interval = setInterval(() => {
-            const out = area.querySelector(".trialtime");
-            if (out)
-              out.textContent =
-                Math.max(
-                  0,
-                  Math.ceil((limit - performance.now() + t0) / 1000),
-                ) + " s";
-          }, 150);
-          later(limit, () => choose(0, true));
-        }
       },
     };
     function choose(i, auto = false) {
@@ -625,7 +610,6 @@ export function launch(game, opt, host, onSave, onExit) {
         rec.perseverative =
           t.condition === "Revised rule" && !ok && t.oldAnswer === i;
       if (t.annotate) rec.note = t.expired ? "Missed signal" : t.annotate(rt);
-      if (t.fluency) rec.condition = t.fluency.category;
       if (typed) rec.response = typed;
       t.onAnswer?.(ok, area);
       if (!hasAudio && !opt.assessment && ok!==null && game.id!==9) accent(ok?"hit":"miss",0,game.lab);
@@ -696,7 +680,7 @@ export function launch(game, opt, host, onSave, onExit) {
         };
         return;
       }
-      if (t.review || t.fluency) {
+      if (t.review) {
         review(t, rec, typed);
         return;
       }
@@ -745,94 +729,6 @@ export function launch(game, opt, host, onSave, onExit) {
       }
     }
     function review(t, rec, typed) {
-      if (t.fluency) {
-        const words = fluencyWords(typed),
-          distinct = [...new Set(words)],
-          f = t.fluency,
-          known = new Set(
-            Object.values(groups)
-              .flatMap((group) =>
-                Object.values(group).flatMap((s) => s.split(" ")),
-              )
-              .concat([
-                "sea",
-                "sky",
-                "sun",
-                "star",
-                "stone",
-                "sand",
-                "sit",
-                "sing",
-                "song",
-                "sleep",
-                "spring",
-                "stay",
-                "school",
-                "story",
-                "small",
-                "smile",
-                "science",
-              ]),
-          ),
-          valid = (w) =>
-            f.letter
-              ? w.startsWith(f.category.toLowerCase()) &&
-                (known.has(w) || f.accepted[f.category]?.includes(w))
-              : Object.hasOwn(f.dict, w) || f.accepted[f.category]?.includes(w);
-        const unknown = distinct.filter((w) => !valid(w)),
-          repeats = words.length - distinct.length;
-        area.innerHTML =
-          '<div class="feedback"><h2>Review your words</h2><p>' +
-          distinct.filter(valid).length +
-          " dictionary matches · " +
-          repeats +
-          " repetitions.</p>" +
-          (unknown.length
-            ? "<p>Confirm additional valid entries for " +
-              esc(f.category) +
-              '.</p><div class="fluencychecks">' +
-              unknown
-                .map(
-                  (w) =>
-                    '<label><input type="checkbox" value="' +
-                    esc(w) +
-                    '" ' +
-                    (f.letter && !w.startsWith(f.category.toLowerCase()) ? "disabled" : "") +
-                    ">" +
-                    esc(w) +
-                    "</label>",
-                )
-                .join("") +
-              "</div>"
-            : "") +
-          '<button class="btn primary" data-next>Save review</button></div>';
-        area.querySelector("[data-next]").onclick = () => {
-          const added = [...area.querySelectorAll("input:checked")].map(
-            (el) => el.value,
-          );
-          const allowed = distinct.filter((w) => valid(w) || added.includes(w));
-          let sw = 0,
-            prev = "";
-          allowed.forEach((w) => {
-            const cl = f.dict[w];
-            if (cl && prev && cl !== prev) sw++;
-            if (cl) prev = cl;
-          });
-          rec.wordCount = allowed.length;
-          rec.repetitions = repeats;
-          rec.switches = sw;
-          rec.clusters = allowed.length && !f.letter ? sw + 1 : 0;
-          rec.note = allowed.length + " valid words, " + repeats + " repeats";
-          if (!S.practice) {
-            f.accepted[f.category] = [
-              ...new Set([...(f.accepted[f.category] || []), ...added]),
-            ];
-            write("acceptedWords", f.accepted);
-          }
-          next();
-        };
-        return;
-      }
       if (t.rubric) {
         const dimensions = [
           "Meaning",

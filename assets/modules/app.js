@@ -325,6 +325,7 @@ function labPage(id) {
   );
 }
 function metricDescription(id) {
+  if (id === 31) return "Your record is the number of different accepted words in 60 seconds. Accuracy is the share of submissions accepted. Skipping keeps points and starts a fresh set.";
   if ([11, 28, 35, 37, 39, 40].includes(id))
     return "Completion time, recorded probes and your own reflection or recall rating, where applicable.";
   if ([3, 4, 6, 9].includes(id))
@@ -351,21 +352,25 @@ function loadField(id){
     document.head.append(sheet);
   });
 }
-let flankerStyleReady;
-async function loadFlankerView() {
-  flankerStyleReady ??= new Promise((resolve, reject) => {
+const gameStyles = new Map();
+function loadGameStyle(file) {
+  if (!gameStyles.has(file)) gameStyles.set(file, new Promise((resolve, reject) => {
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
-    sheet.href = "./assets/flanker/echo.css";
+    sheet.href = "./assets/" + file;
     sheet.onload = resolve;
     sheet.onerror = () => {
       sheet.remove();
-      flankerStyleReady = undefined;
-      reject(new Error("Flanker stylesheet unavailable"));
+      gameStyles.delete(file);
+      reject(new Error("Game stylesheet unavailable"));
     };
     document.head.append(sheet);
-  });
-  const [view] = await Promise.all([import("./flanker-view.js"), flankerStyleReady]);
+  }));
+  return gameStyles.get(file);
+}
+let studio;
+async function loadFlankerView() {
+  const [view] = await Promise.all([import("./flanker-view.js"), loadGameStyle("flanker/echo.css")]);
   return view;
 }
 function trainingOptions(id) {
@@ -398,12 +403,23 @@ async function intro(id) {
       13: "Headphones, playback hardware and individual hearing affect perceived position.",
       16: "Display refresh, input devices and audio latency affect timing.",
       22: "Prior mathematical knowledge contributes to performance.",
+      31: "Checks use English word lists. Some valid names, local terms and unusual spellings may be missing. Typing speed also affects your score.",
       35: "Reference translations are examples. Several formulations can preserve the same meaning.",
       41: "These generated puzzles have no age norms or validated IQ conversion. Results describe accuracy and time on these puzzles.",
       42: "This exercise has original rules and scoring. Its results cannot be interpreted as a WAIS score or IQ estimate.",
       40: "This is a reflective practice. Observations have no objective accuracy score.",
     }[id] ||
     "Practice effects are specific to the task. Everyday transfer is uncertain, and results are descriptive.";
+  if (id === 31) {
+    const requestedRoute = route;
+    try {
+      [studio] = await Promise.all([import("../fluency/studio.js"), loadGameStyle("fluency/studio.css")]);
+    } catch {
+      if (route !== requestedRoute) return;
+      return shell(lead("VERBAL FLUENCY", "Word lists unavailable", "Reconnect and reload to play.") + link("home","Browse games"), g.name, "exercise");
+    }
+    if (route !== requestedRoute) return;
+  }
   let flanker;
   if (id === 2) {
     const requestedRoute = route;
@@ -415,7 +431,7 @@ async function intro(id) {
     g.modes.map((x) => "<option>" + x + "</option>").join("") +
     "</select></label>";
   shell(
-    (flanker ? flanker.flankerBriefing(g, icon("back",15), icon("play",18)) :
+    (id === 31 ? studio.briefing(g, icon("back",15), icon("play",18)) : flanker ? flanker.flankerBriefing(g, icon("back",15), icon("play",18)) :
     '<a class="backlink" href="#/lab/' +
       l.id +
       '">' +
@@ -447,7 +463,7 @@ async function intro(id) {
       '" target="_blank" rel="noreferrer">' +
       ref[0] +
       icon("up", 13) +
-      '</a></details>' + (flanker ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
+      '</a></details>' + (flanker || id === 31 ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
       icon("sliders", 14) +
       "How to play</div><p>" +
       g.how +
@@ -480,6 +496,7 @@ async function intro(id) {
     mode.addEventListener("change",showCase);showCase();
   }
   const previous = history().filter(s => s.game === id).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+  if (id === 31) studio.bindMode(root, previous.find(s => s.variant === "On Air")?.mode);
   if (previous.length && !assessment) {
     const record = document.createElement("div");
     record.className = "entry-record";
@@ -1403,6 +1420,10 @@ document.addEventListener("click", async (e) => {
     const opt = race ? raceOptions(source,settings.colours) : reward ? {mode:"Visual",variant:""} : trainingOptions(id);
     if (!opt) {toast("This run is unavailable for the current settings.");return;}
     opt.quick = race || a.hasAttribute("data-quick");
+    if (id === 31) {
+      opt.studio = studio;
+      if (settings.volume && settings.effects) void unlock();
+    }
     const inAssessment =
       !reward && !race && assessment &&
       id ===

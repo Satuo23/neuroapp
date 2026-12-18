@@ -12,15 +12,17 @@ globalThis.NeuroforgeProgress = (() => {
     const scored=s.trials.filter(t=>typeof t.correct==="boolean");
     if(!scored.length)return null;
     const hits=scored.filter(t=>t.correct);
-    return {accuracy:100*hits.length/scored.length,ms:median(hits.map(t=>t.rt).filter(Number.isFinite))};
+    const count=s.game===31 && s.variant==="On Air" ? {words:hits.length} : {};
+    return {...count,accuracy:100*hits.length/scored.length,ms:median(hits.map(t=>t.rt).filter(Number.isFinite))};
   }
   // Replaying a fixed course must not reset or replace the adaptive personal record.
   const same=(a,b)=>!a.ghostId && !b.ghostId && a.game===b.game && a.mode===b.mode && (a.variant||"")===(b.variant||"");
   function compare(a,b){
+    if(a.words!=null && b.words!=null)return a.words-b.words;
     if(a.accuracy!==b.accuracy)return a.accuracy-b.accuracy;
     return Number.isFinite(a.ms)&&Number.isFinite(b.ms)?b.ms-a.ms:0;
   }
-  const label=x=>Math.round(x.accuracy)+"% accuracy"+(x.ms===null?"":" · "+x.ms+" ms");
+  const label=x=>x.words!=null?x.words+(x.words===1?" word":" words"):Math.round(x.accuracy)+"% accuracy"+(x.ms===null?"":" · "+x.ms+" ms");
   function prior(s,all){
     return ordered(all).filter(p=>p.id!==s.id && Date.parse(p.date)<=Date.parse(s.date) && same(s,p));
   }
@@ -31,6 +33,10 @@ globalThis.NeuroforgeProgress = (() => {
     if(!previous)return "First completed session in this game and mode.";
     const a=score(s), b=score(previous);
     if(!a||!b)return "You practised for "+Math.round(s.seconds/60)+" min this session, "+Math.round(previous.seconds/60)+" min last session.";
+    if(a.words!=null && b.words!=null){
+      const change=a.words-b.words;
+      return change===0?"You matched your last word count.":Math.abs(change)+(change>0?" more":" fewer")+(Math.abs(change)===1?" word":" words")+" than last session.";
+    }
     const delta=Math.round((a.accuracy-b.accuracy)*10)/10;
     if(delta)return Math.abs(delta)+" percentage points "+(delta>0?"higher":"lower")+" accuracy than your last session.";
     if(a.ms!==null && b.ms!==null && a.ms!==b.ms)return Math.abs(a.ms-b.ms)+" ms "+(a.ms<b.ms?"faster":"slower")+" at the same accuracy as last session.";
@@ -88,6 +94,11 @@ globalThis.NeuroforgeProgress = (() => {
     return Math.abs(delta)+" "+unit+" "+(better?"better":"behind")+" your last run";
   }
   function medalScore(s,result){
+    if(s.game===31 && s.variant==="On Air"){
+      // A single accepted word shouldn't earn a perfect mastery grade.
+      const words=s.trials.filter(t=>t.correct).length;
+      return {value:Math.min(100*words/12,result.accuracy),balanced:false};
+    }
     if([3,4,6,9].includes(s.game)){
       const hits=focus(s,t=>t.target===true), holds=focus(s,t=>t.target===false);
       if(hits!==null&&holds!==null)return {value:(hits+holds)/2,balanced:true};
@@ -126,6 +137,11 @@ globalThis.NeuroforgeProgress = (() => {
     const {value,balanced}=medalScore(s,result);
     const crest=medal(value) || '<strong class="run-medal">Run complete</strong>';
     const stat=(name,value,detail)=>'<div><small>'+name+'</small><strong>'+value+'</strong>'+(previous?'<p>'+detail+'</p>':'')+'</div>';
+    if(result.words!=null) return '<section class="run-review panel article"><div class="run-review-heading"><div><h2>Your broadcast</h2><p>60 seconds on air</p></div>'+crest+'</div>'+
+      '<div class="run-review-stats">'+stat("Words",result.words,difference(result.words,previous?.words??null,"words"))+
+      stat("Accuracy",precision+"%",difference(precision,previousPrecision,"pp"))+
+      stat("Longest chain",currentChain,difference(currentChain,previousChain,"words"))+
+      '</div><p class="note">Bronze takes 9 words at 70% accuracy, silver 11 at 85% and gold 12 at 95%. Records count accepted words in this mode.</p></section>';
     const goal = value>=95
       ? currentChain===s.trials.length ? "Perfect run. Can you repeat it?" : "Aim for a full chain next time."
       : value>=85 ? "Next medal · Gold at 95%" : value>=70 ? "Next medal · Silver at 85%" : "First medal · Bronze at 70%";
@@ -158,12 +174,12 @@ globalThis.NeuroforgeProgress = (() => {
     if(!latest)return "";
     const group=runs.filter(s=>same(s,latest)),sc=score(latest);
     const showTime=game.lab===1 && group.some(s=>Number.isFinite(score(s)?.ms));
-    const pts=group.slice(-12).map(s=>({x:Date.parse(s.date),y:showTime?score(s)?.ms:sc?score(s)?.accuracy:s.seconds/60})).filter(p=>Number.isFinite(p.y));
+    const pts=group.slice(-12).map(s=>({x:Date.parse(s.date),y:sc?.words!=null?score(s)?.words:showTime?score(s)?.ms:sc?score(s)?.accuracy:s.seconds/60})).filter(p=>Number.isFinite(p.y));
     const bestScore=group.map(score).filter(Boolean).reduce((a,b)=>!a||compare(b,a)>0?b:a,null);
     // The trophy is the best medal across modes. The sparkline keeps the latest mode.
     const highest=tier==null ? runs.reduce((level,run)=>Math.max(level,grade(run)??0),0) : 0;
     const trophy=medal(highest,tier);
-    return '<div class="card-trend">'+trophy+'<small>'+(bestScore?'Best '+label(bestScore):group.length+' practice sessions')+'</small>'+spark(pts,showTime?"Median correct response time in milliseconds":sc?"Session accuracy trend":"Practice minutes trend",false,!!sc&&!showTime)+'</div>';
+    return '<div class="card-trend">'+trophy+'<small>'+(bestScore?'Best '+label(bestScore):group.length+' practice sessions')+'</small>'+spark(pts,sc?.words!=null?"Accepted words per minute":showTime?"Median correct response time in milliseconds":sc?"Session accuracy trend":"Practice minutes trend",false,!!sc&&sc.words==null&&!showTime)+'</div>';
   }
   function abilities(all,games,labs){
     const runs=ordered(all);

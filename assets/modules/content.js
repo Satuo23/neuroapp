@@ -587,32 +587,6 @@ export const passages = [
     ],
   ],
 ];
-export const groups = {
-  Animals: {
-    Mammals:
-      "cat dog horse cow sheep goat pig bear tiger lion wolf fox rabbit deer whale dolphin bat mouse rat camel elephant otter zebra panda monkey giraffe seal squirrel koala moose elk donkey hedgehog raccoon leopard cheetah",
-    Birds:
-      "eagle hawk owl robin crow duck goose swan parrot hen chicken eagle finch penguin sparrow pigeon flamingo",
-    Aquatic:
-      "shark trout salmon tuna carp eel ray crab lobster octopus squid jellyfish seahorse",
-    Other:
-      "snake lizard turtle frog toad newt bee ant spider moth gecko crocodile alligator",
-  },
-  Foods: {
-    Fruit:
-      "apple pear orange peach plum grape cherry kiwi mango melon lime lemon banana papaya pineapple strawberry blueberry raspberry watermelon apricot fig",
-    Vegetables:
-      "carrot pea bean tomato potato spinach onion garlic kale broccoli cabbage pepper cucumber pumpkin",
-    Grains: "rice bread wheat oat oats corn barley rye pasta noodle quinoa",
-    Other:
-      "milk egg cheese butter yogurt tofu fish chicken lentil honey beef pork lamb",
-  },
-  Transport: {
-    Land: "car bus taxi train bike bicycle motorcycle truck van tram scooter subway lorry carriage",
-    Water: "boat canoe kayak ferry ship yacht raft submarine",
-    Air: "plane airplane helicopter glider balloon jet airship",
-  },
-};
 export const glossary = [
   [
     "sequence",

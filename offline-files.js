@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "a7b1b317f327ca43",
+  "version": "7d37396fc845a108",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -108,6 +108,12 @@ self.offlineFiles = {
     "assets/field-art/vault.webp",
     "assets/flanker/echo.css",
     "assets/flanker/observatory.webp",
+    "assets/fluency/categories.js",
+    "assets/fluency/long-words.js",
+    "assets/fluency/rules.js",
+    "assets/fluency/studio.css",
+    "assets/fluency/studio.js",
+    "assets/fluency/studio.webp",
     "assets/frontier/0.webp",
     "assets/frontier/1.webp",
     "assets/frontier/2.webp",

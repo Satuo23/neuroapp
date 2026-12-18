@@ -1556,11 +1556,6 @@ textarea {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.fluencychecks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
 .soundglyph {
   height: 65px;
   display: flex;

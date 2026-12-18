@@ -240,7 +240,15 @@ export function extraReport(g, s) {
         })
         .join("") +
       '<a class="small-link" href="#/exercise/39">Open Vocabulary Memory System →</a></div>';
-  if (g.id === 31)
+  if (g.id === 31 && s.variant === "On Air") {
+    const sets = new Map();
+    for (const t of ts) {
+      if (!sets.has(t.set)) sets.set(t.set, {name:t.condition, words:[]});
+      if (t.correct) sets.get(t.set).words.push(t.response);
+    }
+    html += "<h3>Words on air</h3>" + [...sets.values()].map(({name,words}) =>
+      "<p><b>" + esc(name) + "</b> · " + (words.map(w=>esc(w)).join(", ") || "No matches") + "</p>").join("");
+  } else if (g.id === 31)
     ts.forEach((t) => {
       html +=
         '<p class="note">' +

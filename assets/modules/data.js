@@ -354,9 +354,9 @@ const rows = [
     2,
     "Verbal fluency",
     "Generating words in a category combines lexical retrieval, clustering and switching.",
-    "Enter as many different matching words as you can before time expires. Review unrecognised entries.",
+    "Type one English answer at a time. Three different matches unlock the next prompt. Score as many words as you can in 60 seconds.",
     "semantic",
-    "Semantic categories|Initial letter",
+    "Radio mix|Semantic categories|Initial letter",
   ],
   [
     "Context Decoder",
