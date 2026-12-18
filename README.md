@@ -1,6 +1,6 @@
 # NeuroForge Cognitive Lab
 
-NeuroForge is an installable web arcade with 42 training games and two competitive arenas. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+NeuroForge is an installable web arcade with 42 training games and five multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
 
 ## Run locally
 
@@ -28,6 +28,10 @@ Skyspell uses the same temporary room service and reconnect window as Rift Duel,
 ## MINE!
 
 Open **MINE!** in Cognitive Lab or go to `/mine`. You have five seconds to pick a treasure by tapping it or pressing 1, 2 or 3. Only a thief who picks it alone collects the payout. Bluff with Q, W or E to announce a target without changing your private pick. Unclaimed treasures gain half their starting value each round. The seventh round pays double.
+
+Before rounds 2, 4 and 7, take up to 5.5 seconds to offer another thief a private split. Tap either prize to change it, swap the pair or send the displayed offer by tapping a thief. Both players still get five seconds to pick independently. Only accepted deals appear at the reveal. A different pick breaks a promise. A missed pick counts neither way. The crew sees reputations for the current match, and your personal kept and broken counts are in the wardrobe.
+
+After round seven, watch the standout jump at half speed or open Awards and Round recap. Reduced motion shows a still recap. A successful bluff means you signalled one treasure and collected a different one. Shared losses count each contested prize once per pair.
 
 **Play now** starts a solo match. Select your thief to choose a crew size and equip earned outfits. **Practice** has no time limit and never saves results. **Invite friends** opens a private room for two to six people. The host can fill spare seats with computer players. **Find rival** pairs two players automatically.
 

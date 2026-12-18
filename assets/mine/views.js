@@ -1,3 +1,4 @@
+import {audit} from "./deals.js";
 import {icon} from "../modules/icons.js";
 import {names,prizes,quips,unlockAt,ROUNDS} from "./rules.js";
 
@@ -26,6 +27,8 @@ export const tutorial=`<div class="mn-example">
     <div>${thief({hero:0})}${loot(1)}<b>Solo pick · +600</b></div></div>
     <p>Tap one treasure in five seconds. Change your pick until time runs out. Only you can see it.</p>
     <p><strong>Bluff</strong> tells everyone what you say you’ll pick. It never sets your real choice.</p>
+    <p><strong>Private deals</strong> open before rounds 2, 4 and 7. Tap loot to change the split, then tap a thief to offer it. Accept, decline or go solo.</p>
+    <p>Always make your own pick. Break a promise and everyone sees the double cross. Your reputation follows you through the match.</p>
     <p>Unclaimed prizes grow. Round seven pays double. The biggest haul wins.</p>
     <small>1 / 2 / 3 to pick &nbsp; · &nbsp; Q / W / E to bluff</small>`;
 export function title(save){
@@ -44,6 +47,7 @@ export function title(save){
 }
 export function wardrobe(save){
   return `<p>${count(save.games,"game")} &nbsp; · &nbsp; ${count(save.wins,"win")} &nbsp; · &nbsp; Best ${money(save.best)}</p>
+    <p class="mn-trust">My promises &nbsp; ${save.kept||0} kept · ${save.broken||0} broken</p>
     <div class="mn-closet">${names.map((name,i)=>{
       const unlocked=save.totals[i]>=unlockAt;
       return button("hero-"+i,`${thief({hero:i,gold:save.hero===i&&save.gold})}<b>${name}</b>
@@ -77,6 +81,7 @@ export function table(s,side,practice){
       <div class="mn-clock"><small></small><strong></strong></div>
       <div><small>Your haul</small><strong class="mn-balance"></strong></div>
       <div class="mn-line"><i></i></div></div>
+    <section class="mn-bargain" aria-live="polite" hidden></section>
     <div class="mn-prompt" aria-live="polite"><h2></h2><span></span></div>
     <div class="mn-loot">${prizes.map((name,n)=>`<div class="mn-slot">
       ${button("pick-"+n,`<span class="mn-label"></span>
@@ -92,28 +97,34 @@ export function table(s,side,practice){
       <div class="mn-result"></div>
     </div>`).join("")}</div>
     <div class="mn-emotes">${quips.map((q,i)=>button("say-"+i,face(i),"mn-quip",q)).join("")}</div>
+    <div class="mn-receipt" aria-live="polite"></div>
     <div class="mn-fx" aria-hidden="true"></div>
   </section>`;
 }
-export function ending(s,side,profile,best,unlocked,online){
+export function ending(s,side,profile,best,unlocked,online,film,medal){
   const order=s.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
   const me=s.players[side],top=order[0],tied=top.score===order[1].score;
   const heading=tied?top.score===0?"All crashed!":"Shared win!":top.i===side?"You win!":names[top.hero]+" wins!";
-  return `<section class="mn-panel mn-finish"><small>Final haul &nbsp; / &nbsp; 7 rounds</small><h2>${heading}</h2>
+  return `<section class="mn-finals">${film}<section class="mn-panel mn-finish"><small>Final haul &nbsp; / &nbsp; 7 rounds</small><h2>${heading}</h2>
     <div class="mn-podium">${order.filter(p=>p.score===top.score).map(thief).join("")}</div>
     <div class="mn-scores">${order.map(p=>`<div class="${p.i===side?"mn-me":""}">
-      ${thief(p)}<b>${p.i===side?"You":names[p.hero]+(p.bot?" · AI":"")}</b><span>${count(p.grabs,"steal")}</span><strong>${money(p.score)}</strong></div>`).join("")}</div>
+      ${thief(p)}<b>${p.i===side?"You · "+names[p.hero]:names[p.hero]+(p.bot?" · AI":"")}</b><span>${count(p.grabs,"steal")}</span><strong>${money(p.score)}</strong></div>`).join("")}</div>
     <p>${best?"New personal best!":"Best haul · "+money(profile.best)}
       ${unlocked?" · Gold outfit unlocked!":profile.totals[me.hero]<unlockAt?" · "+count(unlockAt-profile.totals[me.hero],"steal")+" to gold":""}</p>
-    ${button("again",icon("repeat",19)+(online?" Rematch":" Play again"),"mn-gold")}
+    <div class="mn-finish-actions">${button("again",icon("repeat",19)+(online?" Rematch":" Play again"),"mn-gold")}
+      ${button("awards",icon("star",18)+(medal?`<span><small>All awards</small>${medal.title}</span>`:" Awards"),"mn-glass")}</div>
     <div>${button("review","Round recap","mn-quiet")}${button("menu","Back to menu","mn-quiet")}</div>
-  </section>`;
+  </section></section>`;
 }
 export function historyPanel(s,side){
   return `<p>Your pick and who else went for it.</p><div class="mn-recap">${s.history.map((h,k)=>{
     const n=h.picks[side],rivals=s.players.filter((p,i)=>i!==side&&h.picks[i]===n);
     return `<div><b>${k+1}</b>${n<0?"":loot(n)}
       <span>${n<0?"No pick":rivals.length?rivals.map(p=>names[p.hero]).join(", "):"All yours"}</span>
-      <strong>+${money(h.earnings[side])}</strong></div>`;
+      <strong>+${money(h.earnings[side])}</strong></div>
+      ${h.deals.map(d=>`<section class="mn-report">${[d.from,d.to].map(i=>{
+        const a=audit(h,i);
+        return `<span class="mn-${a.result}">${names[s.players[i].hero]} · ${prizes[a.prize]} ${a.result==="kept"?"kept":a.result==="missed"?"missed":"→ "+prizes[h.picks[i]]+" (broken)"}</span>`;
+      }).join("")}</section>`).join("")}`;
   }).join("")}</div>${button("close","Done","mn-gold")}`;
 }

@@ -1,3 +1,4 @@
+@import url(party.css);
 /* MINE! · rooftop rivals */
 main.mn{--ice:#71eaff;--cream:#fff8df;--gold:#ffcf56;--rim:#a5c7ff55;--ink:#071128;--pane:#091830e8;
   color:var(--cream);font:520 16px/1.42 var(--sans);background:#030b1e;position:relative;isolation:isolate;min-height:100svh;overflow:hidden;max-width:none;margin:0;padding:0;-webkit-tap-highlight-color:transparent}

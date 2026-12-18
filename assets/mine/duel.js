@@ -1,3 +1,5 @@
+import {highlights} from "./moments.js";
+import {flashback,trophies} from "./party.js";
 import {settings,read,write} from "../modules/data.js";
 import {adventure} from "../modules/frontier-state.js";
 import {unlock} from "../modules/sound.js";
@@ -5,7 +7,7 @@ import {icon} from "../modules/icons.js";
 import {channel,savedSeat,validCode} from "../rift/channel.js";
 import {names,player,start,advance,move,view,record,unlockAt} from "./rules.js";
 import {src,button,logo,tutorial,title,wardrobe,sizePicker,lobby,table,ending,historyPanel} from "./views.js";
-import {score,salute} from "./show.js";
+import {score,salute,replay} from "./show.js";
 import {board} from "./board.js";
 
 export function enter(root,part,signal){
@@ -13,6 +15,7 @@ export function enter(root,part,signal){
   const on=(el,event,fn)=>el.addEventListener(event,fn,{signal});
   const audio=score(),still=settings.motion||matchMedia("(prefers-reduced-motion: reduce)").matches;
   let profile=adventure(read,"mine"),soloSize=4,size=2,mode="menu",room,wire,local,practice,side=0;
+  let reel;
   let s,clock,received,raf,seq,paused,toast,ui,optimistic;
   root.innerHTML=`<main class="mn ${still?"mn-still":""}" aria-label="MINE!">
     <div class="mn-city"></div><div class="mn-lamps"></div><div class="mn-rain"></div>
@@ -46,6 +49,10 @@ export function enter(root,part,signal){
     if(!paused||!local||dialog.open||document.hidden)return;
     const delta=performance.now()-paused;
     local.deadline+=delta;s.deadline+=delta;
+    if(local.phase==="deal"){
+      local.inviteAt+=delta;
+      local.offers.forEach((d,i)=>{if(d?.from===i)d.answerAt+=delta;});
+    }
     for(const plan of local.plans||[]){plan.at+=delta;plan.commit+=delta;}
     paused=null;
     for(const a of body.getAnimations({subtree:true}))a.play();
@@ -144,7 +151,10 @@ export function enter(root,part,signal){
       const next=record(profile,s,side),best=next&&me.score>profile.best;
       const unlocked=next&&profile.totals[me.hero]<unlockAt&&next.totals[me.hero]>=unlockAt;
       if(next)store(next);
-      show("end",ending(s,side,profile,best,unlocked,!!wire));
+      reel=highlights(s.history);
+      const medal=reel.awards.find(a=>a.ids.includes(side));
+      show("end",ending(s,side,profile,best,unlocked,!!wire,flashback(s,reel.scene),medal));
+      replay(body,s.history[reel.scene.index],s.players,still);
       if(!still)salute(body);
       audio.play(s.players.every(p=>p.score<=me.score)?"gold":"lose");
     }
@@ -173,6 +183,22 @@ export function enter(root,part,signal){
           optimistic=null;paint();notify("No confirmation. Tap your choice again.");
         }
       });
+    }
+  }
+  async function handleDeal(key){
+    if(s?.phase!=="deal"||paused||now()>=s.deadline)return;
+    if(key==="swap"||key.startsWith("item-")){ui.edit(s,key);return;}
+    const d={round:s.round,match:s.match,op:key,peer:s.deal?.from};
+    if(key.startsWith("send-"))Object.assign(d,{op:"offer",peer:+key.at(-1),...ui.offer()});
+    if(local){
+      const t=now();
+      if(move(local,side,d,t))receive(view(local,side),t);
+      return;
+    }
+    const link=wire;
+    const result=await link.send("move",d);
+    if(link===wire&&s?.phase==="deal"&&s.match===d.match&&s.round===d.round&&!s.deal){
+      notify(result?"That thief is busy. Try another.":"Still connecting. Try again.");
     }
   }
   function action(key){
@@ -215,6 +241,9 @@ export function enter(root,part,signal){
     if(key==="again"){
       if(wire)void wire.send("again",{match:s.match});else solo();return;
     }
+    if(key==="replay"){replay(body,s.history[reel.scene.index],s.players,still);audio.play("deal");return;}
+    if(key==="awards"){modal("Rooftop awards",trophies(s,reel.awards,side));return;}
+    if(s?.phase==="deal"){void handleDeal(key);return;}
     if(key==="review"){modal("Round recap",historyPanel(s,side));return;}
     if(key.startsWith("pick-"))choose("pick",+key.at(-1));
     if(key.startsWith("point-"))choose("point",+key.at(-1));

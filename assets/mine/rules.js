@@ -1,3 +1,4 @@
+import {dealRounds,startDeals,negotiate,privateDeal,sealedDeals,dealTick,botPledge,reputation} from "./deals.js";
 // MINE! The clock and scoring are shared by local crews and the room server.
 export const names=["Rocco","Scarlett","Don Frost","Midnight","Big Bao","Dash"];
 export const prizes=["Diamond","Crown","Gold"];
@@ -12,7 +13,7 @@ export function character(want,others){
   return free.includes(want)?want:free[rand(free.length)];
 }
 export function player(hero,gold=false,bot=false){
-  return {hero,gold:gold===true,bot,score:0,grabs:0,signal:-1,quip:-1,said:0};
+  return {hero,gold:gold===true,bot,score:0,grabs:0,trust:{kept:0,broken:0},signal:-1,quip:-1,said:0};
 }
 export function start(people,size,now,match=1){
   const players=people.map(p=>player(p.hero,p.gold,p.bot));
@@ -48,6 +49,7 @@ export function decide(style,i,values,signals,history,random=Math.random){
   return scores.indexOf(Math.max(...scores));
 }
 function beginPick(s){
+  if(s.phase!=="deal")s.offers=null;
   s.deadline+=PICK;s.phase="pick";
   s.choices.fill(-1);s.seq.fill(0);s.social=s.players.map(()=>({point:0,quip:0}));
   s.plans=s.players.map(p=>{
@@ -70,7 +72,7 @@ function automate(s,now){
       if(plan.quip!==-1){p.quip=plan.quip;p.said=now;changed=true;}
     }
     if(now>=plan.commit&&s.choices[i]===-1){
-      s.choices[i]=decide(style,i,s.values,s.players.map(x=>x.signal),s.history);
+      s.choices[i]=botPledge(s,i)??decide(style,i,s.values,s.players.map(x=>x.signal),s.history);
     }
   }
   return changed;
@@ -78,8 +80,9 @@ function automate(s,now){
 function reveal(s){
   const picks=s.choices.slice();
   const {counts,earnings,next}=evaluate(s.values,picks);
-  s.history.push({picks,counts,earnings,signals:s.players.map(p=>p.signal),values:s.values.slice()});
+  s.history.push({picks,counts,earnings,deals:sealedDeals(s),signals:s.players.map(p=>p.signal),values:s.values.slice()});
   s.players.forEach((p,i)=>{
+    p.trust=reputation(s.history,i);
     p.score+=earnings[i];
     if(earnings[i])p.grabs++;
     p.signal=p.quip=-1;
@@ -89,26 +92,30 @@ function reveal(s){
 export function advance(s,now){
   let changed=false;
   while(s.phase!=="end"){
+    if(s.phase==="deal"&&dealTick(s,now))changed=true;
     if(s.phase==="pick"&&automate(s,now))changed=true;
     if(now<s.deadline)break;
     changed=true;
-    if(s.phase==="intro")beginPick(s);
+    if(s.phase==="intro"||s.phase==="deal")beginPick(s);
     else if(s.phase==="pick")reveal(s);
     else if(s.round===ROUNDS)s.phase="end";
     else{
       s.round++;
       s.values=s.next.map(v=>s.round===ROUNDS?v*2:v);
-      beginPick(s);
+      if(dealRounds.includes(s.round))startDeals(s);else beginPick(s);
     }
   }
   return changed;
 }
 export function move(s,i,d,now){
-  if(s.phase!=="pick"||s.round!==d.round||s.match!==d.match||now>=s.deadline)return false;
+  if(s.round!==d.round||s.match!==d.match||now>=s.deadline)return false;
   const p=s.players[i];
+  if(!p||p.bot)return false;
+  if(s.phase==="deal")return negotiate(s,i,d,now);
+  if(s.phase!=="pick")return false;
   // Public signals can arrive before an earlier private tap. Each action
   // has its own sequence so a bluff never undoes or acknowledges a pick.
-  if(!p||p.bot||!Number.isSafeInteger(d.seq)||!["pick","point","quip"].includes(d.op))return false;
+  if(!Number.isSafeInteger(d.seq)||!["pick","point","quip"].includes(d.op))return false;
   if(d.seq<=(d.op==="pick"?s.seq[i]:s.social[i][d.op]))return false;
   if(d.op==="pick"&&valid(d.n,3))s.choices[i]=d.n;
   else if(d.op==="point"&&valid(d.n,3))p.signal=d.n;
@@ -120,8 +127,8 @@ export function move(s,i,d,now){
 }
 export function view(s,i){
   const {phase,round,deadline,match,players,values,votes}=s;
-  return {phase,round,deadline,match,players:players.map(p=>({...p})),values:values.slice(),votes:votes.slice(),
-    choice:s.choices[i],ack:s.seq[i],revision:Math.max(s.seq[i],s.social[i].point,s.social[i].quip),last:phase==="reveal"||phase==="end"?s.history.at(-1):null,
+  return {phase,round,deadline,match,players:players.map(p=>({...p,trust:{...p.trust}})),values:values.slice(),votes:votes.slice(),
+    deal:privateDeal(s,i),choice:s.choices[i],ack:s.seq[i],revision:Math.max(s.seq[i],s.social[i].point,s.social[i].quip),last:phase==="reveal"||phase==="end"?s.history.at(-1):null,
     ...(phase==="end"?{receipt:s.receipt,history:s.history}:{} )};
 }
 export function record(profile,s,i){
@@ -129,6 +136,7 @@ export function record(profile,s,i){
   const me=s.players[i],totals=profile.totals.slice();
   const won=me.score>0&&s.players.every((p,j)=>i===j||p.score<me.score);
   totals[me.hero]+=me.grabs;
-  return {...profile,at:Date.now(),games:profile.games+1,wins:profile.wins+Number(won),
+  const {kept,broken}=reputation(s.history,i);
+  return {...profile,kept:(profile.kept||0)+kept,broken:(profile.broken||0)+broken,at:Date.now(),games:profile.games+1,wins:profile.wins+Number(won),
     best:Math.max(me.score,profile.best),totals,recent:[s.receipt,...profile.recent].slice(0,32)};
 }
