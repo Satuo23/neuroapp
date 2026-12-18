@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "410e39bb0603f769",
+  "version": "9623314f81a151c7",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -198,6 +198,9 @@ self.offlineFiles = {
     "assets/mine/gold3.webp",
     "assets/mine/gold4.webp",
     "assets/mine/gold5.webp",
+    "assets/mine/intel.js",
+    "assets/mine/keys.css",
+    "assets/mine/keys.js",
     "assets/mine/launch.js",
     "assets/mine/loot0.webp",
     "assets/mine/loot1.webp",

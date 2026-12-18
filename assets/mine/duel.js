@@ -15,7 +15,7 @@ export function enter(root,part,signal){
   const on=(el,event,fn)=>el.addEventListener(event,fn,{signal});
   const audio=score(),still=settings.motion||matchMedia("(prefers-reduced-motion: reduce)").matches;
   let profile=adventure(read,"mine"),soloSize=4,size=2,mode="menu",room,wire,local,practice,side=0;
-  let reel;
+  let reel,armed=0;
   let s,clock,received,raf,seq,paused,toast,ui,optimistic;
   root.innerHTML=`<main class="mn ${still?"mn-still":""}" aria-label="MINE!">
     <div class="mn-city"></div><div class="mn-lamps"></div><div class="mn-rain"></div>
@@ -81,7 +81,7 @@ export function enter(root,part,signal){
     if(demo){
       advance(local,local.deadline);
       local.deadline=Infinity;
-      local.choices=[-1,0,0];
+      local.choices=[-1,0,0];local.bids=[0,1,0];
       local.plans.forEach(p=>p.at=Infinity);
       local.players[1].signal=local.players[2].signal=0;
     }
@@ -113,9 +113,10 @@ export function enter(root,part,signal){
   function now(){
     return local?paused||performance.now():clock+performance.now()-received;
   }
-  function paint(){ui.paint(s,now(),optimistic?.n??s.choice);}
+  function currentBid(){return optimistic?.bid??(s.choice<0?armed:s.bid);}
+  function paint(){ui.paint(s,now(),optimistic?.n??s.choice,currentBid());}
   function receive(state,time){
-    if(state.phase!==s?.phase||state.round!==s?.round){seq=state.ack;optimistic=null;}
+    if(state.phase!==s?.phase||state.round!==s?.round){seq=state.ack;optimistic=null;armed=0;}
     s=state;clock=time;received=performance.now();
     if(s.phase==="end"){finish();return;}
     if(mode!=="game"){
@@ -143,8 +144,11 @@ export function enter(root,part,signal){
       if(dialog.open)dialog.close();
       const me=s.players[side];
       if(practice){
-        show("end",`<section class="mn-panel"><small>Practice complete</small><h2>${me.score?"You got it!":"Three-way crash!"}</h2>
-          <p>Both rivals picked the diamond. The crown and gold were free. In a real game the speech bubbles can be bluffs.</p>
+        const bid=s.last.bids[0],diamond=s.last.picks[0]===0;
+        const lesson=diamond?(bid===2?"Two keys beat one. You won the diamond and have one key left.":bid===1?"You tied for the highest bid. Two keys would have won the diamond.":"One key beat your zero. Try the diamond with two keys."):
+          bid?"You jumped alone. Save your keys on uncontested loot next time.":"You got the loot and kept all three keys for later.";
+        show("end",`<section class="mn-panel"><small>Practice complete</small><h2>${me.score?"You got it!":bid?"Tied bids!":"Outbid!"}</h2>
+          <p>${lesson}</p>
           ${button("play","Play now","mn-gold")}${button("try","Practise again","mn-glass")}${button("menu","Menu","mn-quiet")}</section>`);
         return;
       }
@@ -164,16 +168,14 @@ export function enter(root,part,signal){
       again.textContent=(again.disabled?"Waiting":"Rematch")+(s.votes.length?" · "+s.votes.length+"/"+human:"");
     }
   }
-  function choose(op,n){
+  function choose(op,n,bid=currentBid()){
     if(mode!=="game"||s.phase!=="pick"||paused||now()>=s.deadline||practice&&op!=="pick")return;
     const d={op,n,match:s.match,round:s.round,seq:++seq};
+    if(op==="pick")d.bid=bid;
     audio.play(op==="pick"?"tap":op==="point"?"bluff":"quip");
     if(local){
       const t=now();
       move(local,side,d,t);
-      if(practice){
-        local.deadline=t;advance(local,t);
-      }
       receive(view(local,side),t);
     }else{
       if(op==="pick"){optimistic=d;paint();}
@@ -184,6 +186,14 @@ export function enter(root,part,signal){
         }
       });
     }
+  }
+  function setBid(bid){
+    if(mode!=="game"||s.phase!=="pick"||paused||now()>=s.deadline||bid>s.players[side].keys)return;
+    const n=optimistic?.n??s.choice;
+    if(bid===currentBid())return;
+    if(n<0){armed=bid;paint();}
+    else choose("pick",n,bid);
+    audio.play(bid?"keys":"tap");
   }
   async function handleDeal(key){
     if(s?.phase!=="deal"||paused||now()>=s.deadline)return;
@@ -245,6 +255,10 @@ export function enter(root,part,signal){
     if(key==="awards"){modal("Rooftop awards",trophies(s,reel.awards,side));return;}
     if(s?.phase==="deal"){void handleDeal(key);return;}
     if(key==="review"){modal("Round recap",historyPanel(s,side));return;}
+    if(key==="resolve"&&practice&&s.phase==="pick"&&s.choice>=0){
+      const t=now();local.deadline=t;advance(local,t);receive(view(local,side),t);return;
+    }
+    if(key.startsWith("bid-"))setBid(+key.at(-1));
     if(key.startsWith("pick-"))choose("pick",+key.at(-1));
     if(key.startsWith("point-"))choose("point",+key.at(-1));
     if(key.startsWith("say-"))choose("quip",+key.at(-1));
@@ -262,9 +276,11 @@ export function enter(root,part,signal){
   });
   on(window,"keydown",e=>{
     if(dialog.open||mode!=="game"||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
-    const k="123qwe".indexOf(e.key.toLowerCase());
+    const k="123qweasd".indexOf(e.key.toLowerCase());
     if(k===-1)return;
-    e.preventDefault();void unlock();choose(k<3?"pick":"point",k%3);
+    e.preventDefault();void unlock();
+    if(k>=6){setBid(k-6);return;}
+    choose(k<3?"pick":"point",k%3);
   });
   on(dialog,"close",resume);
   on(document,"visibilitychange",()=>{if(document.hidden){pause();audio.stop();}else resume();});

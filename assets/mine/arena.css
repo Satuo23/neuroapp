@@ -1,4 +1,5 @@
 @import url(party.css);
+@import url(keys.css);
 /* MINE! · rooftop rivals */
 main.mn{--ice:#71eaff;--cream:#fff8df;--gold:#ffcf56;--rim:#a5c7ff55;--ink:#071128;--pane:#091830e8;
   color:var(--cream);font:520 16px/1.42 var(--sans);background:#030b1e;position:relative;isolation:isolate;min-height:100svh;overflow:hidden;max-width:none;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -294,10 +295,8 @@ main.mn{--ice:#71eaff;--cream:#fff8df;--gold:#ffcf56;--rim:#a5c7ff55;--ink:#0711
 body.high-contrast .mn :is(.mn-pick,.mn-name,.mn-status,.mn-bluff,.mn-prompt){background:#010515;border-color:white}
 .mn .mn-label:empty{display:none}
 .mn .mn-pick{appearance:none;background-clip:padding-box}
-.mn-table.mn-training .mn-bluff,.mn-table.mn-training .mn-emotes{visibility:hidden}
+.mn-table.mn-training .mn-bluff{visibility:hidden}
 .mn .mn-training .mn-outcome{font-size:13px}
-.mn-training .mn-emotes::before{content:"Practice  ·  No time limit or score saved";visibility:visible;position:absolute;bottom:4%;font-size:13px;text-shadow:0 1px 5px #000}
-.mn-training:not([data-phase=pick]) .mn-emotes::before{visibility:hidden}
 .mn[data-page=menu] .mn-bar{background:linear-gradient(#0107257d,transparent)}
 .mn .mn-pitch h2,.mn .mn-links{filter:drop-shadow(0 2px 4px #02091b)}
 .mn .mn-closet+ p{font-size:14px}
@@ -309,7 +308,6 @@ body.high-contrast .mn .mn-pick[aria-pressed=true]{outline:4px solid yellow}
 .mn-still *,.mn-still *::before,.mn-still *::after{animation:none!important;transition:none!important}
 .mn-still .mn-rain{display:none}
 @media(orientation:landscape) and (max-height:540px){
- .mn-training .mn-emotes::before{display:none}
  .mn[data-page=menu] .mn-city{background:linear-gradient(90deg,#020c22fb,#020c2212 72%),url(poster.webp) 75% 34%/cover}
  .mn[data-page=menu] .mn-cover{align-items:center;justify-content:start;min-height:100svh;padding:40px 0 5px;width:92%;text-align:left}
  .mn .mn-pitch{width:48%}

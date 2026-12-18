@@ -9,6 +9,9 @@ export const imageOf=p=>src((p.gold?"gold":"")+p.hero);
 export const thief=p=>`<img class="mn-animal" src="${imageOf(p)}" draggable="false" alt="">`;
 export const loot=i=>`<img src="${src("loot"+i)}" draggable="false" alt="${prizes[i]}">`;
 export const button=(key,html,style="",aria="")=>`<button type="button" data-mn="${key}" class="${style}" ${aria?`aria-label="${aria}"`:""}>${html}</button>`;
+export const keyArt=`<svg class="mn-key-art" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+  <path fill="currentColor" fill-rule="evenodd" d="M29 10a9 9 0 0 1-11 9L8 29l-6 1 1-7 3-3 4 1-1-4 4-4A9 9 0 1 1 29 10Zm-5-2a3.2 3.2 0 1 0-4.5 4.5A3.2 3.2 0 0 0 24 8Z"/>
+  <path d="m5 26 11-11m1-9 2-1" stroke="#fff9" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 export const logo=`<span class="mn-logo">MINE<i>!</i></span>`;
 const small=(key,id,text)=>button(key,icon(id,17)+text,"mn-quiet");
 const facePaths=[
@@ -23,20 +26,23 @@ export function face(i){
     <path d="${facePaths[i]}" fill="none" stroke="#131b38" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 export const tutorial=`<div class="mn-example">
-    <div>${thief({hero:1})}${thief({hero:5})}<b>Same pick · 0</b></div>
+    <div>${thief({hero:1})}${thief({hero:5})}<b>Tied bids · 0</b></div>
     <div>${thief({hero:0})}${loot(1)}<b>Solo pick · +600</b></div></div>
     <p>Tap one treasure in five seconds. Change your pick until time runs out. Only you can see it.</p>
+    <p><strong>Three keys for seven rounds.</strong> Pick alone and the loot is yours. When rivals pick the same loot, the highest key bid wins. If the highest bids tie, everyone there crashes.</p>
+    <p>Choose Save, 1 or 2. Change your bid until time runs out. You spend your final bid even if you lose or jump alone. If time runs out before you pick, you keep your keys.</p>
+    <p>Watch the key count and the last two picks under each rival, newest on the right. Only completed picks are shown.</p>
     <p><strong>Bluff</strong> tells everyone what you say you’ll pick. It never sets your real choice.</p>
     <p><strong>Private deals</strong> open before rounds 2, 4 and 7. Tap loot to change the split, then tap a thief to offer it. Accept, decline or go solo.</p>
-    <p>Always make your own pick. Break a promise and everyone sees the double cross. Your reputation follows you through the match.</p>
+    <p>Always make your own pick. Break a promise and everyone sees the double cross. In rounds 2 and 4, keep both promises to recover one key each, up to three.</p>
     <p>Unclaimed prizes grow. Round seven pays double. The biggest haul wins.</p>
-    <small>1 / 2 / 3 to pick &nbsp; · &nbsp; Q / W / E to bluff</small>`;
+    <small>1 / 2 / 3 to pick &nbsp; · &nbsp; Q / W / E to bluff &nbsp; · &nbsp; A / S / D to bid 0 / 1 / 2</small>`;
 export function title(save){
   return `<section class="mn-cover"><div class="mn-pitch">
     <small class="mn-tag">Rooftop rivals</small>
     <h1>${logo}</h1>
-    <h2>Pick a treasure.<br>Pick it alone to keep it.</h2>
-    <p>Same pick? You both crash. Seven rounds.</p>
+    <h2>Pick your loot.<br>Outbid your rivals.</h2>
+    <p>Seven rounds. Three keys. Tied bids crash.</p>
     <div class="mn-cta">${button("play",icon("play",21)+" Play now","mn-gold")}
       ${button("invite",icon("user",19)+" Invite friends","mn-glass")}</div>
     <div class="mn-links">${small("quick","signal","Find rival")}${small("join","grid","Join code")}${small("try","info","Practice")}</div>
@@ -93,10 +99,15 @@ export function table(s,side,practice){
     <div class="mn-crew">${s.players.map((p,i)=>`<div class="mn-seat ${i===side?"mn-you":""}">
       <div class="mn-voice"></div>
       <div class="mn-runner">${thief(p)}</div><div class="mn-foot"></div>
-      <div class="mn-name"><small>${i===side?"You":names[p.hero]}</small><strong></strong></div>
+      <div class="mn-name"><small>${i===side?"You":names[p.hero]}</small><strong></strong><span class="mn-read"></span></div>
       <div class="mn-result"></div>
     </div>`).join("")}</div>
-    <div class="mn-emotes">${quips.map((q,i)=>button("say-"+i,face(i),"mn-quip",q)).join("")}</div>
+    <div class="mn-controls">
+      <div class="mn-ring" role="group" aria-label="Secret key bid"><small></small>
+        ${[0,1,2].map(k=>button("bid-"+k,k?keyArt+k:"Save","mn-bid",["Save keys (A)","Bid one key (S)","Bid two keys (D)"][k])).join("")}
+      </div>
+      ${practice?button("resolve","Reveal","mn-gold"):`<div class="mn-emotes">${quips.map((q,i)=>button("say-"+i,face(i),"mn-quip",q)).join("")}</div>`}
+    </div>
     <div class="mn-receipt" aria-live="polite"></div>
     <div class="mn-fx" aria-hidden="true"></div>
   </section>`;
@@ -117,10 +128,11 @@ export function ending(s,side,profile,best,unlocked,online,film,medal){
   </section></section>`;
 }
 export function historyPanel(s,side){
-  return `<p>Your pick and who else went for it.</p><div class="mn-recap">${s.history.map((h,k)=>{
-    const n=h.picks[side],rivals=s.players.filter((p,i)=>i!==side&&h.picks[i]===n);
+  return `<p>Each number beside a key is the final bid. Tied leaders leave the prize behind.</p><div class="mn-recap">${s.history.map((h,k)=>{
+    const n=h.picks[side],bidders=h.picks.flatMap((p,i)=>n>=0&&p===n?[i]:[]);
     return `<div><b>${k+1}</b>${n<0?"":loot(n)}
-      <span>${n<0?"No pick":rivals.length?rivals.map(p=>names[p.hero]).join(", "):"All yours"}</span>
+      <span class="mn-bid-list">${n<0?"No pick":bidders.map(i=>`<span class="${h.earnings[i]?"mn-paid":""}">${i===side?"You":names[s.players[i].hero]} ${keyArt}${h.bids[i]}</span>`).join("")}
+        ${h.refunds[side]?"<em>Deal bonus +1 key</em>":""}</span>
       <strong>+${money(h.earnings[side])}</strong></div>
       ${h.deals.map(d=>`<section class="mn-report">${[d.from,d.to].map(i=>{
         const a=audit(h,i);

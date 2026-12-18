@@ -5,7 +5,7 @@ import {tone,stopAudio} from "../modules/sound.js";
 import {ROUNDS} from "./rules.js";
 
 const fx={
-  deal:[523,659,988],busted:[440,311,220,155],tap:[493,740],bluff:[392,311],go:[392,493,587,784],
+  keys:[740,988],unlock:[392,587,784,988,1175,1568],deal:[523,659,988],busted:[440,311,220,155],tap:[493,740],bluff:[392,311],go:[392,493,587,784],
   win:[392,523,659,783,1047],lose:[220,196,130],gold:[523,659,784,1047,1319,1568],
   tick:[880],quip:[587,880,659],air:[247,349,523]
 };
@@ -78,7 +78,7 @@ export function scramble(board,last,late,players,rate=1){
     const n=last.picks[i];
     if(n<0)return;
     const [x,y]=origins[i],[px,py]=points[n],dx=px-x,dy=py-y;
-    const crowd=last.picks.flatMap((k,j)=>k===n?[j]:[]),crash=crowd.length>1;
+    const crowd=last.picks.flatMap((k,j)=>k===n?[j]:[]),crash=!last.earnings[i];
     const spread=(crowd.indexOf(i)-(crowd.length-1)/2)*Math.min(60*size,box.width*.27/crowd.length);
     const hero=players[i].hero,keys=trajectory(hero,dx,dy,spread,crash);
     launch(el,pathOf(keys),1740);
@@ -111,7 +111,12 @@ export function scramble(board,last,late,players,rate=1){
   });
   last.counts.forEach((count,n)=>{
     if(count===0)return;
-    const [x,y]=points[n],hit=count>1;
+    const [x,y]=points[n],hit=!last.earnings.some((v,k)=>v&&last.picks[k]===n);
+    if(count>1&&!hit){
+      const spark=spawn(x,y,"mn-unlocked");
+      launch(spark,[{transform:"scale(.35)",opacity:0},{transform:"scale(.94)",opacity:.95,offset:.35},
+        {transform:"scale(1.42)",opacity:0}],880,695,true);
+    }
     if(!(hit&&crossed!==-1)){
       const burst=spawn(x,y,hit?"mn-pow":"mn-bonus",hit?"BONK!":"+"+last.values[n].toLocaleString("en-US"));
       launch(burst,[{transform:"scale(.25)",opacity:0},{transform:"scale(1.13) rotate(-9deg)",opacity:1,offset:.13},

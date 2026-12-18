@@ -1,4 +1,5 @@
-import {DEAL,splitFor,promiseFor} from "./deals.js";
+import {pickText,outcome,readout,forecastBand} from "./intel.js";
+import {DEAL,splitFor} from "./deals.js";
 import {dealDesk,receipt} from "./party.js";
 import {names,quips,prizes,INTRO,PICK,SHOW,ROUNDS} from "./rules.js";
 import {money,face,loot} from "./views.js";
@@ -10,6 +11,7 @@ export function board(stage,side,practice,still,audio){
   const header=$(".mn-prompt h2"),sub=$(".mn-prompt span"),bar=$(".mn-line i"),balance=$(".mn-balance");
   const slots=all(".mn-slot"),seats=all(".mn-seat"),faces=all(".mn-quip");
   const desk=$(".mn-bargain"),strip=$(".mn-receipt");
+  const bids=all(".mn-bid"),ring=$(".mn-ring small"),resolve=$('[data-mn="resolve"]');
   let stamp,ticked,paid,split,ticket;
   function edit(s,key){
     if(s.deal)return;
@@ -27,7 +29,7 @@ export function board(stage,side,practice,still,audio){
     const p=s.players[i];
     seats[i].querySelector(".mn-voice").innerHTML=s.phase==="pick"&&p.signal>=0?`<span>${loot(p.signal)}<b>Mine!</b></span>`:"";
   }
-  function paint(s,time,choice){
+  function paint(s,time,choice,bid){
     const pick=s.phase==="pick",reveal=s.phase==="reveal",id=s.phase+s.round;
     if(stamp!==id&&stamp?.startsWith("reveal")){
       // A backgrounded tab may return mid-animation. Never move live inputs.
@@ -68,16 +70,18 @@ export function board(stage,side,practice,still,audio){
         slot.classList.remove("mn-bust","mn-scored");
       });
       faces.forEach(b=>b.disabled=!pick||practice);
+      bids.forEach((b,k)=>b.disabled=!pick||k>s.players[side].keys);
       seats.forEach((seat,i)=>{
         const gained=reveal?s.last.earnings[i]:0;
         seat.querySelector(".mn-name strong").textContent=money(s.players[i].score-gained);
         seat.querySelector(".mn-result").innerHTML="";
+        seat.querySelector(".mn-read").innerHTML=reveal?"":readout(s,i);
         seat.classList.remove("mn-won","mn-lost");seat.dataset.said="";
       });
       balance.textContent=money(s.players[side].score-(reveal?s.last.earnings[side]:0));
       if(s.phase==="intro"){
         const bots=s.players.filter(p=>p.bot).length;
-        prompt("Pick it alone to win","Same pick = zero. "+(bots?bots+" computer "+(bots===1?"rival":"rivals")+".":""));
+        prompt("Three keys · Seven rounds","Pick alone or outbid rivals. Tied bids crash."+(bots?" "+bots+" AI.":""));
       }
       if(pick)audio.play(s.round===ROUNDS?"gold":"go");
       if(reveal){
@@ -91,20 +95,14 @@ export function board(stage,side,practice,still,audio){
     slots.forEach((slot,n)=>{
       const selected=pick&&choice===n;
       slot.querySelector(".mn-pick").setAttribute("aria-pressed",String(selected));
-      slot.querySelector(".mn-label").textContent=selected?"Your pick":"";
+      slot.querySelector(".mn-label").textContent=selected?(bid?"Bid · "+bid:"Your pick"):"";
       slot.querySelector(".mn-bluff").setAttribute("aria-pressed",String(pick&&mine.signal===n));
     });
     if(pick){
-      if(practice)prompt("Tap a treasure","Both rivals want the diamond. Try the crown!");
-      else if(s.deal){
-        const peer=side===s.deal.from?s.deal.to:s.deal.from,own=promiseFor(s.deal,side);
-        prompt(choice<0?"Make your pick":(choice===own?"Keeping":"Breaking")+" your word",
-          "You promised "+prizes[own]+" · "+names[s.players[peer].hero]+" promised "+prizes[promiseFor(s.deal,peer)]);
-      }
-      else if(choice<0)prompt(s.round===ROUNDS?"Final round · 2× loot":"Tap a treasure",mine.signal<0?
-        "Only you see your pick. Everyone sees a bluff.":"You say "+prizes[mine.signal]+". Now make a secret pick.");
-      else prompt((choice!==s.choice?"Picking ":"You picked ")+prizes[choice],
-        mine.signal<0?"Only you can see it. Tap to switch.":"You’re telling everyone “"+prizes[mine.signal]+"”");
+      if(practice)resolve.disabled=choice<0;
+      ring.textContent=bid?`${bid} bid · ${mine.keys-bid} left`:`Keys · ${mine.keys} left`;
+      bids.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===bid)));
+      prompt(...pickText(s,side,choice,bid,practice));
     }
     seats.forEach((seat,i)=>{
       const p=s.players[i],voice=seat.querySelector(".mn-voice");
@@ -122,23 +120,22 @@ export function board(stage,side,practice,still,audio){
     paid=true;el.classList.add("mn-settled");
     balance.textContent=money(s.players[side].score);
     slots.forEach((slot,j)=>{
-      const count=h.counts[j];
-      slot.classList.toggle("mn-bust",count>1);slot.classList.toggle("mn-scored",count===1);
-      slot.querySelector(".mn-outcome").textContent=count>1?"Crash ×"+count:count?
-        h.picks.indexOf(j)===side?"Yours!":names[s.players[h.picks.indexOf(j)].hero]:s.round===ROUNDS?"Missed":"Grows next";
+      const count=h.counts[j],winner=h.picks.findIndex((n,i)=>j===n&&h.earnings[i]>0);
+      slot.classList.toggle("mn-bust",count>1&&winner<0);slot.classList.toggle("mn-scored",winner>=0);
+      slot.querySelector(".mn-outcome").textContent=winner>=0?
+        winner===side?"Yours!":names[s.players[winner].hero]:
+        count>1?"Tied bids":s.round===ROUNDS?"Missed":"Grows next";
     });
     seats.forEach((seat,i)=>{
       seat.querySelector(".mn-name strong").textContent=money(s.players[i].score);
-      seat.querySelector(".mn-result").innerHTML=h.picks[i]<0?"No pick":loot(h.picks[i])+(h.earnings[i]?"+"+money(h.earnings[i]):"Crash");
+      seat.querySelector(".mn-read").innerHTML=readout(s,i,true);
+      seat.querySelector(".mn-result").innerHTML=h.picks[i]<0?"No pick":loot(h.picks[i])+(h.earnings[i]?"+"+money(h.earnings[i]):h.earnings.some((v,k)=>v&&h.picks[k]===h.picks[i])?"Outbid":"Crash");
       seat.classList.add(h.earnings[i]?"mn-won":"mn-lost");
     });
-    const rivals=s.players.filter((p,i)=>i!==side&&h.picks[i]===n).map(p=>names[p.hero]);
-    prompt(n<0?"Time’s up!":gain?"All yours! +"+money(gain):"Crash! +0",
-      n<0?"Tap before the timer runs out.":gain?"You were the only one to pick "+prizes[n]+".":
-      rivals.length>2?rivals.length+" other thieves picked "+prizes[n]+" too.":rivals.join(" and ")+" picked "+prizes[n]+" too.");
-    strip.innerHTML=receipt(s,side);
+    prompt(...outcome(s,side));
+    strip.innerHTML=receipt(s,side)||(!practice&&s.preview?forecastBand(s):"");
     if(strip.querySelector(".mn-torn"))audio.play("busted");
-    else if(gain)audio.play("win");else if(n>=0)audio.play("lose");
+    else if(gain)audio.play(h.counts[n]>1?"unlock":"win");else if(n>=0)audio.play("lose");
   }
   function frame(s,time){
     const left=Math.max(0,s.deadline-time),picking=s.phase==="pick",reveal=s.phase==="reveal";
