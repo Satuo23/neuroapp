@@ -21,7 +21,7 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
   }
   function snapshot(r,i){
     return {now:clock(),code:r.code,public:r.public,side:i,version:r.version,
-      count:r.seats.length,away:r.away,state:r.state,signals:r.signals};
+      count:r.seats.length,away:r.away,state:rules.view?rules.view(r.state,i):r.state,signals:r.signals};
   }
   function notify(r){
     r.version++;
@@ -73,6 +73,9 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
     const now=clock();
     if(["create","quick","join"].includes(d.action))return enter(d,address,now);
     const r=rooms.get(d.code);
+    // A peer can leave in the gap between long polls. End that watch
+    // exactly like a pending one, while stale resume attempts still expire.
+    if(!r&&d.action==="watch"&&rules.view)return {closed:true};
     if(!r)fail(410,expired);
     const i=r.seats.findIndex(p=>p.secret===d.secret);
     if(i<0)fail(403,"Your seat has expired. Ask for another invite.");
@@ -108,7 +111,13 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
       if(d.action==="ready"&&d.match===r.state.match&&r.seats.length===2)changed=ready(r.state,i,now);
       if(rules===rift&&d.action==="keys"&&typeof d.keys==="string"&&d.keys.length<=1+Math.floor((now-r.state.opened)/35))
         changed=play(r.state,i,d.turn,d.keys,now);
-      if(rules!==rift&&d.action==="word"&&Array.isArray(d.path))
+      if(rules.command&&d.action==="move"&&d.match===r.state.match&&rules.command(r.state,i,d)){
+        // Motion is visible on the regular simulation tick. An out-of-band
+        // update per click would give the opponent a timing tell.
+        r.active=now;
+        changed=r.state.phase==="end";
+      }
+      if(rules!==rift&&!rules.command&&d.action==="word"&&Array.isArray(d.path))
         changed=play(r.state,i,d.turn,d.path,now);
     }
     if(changed){r.active=now;notify(r);}

@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "2a62f00df6def922",
+  "version": "602cd8b457fbac82",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -116,6 +116,14 @@ self.offlineFiles = {
     "assets/holo-field.svg",
     "assets/holo-mesh.svg",
     "assets/lexical-reactor.js",
+    "assets/masquerade/arena.css",
+    "assets/masquerade/card.webp",
+    "assets/masquerade/duel.js",
+    "assets/masquerade/figures.js",
+    "assets/masquerade/hall.webp",
+    "assets/masquerade/poster.webp",
+    "assets/masquerade/rules.js",
+    "assets/masquerade/scene.js",
     "assets/media/brain.webp",
     "assets/media/clock.mp3",
     "assets/media/cover-kinetic.webp",
