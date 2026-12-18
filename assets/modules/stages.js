@@ -39,12 +39,13 @@ const scenes = [
   { art:"fluency/studio", tint:"#ffc78c", games:[31] },
   { art:"worlds/archive", tint:"#ddc2ff", games:[23,33,34,35,37,38,39] },
   { art:"worlds/station", tint:"#accfff", games:[30] },
-  { art:"worlds/relay", tint:"#ffaed4", games:[4,8] },
+  { art:"worlds/relay", tint:"#ffaed4", games:[8] },
   { art:"flanker/observatory", tint:"#ffc193", games:[2] },
   { art:"night-watch", tint:"#efce91", games:[3] },
-  { art:"field-art/station", tint:"#8fe6db", games:[6] },
+  { art:"expeditions/siege-0", tint:"#87eeff", games:[4] },
+  { art:"expeditions/wild-0", tint:"#8fe6db", games:[6] },
   { art:"raceway/horizon", tint:"#ffbe96", games:[16] },
-  { art:"field-art/optics", tint:"#dcb9ff", games:[17] },
+  { art:"expeditions/forge-0", tint:"#dcb9ff", games:[17] },
   { art:"field-art/vault", tint:"#ffdc96", games:[18] },
   { art:"cargo-dock", tint:"#9cdef9", games:[19] },
   { art:"reactor-chamber", tint:"#ffc68b", games:[29] },
@@ -55,7 +56,7 @@ export function stageStyle(id,cover=false) {
   // URLs in CSS custom properties resolve relative to stages.css.
   const original=scenes.find(s=>s.games.includes(id))||scenes[0];
   const k=[4,16,2,6,29,32].indexOf(id);
-  const art=(cover&&id===16)||k===-1?original.art:"universe/scenario-"+k,tint=original.tint;
+  const art=(cover&&[4,6,16].includes(id))||k===-1?original.art:"universe/scenario-"+k,tint=original.tint;
   return `--panorama:url(./${art}.webp);--tint:${tint}`;
 }
 

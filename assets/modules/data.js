@@ -237,7 +237,7 @@ const rows = [
     1,
     "Choice reaction time",
     "Selecting among more alternatives increases response uncertainty and decision demands.",
-    "Select the symbol that matches the target. The number of alternatives varies.",
+    "Match the central symbol to a tile. Tap the tile or press its number. Three correct matches in each sky light its star.",
     "hick",
   ],
   [

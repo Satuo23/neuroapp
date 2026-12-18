@@ -147,24 +147,3 @@ export function vessel(ship,engine,kind=""){
   const color=(Number.isInteger(engine)&&engines[engine]||engines[0]).color;
   return `<span class="fx-vessel ${kind}" data-ship="${i}" style="--exhaust:${color}" aria-hidden="true"><i class="fx-trail"></i>${sprite(i+4)}</span>`;
 }
-export function bossBoard(index,log,state,prior,day) {
-  const b=bosses[index],w=waveStats(log,index);
-  const end=log.length===8;
-  const entering=log.length===0&&state==="standby";
-  const final=index===2 && prior.slice(0,2).every((t,i)=>waveStats(t,i).clear);
-  const status=end?(w.elite?"Elite crest secured":w.clear?"Boss stopped":"Boss escaped"):w.broken?"Special defence down · Hold both locks":
-    ["Break cloak · 4 in a row","Pierce shields · 3 perfect pairs","6 armour hits · Miss repairs 1"][index];
-  let banner=status;
-  if(final){
-    const all=prior.flat();
-    const {score,crown,contract}=defence(all,day);
-    const task=count(score,contract.goal)+" "+contract.unit;
-    banner=sprite(3)+" Sovereign · "+(end?(crown?"Crown secured":"Escaped"):task+" · Stop Overlord");
-  }
-  const caption=end?(w.elite?"Elite crest":w.clear?"Stopped":"Escaped"):w.broken?"Defence broken":b.power+" "+w.hits+"/"+b.goal;
-  return `<div class="nf-boss wave-${index}${entering?" fx-enter":""}${end&&w.clear?" fx-defeat":""}" style="--hue:${b.color}">
-    <span class="fx-face">${sprite(index)}</span><div><strong>${b.name}</strong><small>${caption}</small></div>
-    <div><small>Hits ${Math.min(6,w.right)}/6 <span>Locks ${w.blocked}/2</span></small><div class="nf-armor">${Array.from({length:6},(_,i)=>'<i class="'+(i<w.right?"lit":"")+'"></i>').join("")}</div></div>
-    </div><div class="fx-skill${final?" fx-final":""}">${banner}</div>`;
-}
-function count(n,goal){return Math.min(n,goal)+"/"+goal;}

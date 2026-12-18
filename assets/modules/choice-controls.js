@@ -65,7 +65,7 @@ export function bindChoiceControls(area, buttons, isReady, signal, {tapOnRelease
     if (gesture?.id !== event.pointerId) return;
     const distance = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y);
     let button = swipedButton(event, 55);
-    // Timed Flanker taps share the swipe release timestamp, including after a previous drag.
+    // Timed taps share the swipe release timestamp, including after a previous drag.
     if (tapOnRelease && gesture.button && distance < 10 &&
         gesture.button.contains(document.elementFromPoint(event.clientX,event.clientY))) {
       button = gesture.button;

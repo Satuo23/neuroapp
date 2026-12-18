@@ -3,7 +3,7 @@ import { homeExtras,eventRow,eventFor,mobileNav,trophyCount,trophyShelf } from "
 import { fleet,loadout } from "./fleet.js";
 import { hangarView,connectHangar,shortLink,missionCard,photoFinish } from "./hangar.js";
 import {victory,connectVictory} from "./victory.js";
-import {campaignResult} from "./campaign.js";
+import {campaignResult,courses} from "./campaign.js";
 import {caseInfo,caseEnding} from "./cases.js";
 import { universeLink,universeView,connectUniverse,expeditionReport } from "./universe.js";
 import { access,canPlay,canRace,plansView,connectPayment,coachPanel,connectCoach } from "./membership.js";
@@ -369,6 +369,10 @@ function loadGameStyle(file) {
   return gameStyles.get(file);
 }
 let studio;
+async function loadExpedition(){
+  const [view]=await Promise.all([import("../expeditions/view.js"), loadGameStyle("expeditions/view.css")]);
+  return view;
+}
 async function loadFlightView() {
   const [flight] = await Promise.all([import("../raceway/flight.js"), loadGameStyle("raceway/flight.css")]);
   return flight;
@@ -424,6 +428,12 @@ async function intro(id) {
     }
     if (route !== requestedRoute) return;
   }
+  let expedition;
+  if (courses[id]) {
+    const requestedRoute = route;
+    try { expedition = await loadExpedition(); } catch { /* Retain the standard briefing offline. */ }
+    if (route !== requestedRoute) return;
+  }
   let flight;
   if (id === 16) {
     const requestedRoute = route;
@@ -441,7 +451,7 @@ async function intro(id) {
     g.modes.map((x) => "<option>" + x + "</option>").join("") +
     "</select></label>";
   shell(
-    (flight ? flight.briefing() : id === 31 ? studio.briefing(g, icon("back",15), icon("play",18)) : flanker ? flanker.flankerBriefing(g, icon("back",15), icon("play",18)) :
+    (expedition ? expedition.briefing(g,l,opts) : flight ? flight.briefing() : id === 31 ? studio.briefing(g, icon("back",15), icon("play",18)) : flanker ? flanker.flankerBriefing(g, icon("back",15), icon("play",18)) :
     '<a class="backlink" href="#/lab/' +
       l.id +
       '">' +
@@ -473,7 +483,7 @@ async function intro(id) {
       '" target="_blank" rel="noreferrer">' +
       ref[0] +
       icon("up", 13) +
-      '</a></details>' + (flight || flanker || id === 31 ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
+      '</a></details>' + (expedition || flight || flanker || id === 31 ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
       icon("sliders", 14) +
       "How to play</div><p>" +
       g.how +
@@ -495,6 +505,7 @@ async function intro(id) {
   if(!assessment && !g.audio)score(g.lab);
   if (flanker) flanker.connectBriefing(root);
   const hangar = [4,16].includes(id) && !assessment ? fleet(career(history())) : null;
+  if (expedition) expedition.connectBriefing(root,id);
   if (flight) flight.connectBriefing(root, hangar ? loadout(hangar,settings).ship : 0);
   if (hangar) root.querySelector(".game-details").insertAdjacentHTML("beforebegin",shortLink(id,hangar));
   if(!assessment && eventFor(id))
@@ -527,7 +538,7 @@ async function intro(id) {
     root.querySelectorAll("#mode,#number-level,#deadline,#topic").forEach(el => el.addEventListener("change",showRecord));
     showRecord();
   }
-  if(id === 4){
+  if(id === 4 && !expedition){
     const mode = root.querySelector("#mode");
     mode.addEventListener("change", () => {
       root.querySelector("#firewall-guide").innerHTML = firewallGuide(mode.value);
@@ -1452,7 +1463,7 @@ document.addEventListener("click", async (e) => {
       opt.assessment = assessment;
     }
     const checkAccess=accounts.user&&access().mode!=="preview";
-    if (!engine || race || checkAccess || voyages[id] || id === 16) {
+    if (!engine || race || checkAccess || voyages[id] || id === 16 || courses[id]) {
       const buttons = [...root.querySelectorAll("[data-start],[data-race]")];
       buttons.forEach(button => { button.disabled = true; });
       if ((games[id - 1].audio || opt.mode.includes("Auditory")) && settings.volume) void unlock();
@@ -1463,7 +1474,7 @@ document.addEventListener("click", async (e) => {
           catch(error){toast(error.message);return;}
         }
         await Promise.all([loadEngine(),loadField(id),id===2 ? loadFlankerView() : null,
-          id === 16 ? loadFlightView() : null]);
+          id === 16 ? loadFlightView() : null,courses[id] ? loadExpedition() : null]);
       } catch {
         toast("Game files could not load. Check your connection and try again.");
         return;

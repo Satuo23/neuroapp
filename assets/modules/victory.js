@@ -6,7 +6,7 @@ import { stageStyle } from "./stages.js";
 import { tiers,xpStep,levelFor } from "./career.js";
 import { raceButton } from "./race-view.js";
 import { journey,sprite,ships } from "./fleet.js";
-import { waveStats,threats } from "./campaign.js";
+import { waveStats,threats,stageRecap } from "./campaign.js";
 
 const P=globalThis.NeuroforgeProgress;
 const pairs={
@@ -228,7 +228,7 @@ export function victory(s,player,plan,metrics,raceReady,fresh,collection){
     <div class="vx-actions">
     ${canPlay(s.game)?`<a href="#/exercise/${s.game}">${icon("play",14)} Play again</a>`:""}
     ${race?`<span class="pace-callout">${raceButton(s)}</span>`:""}
-    ${reveal}</div></section>${unlock&&options.story?`<button class="ft-flight" type="button" data-start="16" data-quick data-fly="${acquired}">${sprite(acquired+4)} ${ships[acquired].name} unlocked · Fly now ${icon("arrow",16)}</button>`:""}
+    ${reveal}</div></section>${stageRecap(s)}${unlock&&options.story?`<button class="ft-flight" type="button" data-start="16" data-quick data-fly="${acquired}">${sprite(acquired+4)} ${ships[acquired].name} unlocked · Fly now ${icon("arrow",16)}</button>`:""}
     ${!options.story?bonus:""}${suggestionView(options)}${options.story?bonus:""}</div>`;
 }
 export function connectVictory(root){

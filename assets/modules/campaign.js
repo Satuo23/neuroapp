@@ -4,6 +4,8 @@ import { bosses, waveStats,stageIndex } from "./fleet.js";
 export { waveStats,stageIndex as sectorIndex };
 export const threats=bosses.slice(0,3).map(x=>x.name);
 export const biomes=["Spore forest","Glass marsh","Eclipse reef"];
+export const specimens=["Skywing","Crystal stag","Sun manta"];
+export const orbits=["Azure dawn","Violet rift","Solar crown"];
 export const planets=["Aster","Caldera","Halo"];
 export const cores=["Seed","Nova","Quasar","Supernova"];
 export function nextCore(bank,phase,correct) {
@@ -15,22 +17,47 @@ export function nextCore(bank,phase,correct) {
 export function banner(values){
   return values.map(({name,score,win})=>`<div class="${win?"obtained":""}">${icon(win?"star":"target",17)}<strong>${name}</strong><span>${score}</span></div>`).join("");
 }
+export const courses={
+  4:{art:"siege",stages:threats},
+  6:{art:"wild",stages:biomes},
+  17:{art:"forge",stages:orbits}
+};
+export function stageResults(id,trials){
+  return courses[id].stages.map((name,i)=>{
+    if(id===4){
+      const w=waveStats(trials.slice(i*8,i*8+8),i);
+      return {name,win:w.clear,score:w.right+"/8 · "+w.blocked+" locks"+(w.elite?" · Elite":""),
+        label:w.elite?"Elite crest":w.clear?"Stopped":"Escaped"};
+    }
+    const stage=trials.filter((_,n)=>stageIndex(n)===i);
+    const hits=stage.filter(t=>t.correct).length;
+    const label=id===6?"Collected":"Star lit";
+    return {name,win:hits>=3,score:hits+"/"+stage.length+" correct",label:hits>=3?label:hits+"/3 toward goal"};
+  });
+}
+export function stageRecap(s){
+  const course=courses[s.game];
+  if(!course||!s.completed||s.assessment)return "";
+  const cards=stageResults(s.game,s.trials).map(({name,win,label},i)=>`<div class="${win?"earned":""}" style="--scene:url(./expeditions/${course.art}-${i}.webp)">
+    <strong>${s.game===6?specimens[i]:name}</strong><span>${icon(win?"star":"target",14)}${label}</span></div>`);
+  return `<div class="vx-stages" data-course="${course.art}">${cards.join("")}</div>`;
+}
+
 export function campaignResult(s,all){
   if(s.assessment||!s.completed)return "";
   const id=s.game,ts=s.trials;
   let title,events=[],note="",detail="";
-  if(id===4){
-    title="City defence";
-    events=threats.map((name,i)=>{
-      const {right,blocked,clear,elite}=waveStats(ts.slice(i*8,i*8+8),i);
-      return {name,win:clear,score:right+"/8 · "+blocked+" locks"+(elite?" · Elite":"")};
-    });
-    note="Stop each boss with six correct decisions and both locks blocked.";
-  }else if(id===16||id===6||id===2){
-    const names=id===16?planets:id===6?biomes:["Departure","Ascent","Approach"];
-    title=id===16?"Planetary flight log":id===6?"Field journal":"Navigation log";
-    const goal=id===6?3:2;
-    note=id===16?"Earn a flight seal with two clean launches per planet.":id===6?"Earn a specimen with three correct scans per biome.":"Lock each waypoint with two correct bearings.";
+  if(courses[id]){
+    events=stageResults(id,ts);
+    title={4:"City defence",6:"Field journal",17:"Star chart"}[id];
+    note={4:"Stop each boss with six correct decisions and both locks blocked.",
+      6:"Earn a specimen with three correct scans per biome.",
+      17:"Three matches in one sky light its star."}[id];
+  }else if(id===16||id===2){
+    const names=id===16?planets:["Departure","Ascent","Approach"];
+    title=id===16?"Planetary flight log":"Navigation log";
+    const goal=2;
+    note=id===16?"Earn a flight seal with two clean launches per planet.":"Lock each waypoint with two correct bearings.";
     events=names.map((name,i)=>{
       const stage=ts.filter((t,n)=>stageIndex(n)===i);
       const score=stage.filter(t=>t.correct).length;

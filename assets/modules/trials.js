@@ -1,14 +1,13 @@
 import {asteroidField, monitor, soundLog, garden} from "./odyssey.js";
-import {bossBoard} from "./fleet.js";
-import {biomes,sectorIndex,waveStats} from "./campaign.js";
+import { firewallTrial, hunterTrial, quantumTrial } from "../expeditions/trials.js";
 import { flankerTrial } from "./flanker.js";
 import "../lexical-reactor.js";
 import "../night-edition.js";
 import { cargoInspection } from "../cargo-inspector.js";
 import { nightWatch } from "../night-watch.js";
-import { firewallCue, seal, pieces, massBoard, balanceResult } from "./game-art.js";
+import { seal, pieces, massBoard, balanceResult } from "./game-art.js";
 import { launchBay, signalFlight, flightResult } from "../raceway/flight.js";
-import { settings, read, write, esc, dayKey, history } from "./data.js";
+import { settings, read, write, esc, history } from "./data.js";
 import {
   vocab,
   translations,
@@ -310,60 +309,8 @@ export function buildTrial(c) {
     }
     case 2:
       return flankerTrial(c, {coin, shuffle});
-    case 4: {
-      const auditory = mode === "Auditory";
-      const waveIndex = Math.floor(n/8);
-      // Each wave includes two traps. Their positions stay fixed if a trial is resumed.
-      if (!c.memory.firewallWaves) c.memory.firewallWaves = [];
-      const packets = c.memory.firewallWaves[waveIndex] ??= shuffle([true,true,true,true,true,true,false,false]);
-      const go = practice ? n===0 : packets[n%8];
-      const duration = practice ? 3000 : Math.max(560, 1510 - (level-1)*123 - waveIndex*100);
-      const score = c.memory.firewallScore || 0;
-      const combo = c.memory.firewallCombo || 0;
-      const {open,locked,high,low}=firewallCue;
-      const prompt = auditory ? "High tone → route. Low tone → wait." : open+" Open → route. "+locked+" Locked → wait.";
-      const symbol = auditory ? "≋" : go ? open : locked;
-      const instruction = go ? "Press Route packet or Space before the gate." : "Wait for the firewall to block it.";
-      const signalLabel = auditory ? "Listen for the pitch" : go ? "Incoming open packet "+open : "Incoming locked packet "+locked;
-      const lane = ri(0,2);
-      const log = (c.memory.bossLog??=[[],[],[]])[waveIndex];
-      // The boss gains a second and then a third data lane each wave.
-      const liveLane=practice?lane:lane%(waveIndex+1);
-      function board(state, message, points=score, chain=combo) {
-        return '<div class="firewall-console '+state+'" style="--flight:'+duration+'ms">'+(practice?'':bossBoard(waveIndex,log,state,c.memory.bossLog,dayKey()))+'<div class="firewall-hud"><b>'+
-          (practice?'Practice '+(n+1)+' / 2':'Wave '+(waveIndex+1)+' / 3')+'</b>'+
-          (practice?'<span>Unscored</span>':'<span>'+points+' pts</span><span>×'+chain+' chain</span>')+'</div>'+
-          '<div class="firewall-lanes" aria-hidden="true">'+[0,1,2].map(i=>'<div><i></i>'+(i===liveLane&&state==="incoming"?'<em>'+symbol+'</em>':'')+'</div>').join('')+
-          '</div><div class="firewall-meter" aria-hidden="true"><i></i></div><p>'+message+'</p></div>';
-      }
-      return {
-        prompt, stim:board("standby","Scanning for packets"), choices:["Route packet"],
-        answer:go?0:-1, auto:duration, target:go, condition:go?"Go signal":"Withhold",
-        feedbackMs:640, explanation:instruction,
-        setup(v) {
-          v.later(ri(230,580),()=>{
-            v.stim(board("incoming",practice?instruction:signalLabel));
-            if(auditory)tone(go?high:low,.22);
-            v.ready();
-          });
-        },
-        reveal(el,rec) {
-          log.push({target:go,correct:rec.correct});
-          const chain = rec.correct ? combo+1 : 0;
-          const earned = rec.correct ? 100+Math.min(50,(chain-1)*10) : 0;
-          c.memory.firewallCombo=chain;
-          c.memory.firewallScore=score+earned;
-          const result=go?(rec.correct?"Packet routed":"Open packet missed"):(rec.correct?"Locked packet blocked":"Locked packet let through");
-          rec.note=result;
-          el.innerHTML=board(rec.correct?"success":"fault",result,score+earned,chain);
-          if(!practice && log.length===8){
-            const w=waveStats(log,waveIndex);
-            return w.elite?"Boss stopped · Elite crest":w.clear?"Boss stopped · District secured":"Boss escaped · Need 6 hits and both locks";
-          }
-          return rec.correct&&!practice?result+" · +"+earned+" pts":result;
-        }
-      };
-    }
+    case 4:
+      return firewallTrial(c,{shuffle,ri});
     case 3:
       return nightWatch(c, {pick, ri});
     case 9: {
@@ -414,46 +361,8 @@ export function buildTrial(c) {
         }
       };
     }
-    case 6: {
-      const shapes = [
-        ["diamond", "M12 2 21 12 12 22 3 12Z"],
-        ["ring", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"],
-        ["delta", "M12 3 23 21 12 17 1 21Z"],
-        ["cross", "M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z"],
-        ["hexagon", "M7 3h10l5 9-5 9H7l-5-9Z"],
-        ["twin chevron", "m3 10 9-7 9 7M3 20l9-7 9 7"],
-        ["split ring", "M8 4a9 9 0 0 0 0 16m8 0a9 9 0 0 0 0-16M12 8v8"]
-      ];
-      const colours = [["cyan","#6ef5fa","C"],["amber","#ffd379","A"],["violet","#d7aaff","V"]];
-      const zone=practice?0:sectorIndex(n);
-      const shape=(level-1+zone*2)%shapes.length, hue=(shape+zone)%colours.length;
-      const scans=c.memory.scans??=[0,0,0];
-      const [cols,rows] = [[4,3],[4,4],[5,4],[5,5],[6,5],[6,6],[7,6]][level-1];
-      const size = cols*rows, exists = c.memory.ghostSignals?.[n] ?? coin(), hit = exists ? ri(0,size-1) : -1;
-      const conjunction = mode === "Conjunction search";
-      const glyph = (s,h) => '<span class="hunter-glyph" style="color:'+colours[h][1]+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[s][1]+'"/></svg>'+(settings.colours?'<sup>'+colours[h][2]+'</sup>':'')+'</span>';
-      const callsign = colours[hue][0]+" "+shapes[shape][0];
-      const contacts = Array.from({length:size},(_,i)=>{
-        const near = conjunction && i!==hit && i%2===0;
-        const s = i===hit || near ? shape : (shape+1+ri(0,Math.min(5,shape)))%shapes.length;
-        const h = near ? (hue+1+ri(0,1))%colours.length : hue;
-        return '<span class="hunter-contact">'+glyph(s,h)+'</span>';
-      });
-      const shuffled = shuffle(contacts.map((html,i)=>({html,target:i===hit})));
-      const board = '<div class="hunter-console" data-biome="'+zone+'"><div class="nf-zone"><b>'+biomes[zone]+'</b><span>Scans · '+Math.min(3,scans[zone])+'/3</span></div><div class="hunter-key">'+glyph(shape,hue)+'<div><small>Target signature</small><strong>'+callsign+'</strong></div><b>LV '+level+'</b></div><div class="hunter-scope" style="--cols:'+cols+'">'+shuffled.map(c=>c.html).join("")+'</div></div>';
-      return binary("Is the target signal present?",board,exists,"Present","Absent",{
-        condition:mode,target:exists,size:size+" items",
-        reveal(stim,rec){
-          if(rec.correct)scans[zone]++;
-          const tally=stim.querySelector(".nf-zone span");
-          tally.textContent=scans[zone]>=3?"Specimen secured":"Scans · "+scans[zone]+"/3";
-          stim.querySelector(".hunter-console").dataset.scan = exists ? "located" : "clear";
-          const index=shuffled.findIndex(c=>c.target);
-          if(index>=0)stim.querySelectorAll(".hunter-contact")[index].classList.add("located");
-          return (rec.correct?"Correct · ":"")+ (exists?"Signal located":"Field clear");
-        }
-      });
-    }
+    case 6:
+      return hunterTrial(c,{shuffle,ri,coin});
     case 7: {
       const total = Math.min(12, 6 + level),
         targets = shuffle(Array.from({ length: total }, (_, i) => i)).slice(
@@ -824,23 +733,8 @@ export function buildTrial(c) {
         },
       };
     }
-    case 17: {
-      const k = Math.min(syms.length,[2, 4, 6][n % 3]+Math.floor((level-1)/2)),
-        opts = shuffle(syms).slice(0, k),
-        a = ri(0, k - 1);
-      return {
-        prompt: "Select the matching symbol",
-        stim: '<div class="optics-bench"><div class="optics-lens">' + seal(opts[a]) + "</div></div>",
-        choices: opts,
-        answer: a,
-        condition: k + " alternatives",
-        reveal(stim, record) {
-          stim.querySelector(".optics-bench").dataset.lock = record.correct ? "matched" : "missed";
-          const target = stim.querySelector(".cipher-seal").getAttribute("aria-label");
-          return record.correct ? "Aligned · " + record.rt + " ms" : "Target was " + target;
-        },
-      };
-    }
+    case 17:
+      return quantumTrial(c,{syms,shuffle,ri});
     case 18: {
       const bank=c.memory.cipher || (c.memory.cipher=shuffle(syms));
       const key=bank.slice(0,Math.min(8,4+Math.floor(level/1.5)));

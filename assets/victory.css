@@ -90,3 +90,21 @@
 body.high-contrast :is(.vx-hero,.vx-card){background:black;border-color:white;--sub:white}
 body.high-contrast .vx-hero:before,body.high-contrast .vx-scene{display:none}
 body.high-contrast .vx-inner{padding:18px}
+
+.vx-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.vx-stages>div{display:grid;align-content:center;gap:6px;min-height:100px;padding:16px 20px;
+  border-radius:13px;border:1px solid #576887;background:linear-gradient(90deg,#051022f5,#06152aad 46%,#08193030),var(--scene) center 27% / cover}
+.vx-stages[data-course="wild"]>div{background-position:center,80% 27%}
+.vx-stages strong{font:700 clamp(18px,1.5vw,24px)/1.1 var(--sans);letter-spacing:-.035em;text-shadow:0 1px 5px #000}
+.vx-stages span{display:flex;gap:6px;align-items:center;font:12px var(--mono);color:#c9d6e6}
+.vx-stages .earned{border-color:#c9aa7187}
+.vx-stages .earned span{color:#ffe0a5}
+@media(max-width:740px){
+  .vx-stages{gap:5px;margin-top:9px}
+  .vx-stages>div{padding:8px 5px;min-height:100px;gap:4px;align-content:end;border-radius:10px;
+    background:linear-gradient(transparent 17%,#020d1eee 75%),var(--scene) center top / cover}
+  .vx-stages strong{font-size:clamp(12px,3.5vw,18px)}
+  .vx-stages span{font:clamp(10px,2.7vw,13px) var(--sans);gap:3px}
+  .vx-stages span svg{width:11px}
+}
+.high-contrast .vx-stages>div{background:#000;border-color:white}

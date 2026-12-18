@@ -1,3 +1,5 @@
+import { courses } from "./campaign.js";
+import { expeditionScreen, expeditionStats, showOutcome } from "../expeditions/view.js";
 import { flightScreen, flightStats } from "../raceway/flight.js";
 import { bindChoiceControls } from "./choice-controls.js";
 import { roundStats, stageStyle, voyages } from "./stages.js";
@@ -444,8 +446,9 @@ export function launch(game, opt, host, onSave, onExit) {
       <i aria-hidden="true">${[0,1,2].map(i=>`<em class="${i<=phase?"on":""}"></em>`).join("")}</i>
       <span>${S.practice?"Practice":game.id===40?"Garden walk":game.id===12?hits*350+" m":game.id===41?hits+" seals":game.id===14?hits+" tracks":game.id===20?hits+" scans":game.id===7?hits+" crossings":game.id===42?hits+" orbits":hits+" cells"}</span></div>`:"";
     const scenic = ![2,3,6,16,17,18,19,29,32].includes(game.id);
-    const drawStats = () => game.id === 16 ? flightStats(S) : ghostTrial ? ghostHud(S) : roundStats(S, measured);
-    host.innerHTML = game.id === 16 ? flightScreen(S, t, drawStats()) :
+    const expedition = courses[game.id];
+    const drawStats = () => expedition ? expeditionStats(S) : game.id === 16 ? flightStats(S) : ghostTrial ? ghostHud(S) : roundStats(S, measured);
+    host.innerHTML = expedition ? expeditionScreen(S,t,drawStats()) : game.id === 16 ? flightScreen(S, t, drawStats()) :
       titlebar() +
       '<section class="sessionpanel panel exercise-screen' + (path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
       badge(S.practice ? "Practice" : opt.assessment ? "Assessment" : opt.mode === "Standard" ? game.ability : opt.mode) +
@@ -489,7 +492,7 @@ export function launch(game, opt, host, onSave, onExit) {
       "</p>";
     wireExit();
     host.querySelector("[data-pause]").onclick = () => pause();
-    const area = host.querySelector(".arena, .ls-play"),
+    const area = host.querySelector(".arena, .ls-play, .ex-play"),
       msg = area.querySelector(".trialmessage"),
       response = area.querySelector("#responses"),
       written = area.querySelector("textarea");
@@ -641,8 +644,10 @@ export function launch(game, opt, host, onSave, onExit) {
       if (t.reveal) {
         const outcome = t.reveal(area.querySelector("#stim"), rec);
         const explanation = S.practice && t.explanation ? '<small>' + esc(t.explanation) + '</small>' : '';
-        response.innerHTML = '<div class="scene-result" role="status"><b>' +
+        const feedback = '<div class="scene-result" role="status"><b>' +
           esc(outcome) + '</b>' + (milestone ? '<small>' + esc(milestone) + '</small>' : '') + explanation + '</div>';
+        if (expedition) showOutcome(area,t,rec,feedback);
+        else response.innerHTML = feedback;
         const practiceDelay = S.practice && auto ? t.practiceTimeoutFeedbackMs : undefined;
         if (t.fork) {
           response.insertAdjacentHTML("beforeend",'<div class="nf-fork"><strong>Which lead will you follow?</strong>'+
@@ -842,7 +847,7 @@ export function launch(game, opt, host, onSave, onExit) {
     }
     if (!t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
       const buttons = [...response.querySelectorAll("[data-choice]")];
-      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:game.id === 2, compass:t.compass});
+      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:game.id === 2 || expedition, compass:t.compass});
     }
     document.addEventListener(
       "keydown",

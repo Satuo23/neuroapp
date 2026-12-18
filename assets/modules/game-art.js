@@ -10,7 +10,7 @@ export function firewallGuide(mode) {
     [auditory ? "↓" : firewallCue.locked, auditory ? "Low tone" : "Locked packet",
       "Wait. The firewall blocks it automatically at the gate."],
   ];
-  return '<p>A packet is the tile moving across one of the three lanes. ' +
+  return '<p>A packet is the glowing tile travelling down a lane. ' +
     (auditory ? "Both packet types use the same tile in Auditory mode. Listen to the pitch." :
       "The symbol on the tile tells you what to do.") +
     '</p><div class="firewall-guide">' + cues.map(([symbol,label,action]) =>
@@ -133,7 +133,6 @@ export function answerArt(game, choice) {
     if (choice === "Repeated event") return '<span class="stream-art hit"><i class="stream-icon">🔁</i> Repeated Event</span>';
     if (choice === "No repeat") return '<span class="stream-art miss"><i class="stream-icon">➔</i> No Repeat</span>';
   }
-  if (game.id === 17) return seal(choice);
   if (game.id === 18) {
     return '<span class="cipher-key-art">Key ' + esc(choice) + '</span>';
   }
