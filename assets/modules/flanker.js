@@ -5,7 +5,6 @@ const directions = ["L","R","U","D"];
 export const directionNames = {L:"Left",R:"Right",U:"Up",D:"Down"};
 const glyphs = {L:"←",R:"→",U:"↑",D:"↓"};
 const compassChoices = [...choices,"↑ Up","↓ Down"];
-const number = value => String(value).padStart(2, "0");
 
 export function flankerArrows(row, layout="line") {
   const middle = Math.floor(row.length / 2);
@@ -16,13 +15,6 @@ export function flankerArrows(row, layout="line") {
   });
   return `<div class="echo-arrows" style="--count:${row.length}" role="img" aria-label="${[...row].map(d => directionNames[d]).join(", ")}">${[...row].map((d,i) =>
     `<span style="--offset:${chart[i]}" aria-hidden="true" class="echo-cell${i === middle ? " echo-centre" : ""}"><i class="echo-arrow" data-dir="${d}">${glyphs[d]}</i></span>`).join("")}</div>`;
-}
-
-function trace(results, total) {
-  return Array.from({length:total}, (_,i) => {
-    if (i < results.length) return `<i class="${results[i] ? "hit" : "miss"}">${results[i] ? "✓" : "×"}</i>`;
-    return `<i${i === results.length ? ' class="current"' : ""}></i>`;
-  }).join("");
 }
 
 export function flankerTrial(c, {coin, shuffle}) {
@@ -61,16 +53,14 @@ export function flankerTrial(c, {coin, shuffle}) {
   const results = memory.flankerTrace ??= [];
   const chain = results.length - results.lastIndexOf(false) - 1;
   return {
-    prompt:"Which way does the centre arrow point?",
+    prompt:"Follow the centre arrow", exposure:exposures[level-1],
     compass, choices:compass ? compassChoices : choices, answer:directions.indexOf(target), condition:aligned ? "Congruent" : "Incongruent", flankerRow:row,formation:layout,
     feedbackMs:400,
-    stim:`<div class="echo-console${compass ? " echo-compass" : ""}"><div class="echo-readouts"><span>Signal <b>${number(index+1)} / ${number(total)}</b></span>
-      <span>Level <b>${level} / 7</b></span><span>Exposure <b>${exposures[level-1]} ms</b></span></div>
-      <div class="echo-scope" data-formation="${layout}"><div class="nf-compass" aria-hidden="true"><b>${["Departure","Ascent","Approach"][index<4?0:index<7?1:2]}</b><span>${layout}</span></div><div class="echo-ruler" aria-hidden="true"></div>
-      <div class="echo-glass">${fleet}<span class="echo-fix" aria-hidden="true">+</span></div>
-      <div class="echo-ruler" aria-hidden="true"></div></div>
-      <div class="echo-trace-footer"><span>Signal trace</span><div class="echo-trace" aria-hidden="true">${trace(results,total)}</div>
-      <b data-echo-score>Chain ×${chain}</b></div></div>`,
+    stim:`<div class="echo-console" data-formation="${layout}">
+      <div class="fp-ruler" aria-hidden="true"><b></b></div>
+      <div class="fp-visor">${fleet}<span class="fp-fix" aria-hidden="true">+</span></div>
+      <div class="fp-instruments"><small>${layout}</small><i aria-hidden="true"></i><small>${exposures[level-1]} ms</small></div>
+    </div>`,
     setup(view) {
       const panel = view.area.querySelector(".echo-console");
       view.ready();
@@ -86,9 +76,7 @@ export function flankerTrial(c, {coin, shuffle}) {
       panel.querySelector(".echo-arrows").removeAttribute("aria-hidden");
       if(!practice)panel.dataset.bearing=target;
       panel.dataset.outcome = record.correct ? "hit" : "miss";
-      panel.querySelector(".echo-trace").innerHTML = trace(results,total);
       const nextChain = record.correct ? chain + 1 : 0;
-      panel.querySelector("[data-echo-score]").textContent = "Chain ×" + nextChain;
       const direction = directionNames[target].toLowerCase();
       if (nextChain > 0 && nextChain % 3 === 0) return `Signal lock ×${nextChain} · ${record.rt} ms`;
       return record.correct ? `Signal read · ${direction} · ${record.rt} ms` : `Missed signal · Centre pointed ${direction}`;

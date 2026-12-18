@@ -32,15 +32,16 @@ export function voyageReward(s){
 
 const scenes = [
   ...Object.entries(voyages).map(([id,[tint]])=>({art:"apex/"+id,tint,games:[+id]})),
-  { art:"worlds/aurora", tint:"#88e2d5", games:[1,5,9,10] },
+  { art:"worlds/aurora", tint:"#88e2d5", games:[1,9,10] },
   { art:"worlds/studio", tint:"#ffc98a", games:[11,13,15,26,27,36] },
   { art:"worlds/gate", tint:"#ffc28c", games:[21] },
   { art:"worlds/prism", tint:"#8de8f1", games:[24,25,28] },
   { art:"fluency/studio", tint:"#ffc78c", games:[31] },
   { art:"worlds/archive", tint:"#ddc2ff", games:[23,33,34,35,37,38,39] },
   { art:"worlds/station", tint:"#accfff", games:[30] },
-  { art:"worlds/relay", tint:"#ffaed4", games:[8] },
-  { art:"flanker/observatory", tint:"#ffc193", games:[2] },
+  { art:"expeditions/rail-0", tint:"#ffcf8a", games:[8] },
+  { art:"expeditions/flightpath-0", tint:"#acdeff", games:[2] },
+  { art:"expeditions/depths-0", tint:"#94ffef", games:[5] },
   { art:"night-watch", tint:"#efce91", games:[3] },
   { art:"expeditions/siege-0", tint:"#87eeff", games:[4] },
   { art:"expeditions/wild-0", tint:"#8fe6db", games:[6] },
@@ -56,7 +57,7 @@ export function stageStyle(id,cover=false) {
   // URLs in CSS custom properties resolve relative to stages.css.
   const original=scenes.find(s=>s.games.includes(id))||scenes[0];
   const k=[4,16,2,6,29,32].indexOf(id);
-  const art=(cover&&[4,6,16].includes(id))||k===-1?original.art:"universe/scenario-"+k,tint=original.tint;
+  const art=(cover&&[2,4,6,16].includes(id))||k===-1?original.art:"universe/scenario-"+k,tint=original.tint;
   return `--panorama:url(./${art}.webp);--tint:${tint}`;
 }
 

@@ -1,5 +1,6 @@
 import {asteroidField, monitor, soundLog, garden} from "./odyssey.js";
 import { firewallTrial, hunterTrial, quantumTrial } from "../expeditions/trials.js";
+import { sonarTrial, railTrial } from "../expeditions/attention.js";
 import { flankerTrial } from "./flanker.js";
 import "../lexical-reactor.js";
 import "../night-edition.js";
@@ -328,39 +329,8 @@ export function buildTrial(c) {
         }
       };
     }
-    case 5: {
-      const q=ri(0,3), names=["Upper left","Upper right","Lower left","Lower right"];
-      const duration=[1350,1050,800,640,510,400,320][level-1];
-      const radius=20+level*2, count=1+Math.floor(level/2);
-      const blips=[];
-      for(let quadrant=0;quadrant<4;quadrant++){
-        const offsets=shuffle([[-6,-7],[6,-7],[-6,7],[6,7]]);
-        for(let k=0;k<count;k++){
-          const x=50+(quadrant%2?1:-1)*radius+offsets[k][0];
-          const y=50+(quadrant>=2?1:-1)*radius+offsets[k][1];
-          const target=quadrant===q && k===0;
-          const symbol=target?"◇":pick(level<3?["○","＋"]:["○","□","△"]);
-          blips.push('<i class="orb-contact" data-echo="'+(target?'diamond':'noise')+'" style="left:'+x+'%;top:'+y+'%">'+symbol+'</i>');
-        }
-      }
-      const board=(state,contacts='',cue='')=>'<div class="orb-map '+state+'"><div class="orb-horizon"></div><div class="orb-reticle">'+(cue||'+')+'</div>'+contacts+'</div>';
-      const field=board('scan',blips.join(''));
-      const cued=mode==="Spatial cueing", cue=cued?(q<2?"↑":"↓"):"+";
-      return {
-        prompt:cued?"Cue marks a half. Locate the diamond.":"Look at the cross. Where does the diamond appear?",
-        stim:board('fix', '',cue), choices:names,answer:q,location:names[q],size:radius+"% offset",
-        setup(v){
-          v.later(550,()=>{
-            v.stim(field);v.ready();
-            v.later(duration,()=>v.stim(board('recall')));
-          });
-        },
-        reveal(el,rec){
-          el.innerHTML=board('resolved',blips.join(''));
-          return (rec.correct?"Located":"Diamond location")+" · "+names[q];
-        }
-      };
-    }
+    case 5:
+      return sonarTrial(c,{ri,shuffle,pick});
     case 6:
       return hunterTrial(c,{shuffle,ri,coin});
     case 7: {
@@ -438,42 +408,8 @@ export function buildTrial(c) {
         },
       };
     }
-    case 8: {
-      const num=ri(level>=4?10:1,[9,17,29,49,69,89,99][level-1]);
-      const interrupted=n%(level<4?3:2)===1;
-      const digits=String(num).padStart(2,"0");
-      const deck = (state,body)=>'<div class="relay-deck '+state+'"><div class="relay-chassis" aria-hidden="true"><i></i><span></span><i></i></div>'+body+'</div>';
-      const live=deck("locked",'<small>Active channel</small><strong class="relay-number">'+digits+'</strong>');
-      const choices=["Odd","Even"];
-      return {
-        prompt:"Is the channel number odd or even?",stim:interrupted?"":live,choices,
-        answer:num%2?0:1,condition:interrupted?"Resumption":"Ongoing",
-        setup(v){
-          function resume(){
-            v.prompt("Is the channel number odd or even?");v.stim(live);v.ready();
-            if(level>=3)v.later([0,0,2300,1850,1480,1150,900][level-1],()=>v.stim(deck("hold","<small>Channel held</small><strong>••</strong>")));
-          }
-          if(!interrupted){resume();return;}
-          const ports=shuffle(["A","B","C","D"]).slice(0,level<3?2:level<6?3:4);
-          const sequence=shuffle(ports).slice(0,level<4?1:level<7?2:3);
-          let step=0;
-          v.prompt("Reconnect the relay, then resume the number rule.");
-          v.stim(deck("reroute",'<small>Reconnect in order</small><strong class="relay-route">'+sequence.join(" → ")+'</strong><div class="relay-ports">'+ports.map(p=>'<button type="button" data-port="'+p+'">'+p+'</button>').join('')+'</div><span class="relay-hint" role="status">Select port '+sequence[0]+'</span>'));
-          v.area.querySelectorAll("[data-port]").forEach(button=>button.onclick=()=>{
-            if(!v.alive())return;
-            const hint=v.area.querySelector(".relay-hint");
-            if(button.dataset.port!==sequence[step]){hint.textContent="Try port "+sequence[step];return;}
-            button.disabled=true;
-            if(++step===sequence.length){resume();return;}
-            hint.textContent="Select port "+sequence[step];
-          });
-        },
-        reveal(el,rec){
-          el.innerHTML=live;
-          return (rec.correct?(interrupted?"Channel recovered":"Channel confirmed"):"Channel review")+" · "+num+" is "+(num%2?"odd":"even");
-        }
-      };
-    }
+    case 8:
+      return railTrial(c,{ri,shuffle});
     case 10: {
       const global = coin() ? "H" : "S",
         local = coin() ? "H" : "S",

@@ -369,8 +369,9 @@ function loadGameStyle(file) {
   return gameStyles.get(file);
 }
 let studio;
-async function loadExpedition(){
-  const [view]=await Promise.all([import("../expeditions/view.js"), loadGameStyle("expeditions/view.css")]);
+async function loadExpedition(id){
+  const [view]=await Promise.all([import("../expeditions/view.js"), loadGameStyle("expeditions/view.css"),
+    courses[id].attention ? loadGameStyle("expeditions/attention.css") : null]);
   return view;
 }
 async function loadFlightView() {
@@ -378,7 +379,7 @@ async function loadFlightView() {
   return flight;
 }
 async function loadFlankerView() {
-  const [view] = await Promise.all([import("./flanker-view.js"), loadGameStyle("flanker/echo.css")]);
+  const [view] = await Promise.all([import("./flanker-view.js"), loadGameStyle("flanker/echo.css"),loadGameStyle("expeditions/attention.css")]);
   return view;
 }
 function trainingOptions(id) {
@@ -431,7 +432,7 @@ async function intro(id) {
   let expedition;
   if (courses[id]) {
     const requestedRoute = route;
-    try { expedition = await loadExpedition(); } catch { /* Retain the standard briefing offline. */ }
+    try { expedition = await loadExpedition(id); } catch { /* Retain the standard briefing offline. */ }
     if (route !== requestedRoute) return;
   }
   let flight;
@@ -440,18 +441,12 @@ async function intro(id) {
     try { flight = await loadFlightView(); } catch { /* Default briefing also works offline. */ }
     if (route !== requestedRoute) return;
   }
-  let flanker;
-  if (id === 2) {
-    const requestedRoute = route;
-    try { flanker = await loadFlankerView(); } catch { /* The standard briefing is available offline. */ }
-    if (route !== requestedRoute) return;
-  }
   const opts =
     '<label class="field"' + (g.modes.length === 1 ? " hidden" : "") + '>Training mode<select id="mode">' +
     g.modes.map((x) => "<option>" + x + "</option>").join("") +
     "</select></label>";
   shell(
-    (expedition ? expedition.briefing(g,l,opts) : flight ? flight.briefing() : id === 31 ? studio.briefing(g, icon("back",15), icon("play",18)) : flanker ? flanker.flankerBriefing(g, icon("back",15), icon("play",18)) :
+    (expedition ? expedition.briefing(g,l,opts) : flight ? flight.briefing() : id === 31 ? studio.briefing(g, icon("back",15), icon("play",18)) :
     '<a class="backlink" href="#/lab/' +
       l.id +
       '">' +
@@ -483,7 +478,7 @@ async function intro(id) {
       '" target="_blank" rel="noreferrer">' +
       ref[0] +
       icon("up", 13) +
-      '</a></details>' + (expedition || flight || flanker || id === 31 ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
+      '</a></details>' + (expedition || flight || id === 31 ? '' : '<section class="panel setup"><div class="eyebrow mint">' +
       icon("sliders", 14) +
       "How to play</div><p>" +
       g.how +
@@ -503,7 +498,6 @@ async function intro(id) {
     "lab/" + l.id,
   );
   if(!assessment && !g.audio)score(g.lab);
-  if (flanker) flanker.connectBriefing(root);
   const hangar = [4,16].includes(id) && !assessment ? fleet(career(history())) : null;
   if (expedition) expedition.connectBriefing(root,id);
   if (flight) flight.connectBriefing(root, hangar ? loadout(hangar,settings).ship : 0);
@@ -1473,8 +1467,8 @@ document.addEventListener("click", async (e) => {
           try{await accounts.request("launch",{owner:accounts.user.id,game:id,race,day:dayKey()});}
           catch(error){toast(error.message);return;}
         }
-        await Promise.all([loadEngine(),loadField(id),id===2 ? loadFlankerView() : null,
-          id === 16 ? loadFlightView() : null,courses[id] ? loadExpedition() : null]);
+        await Promise.all([loadEngine(),loadField(id),
+          id === 16 ? loadFlightView() : null,courses[id] ? loadExpedition(id) : null]);
       } catch {
         toast("Game files could not load. Check your connection and try again.");
         return;

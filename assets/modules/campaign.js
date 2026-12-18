@@ -18,9 +18,12 @@ export function banner(values){
   return values.map(({name,score,win})=>`<div class="${win?"obtained":""}">${icon(win?"star":"target",17)}<strong>${name}</strong><span>${score}</span></div>`).join("");
 }
 export const courses={
+  2:{art:"flightpath",attention:true,stages:["Polar Dawn","Aurora Run","High Orbit"],goal:2,progress:"Waypoint",earned:"Locked"},
+  5:{art:"depths",attention:true,stages:["Sunken Court","Ice Cathedral","Ember Deep"],goal:3,progress:"Species",earned:"Logged"},
+  8:{art:"rail",attention:true,stages:["Maple Pass","Rain District","Star Terminal"],goal:3,progress:"Stamp",earned:"Stamped"},
   4:{art:"siege",stages:threats},
-  6:{art:"wild",stages:biomes},
-  17:{art:"forge",stages:orbits}
+  6:{art:"wild",stages:biomes,goal:3,progress:"Specimen",earned:"Collected"},
+  17:{art:"forge",stages:orbits,goal:3,progress:"Star",earned:"Star lit"}
 };
 export function stageResults(id,trials){
   return courses[id].stages.map((name,i)=>{
@@ -31,8 +34,8 @@ export function stageResults(id,trials){
     }
     const stage=trials.filter((_,n)=>stageIndex(n)===i);
     const hits=stage.filter(t=>t.correct).length;
-    const label=id===6?"Collected":"Star lit";
-    return {name,win:hits>=3,score:hits+"/"+stage.length+" correct",label:hits>=3?label:hits+"/3 toward goal"};
+    const {goal,earned}=courses[id];
+    return {name,win:hits>=goal,score:hits+"/"+stage.length+" correct",label:hits>=goal?earned:hits+"/"+goal+" toward goal"};
   });
 }
 export function stageRecap(s){
@@ -49,15 +52,22 @@ export function campaignResult(s,all){
   let title,events=[],note="",detail="";
   if(courses[id]){
     events=stageResults(id,ts);
-    title={4:"City defence",6:"Field journal",17:"Star chart"}[id];
-    note={4:"Stop each boss with six correct decisions and both locks blocked.",
+    title={2:"Navigation log",4:"City defence",5:"Dive log",6:"Field journal",8:"Station log",17:"Star chart"}[id];
+    note={2:"Lock each waypoint with two correct bearings.",
+      5:"Log a species with three correct scans at its dive site.",
+      8:"Earn a stamp with three correct decisions at each station.",
+      4:"Stop each boss with six correct decisions and both locks blocked.",
       6:"Earn a specimen with three correct scans per biome.",
       17:"Three matches in one sky light its star."}[id];
-  }else if(id===16||id===2){
-    const names=id===16?planets:["Departure","Ascent","Approach"];
-    title=id===16?"Planetary flight log":"Navigation log";
+    if(id===8){
+      const recovered=ts.filter(t=>t.condition==="Resumption");
+      if(recovered.length)note+=" After reconnecting, you got "+recovered.filter(t=>t.correct).length+" of "+recovered.length+" numbers right.";
+    }
+  }else if(id===16){
+    const names=planets;
+    title="Planetary flight log";
     const goal=2;
-    note=id===16?"Earn a flight seal with two clean launches per planet.":"Lock each waypoint with two correct bearings.";
+    note="Earn a flight seal with two clean launches per planet.";
     events=names.map((name,i)=>{
       const stage=ts.filter((t,n)=>stageIndex(n)===i);
       const score=stage.filter(t=>t.correct).length;

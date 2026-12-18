@@ -193,6 +193,8 @@ export function launch(game, opt, host, onSave, onExit) {
       1: "A red word can be printed in blue ink. When the cue asks for ink colour, choose Blue.",
       2: opt.mode === "Compass" ? "For ← ← ↑ ← ←, choose Up. Use any arrow key, tap a direction, or swipe on the scope." : "For ← ← → ← ←, choose Right. The middle arrow determines the answer.",
       3: "Press Respond for X. Other letters pass automatically.",
+      5: opt.mode === "Spatial cueing" ? "The arrow points to the upper or lower half. When the contacts appear, tap the quadrant that contains the diamond." : "Keep looking at the cross. You can tap the sonar screen or choose the quadrant where the diamond appeared.",
+      8: "Classify the number as odd or even. When the signal cuts out, connect the lettered ports in order, then classify the new number. The clock starts when the number appears.",
       6: "Check every candidate for the requested colour and shape before reporting the target absent.",
       7: "Remember locations during the highlight. Keep tracking through movement, then select the original targets.",
       11: "Use the source controls to set a comfortable mix. The end-of-phase tone probe is scored separately from your focus.",
@@ -504,6 +506,7 @@ export function launch(game, opt, host, onSave, onExit) {
           (t.maxWords ? " / " + t.maxWords : "");
       };
     const view = {
+      signal:controller.signal,
       area,
       alive,
       later,
@@ -847,7 +850,7 @@ export function launch(game, opt, host, onSave, onExit) {
     }
     if (!t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
       const buttons = [...response.querySelectorAll("[data-choice]")];
-      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:game.id === 2 || expedition, compass:t.compass});
+      bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:!!expedition, compass:t.compass});
     }
     document.addEventListener(
       "keydown",
