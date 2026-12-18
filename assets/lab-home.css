@@ -89,7 +89,7 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
 .arc-footer{display:flex;align-items:center;flex-wrap:wrap;gap:18px;margin-top:44px;border-top:1px solid var(--rule);padding-top:32px;color:var(--soft);font-size:14px}
 .arc-footer div{margin-right:auto}
 .arc-footer p{margin:6px 0 0}
-.arc-footer b{font:560 17px var(--sans);letter-spacing:-.03em;color:var(--paper)}
+.arc-footer b{display:flex;align-items:center;gap:6px;font:600 18px var(--sans);letter-spacing:-.035em;color:var(--paper)}
 .arc-footer a:hover{color:var(--gold)}
 @keyframes caption-in{from{opacity:.24;transform:translateY(8px)}}
 @media(prefers-reduced-motion:no-preference){

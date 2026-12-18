@@ -1,4 +1,4 @@
-/* NeuroForge // Attention: next-generation presentation layer. Scoped to games 1–6. */
+/* Cereora // Attention: next-generation presentation layer. Scoped to games 1–6. */
 .exercise-screen[data-game="1"]{--nf-tech:#a78bfa;--nf-secondary:#62dff9;--nf-module:"01 / PRISM";}
 .exercise-screen[data-game="2"]{--nf-tech:#55e6f2;--nf-secondary:#3669fa;--nf-module:"02 / VECTOR";}
 .exercise-screen[data-game="3"]{--nf-tech:#6cf4bf;--nf-secondary:#168a84;--nf-module:"03 / SENTINEL";}

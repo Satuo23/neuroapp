@@ -98,17 +98,17 @@ export function toast(msg) {
 const destinations = [
   ["home","Cognitive Lab"], ["multiplayer","Multiplayer"], ["universe","Universe"], ["programme","Programme"], ["analytics","Performance"]
 ];
-const signature = '<img class="nf-mark" width="35" height="36" alt="" src="./assets/arcade/mark.svg">';
+const signature = '<img class="nf-mark" width="38" height="38" alt="" src="./assets/arcade/mark.svg"><img class="cereora-type" width="106" height="22" alt="Cereora" src="./assets/arcade/wordmark.svg">';
 function shell(content, title, active = route) {
   const current = active==="home" && route==="multiplayer" ? "multiplayer" : active.startsWith("lab/") ? "home" : active;
   const primary = destinations.map(([path,name]) =>
     `<a href="#/${path}" ${current===path?'aria-current="page"':""}>${path==="multiplayer"?icon("players",17):""}${name}</a>`
   ).join("");
-  const menu = (cls,label) => `<button class="${cls}" data-action="menu" aria-label="Explore NeuroForge" aria-haspopup="dialog">${label}</button>`;
+  const menu = (cls,label) => `<button class="${cls}" data-action="menu" aria-label="Explore Cereora" aria-haspopup="dialog">${label}</button>`;
   root.innerHTML = `<a class="skiplink" href="#main">Skip to content</a>
     <div class="mainwrap">
       <header class="nf-header" data-current="${esc(active)}">
-        <a class="nf-wordmark" href="#/home">${signature}NeuroForge</a>
+        <a class="nf-wordmark" href="#/home" aria-label="Cereora home">${signature}</a>
         <nav aria-label="Main navigation" class="nf-primary">
           ${primary}${menu("nf-more","More "+icon("chev",14))}
         </nav>
@@ -122,7 +122,7 @@ function shell(content, title, active = route) {
     </div>`+(["home","hangar","profile","universe","programme","analytics"].includes(active)?mobileNav(current):"");
   globalThis.NeuroforgeInstall?.sync();
   document.body.classList.toggle("workspace-home", active === "home");
-  document.title = title + " · NEUROFORGE";
+  document.title = title + " · Cereora";
   document.body.classList.remove("menu-open");
 }
 function explore() {
@@ -132,11 +132,11 @@ function explore() {
     ${group==="Resources"?`<a href="#/settings">${icon("settings",17)}Settings</a>`:""}
   </section>`).join("");
   const player=career(history());
-  const el=modal("Explore NeuroForge",`<p>Train attention, speed and language with short games in the Cognitive Lab.</p>
+  const el=modal("Explore Cereora",`<p>Train attention, speed and language with short games in the Cognitive Lab.</p>
     <nav class="nf-directory" aria-label="Explore">${sections}</nav>
     <div class="sky-shortcuts">${universeLink(player)}${pilotLink(player)}</div>`);
   el.classList.add("nf-explore");
-  el.setAttribute("aria-label","Explore NeuroForge");
+  el.setAttribute("aria-label","Explore Cereora");
   el.addEventListener("click",event=>{
     if(event.target.closest("a"))el.close();
     if(event.target!==el)return;
@@ -214,7 +214,7 @@ function dashboard() {
   context.mastery = player.gamesPlayed;
   homeExtras(context,player,fleet(player));
   context.duels=multiplayer();
-  shell(workspace.render(context), "Cognitive Lab", "home");
+  shell(workspace.render(context), route==="multiplayer" ? "Multiplayer" : "Cognitive Lab", "home");
   workspace.connect(root, context);
   connectMultiplayer(root);
   if(route==="multiplayer") showMultiplayer();
@@ -951,7 +951,7 @@ function missing() {
       "WORKSPACE",
       "Page unavailable",
       "This workspace route could not be found.",
-    ) + link("home", "Return to Cognitive Workspace"),
+    ) + link("home", "Return to Cognitive Lab"),
     "Page unavailable",
   );
 }
@@ -966,7 +966,7 @@ async function duel(page,part){
   const controller=new AbortController();
   stopEvent=()=>controller.abort();
   document.body.classList.remove("workspace-home");
-  document.title=title+" · NeuroForge";
+  document.title=title+" · Cereora";
   root.innerHTML='<p role="status">Opening '+title+'…</p>';
   try{
     if(!duelStyles.has(page))duelStyles.set(page,new Promise((resolve,reject)=>{
@@ -1336,7 +1336,7 @@ function exportCsv() {
     .join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
-  a.download = "neuroforge-training.csv";
+  a.download = "cereora-training.csv";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

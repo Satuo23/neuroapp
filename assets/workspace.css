@@ -211,6 +211,7 @@
 .startup-status {
   margin: min(35vh, 19rem) auto 0;
   text-align: center;
-  color: #a4e5ec;
-  font: 600 1rem system-ui, sans-serif;
+  color: #edce97;
+  font: 500 1rem var(--sans);
 }
+.startup-status img {display:block;margin:0 auto 16px}

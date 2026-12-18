@@ -103,7 +103,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       `<button type="button" aria-label="Feature ${esc(games[id-1].name)}" title="${esc(games[id-1].name)}" data-feature="${i}" aria-pressed="false"></button>`
     ).join("");
     return `<div data-finish="${finish}" class="arc-hub studio-home ${resume?"ft-continuing":""} ${all.length?"returning":""}">
-      <h1 class="sr-only">Cognitive Lab</h1>
+      <h1 class="sr-only">Cereora Cognitive Lab</h1>
       <div class="studio-lead">
         <section class="studio-feature" aria-label="Featured games" aria-roledescription="carousel">
           <div class="arc-spot">
@@ -141,7 +141,7 @@ globalThis.NeuroforgeWorkspace = (() => {
         <button class="arc-line-btn arc-more" data-more>Load more games ${icon("plus",15)}</button></div>
       </section>
       ${extra}
-      <footer class="arc-footer"><div><b>Cognitive Lab</b><p>Short games for focus, speed and language skills.</p></div>
+      <footer class="arc-footer"><div><b><img src="./assets/arcade/mark.svg" alt="" width="25" height="25">Cereora</b><p>Short games for focus, speed and language skills.</p></div>
         <a href="#/profile">Player profile</a><a href="#/history">Training history</a><a href="#/settings">Settings</a>
       </footer>
       </div>`;

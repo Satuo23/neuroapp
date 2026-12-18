@@ -18,6 +18,7 @@ const files = ["index.html", "manifest.webmanifest", ...await filesUnder("credit
 const homeArt = new Set([
   "assets/raceway/silver.webp",
   "assets/arcade/mark.svg",
+  "assets/arcade/wordmark.svg",
 ]);
 const homeScripts = new Set([
   "accounts", "feedback", "install", "media-map", "progress", "start", "workspace",

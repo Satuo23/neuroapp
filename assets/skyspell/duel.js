@@ -18,7 +18,7 @@ const help=`<details class="ss-help"><summary>How to play</summary>
   <p>Use each tile once per word. A word can be scored only once across both crews. Highest total after 60 seconds wins.</p>
 </details>`;
 const flag=i=>`<i class="ss-flag ss-s${i}" aria-hidden="true"></i>`;
-const headline=`<div class="ss-logo">${compass}<div>${wing}<span>NeuroForge</span>${wing}</div>
+const headline=`<div class="ss-logo">${compass}<div>${wing}<span>Cereora</span>${wing}</div>
   <h1>Skyspell</h1><p>Battle for the Crown</p></div>`;
 
 export function enter(root,part,signal){
@@ -302,7 +302,7 @@ export function enter(root,part,signal){
     const url=new URL("#/skyspell/"+room.code,location.href).href;
     const text=op==="copy"?url:room.code;
     try{
-      if(op==="share"&&navigator.share){await navigator.share({url,title:"Skyspell"});return;}
+      if(op==="share"&&navigator.share){await navigator.share({url,title:"Skyspell · Cereora"});return;}
       await navigator.clipboard.writeText(text);
       notice(op==="copy"?"Invite link copied":"Room code copied");
     }catch(err){

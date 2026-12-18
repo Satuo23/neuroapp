@@ -13,7 +13,7 @@ import {fileURLToPath} from 'node:url';
 const app = fileURLToPath(new URL('../server.mjs', import.meta.url));
 
 test('accounts keep independent records and preferences across retries and restarts', async t => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'neuroforge-test-'));
+  const directory = await mkdtemp(path.join(tmpdir(), 'cereora-test-'));
   const reservation = createServer();
   reservation.listen(0, '127.0.0.1');
   await once(reservation, 'listening');
@@ -44,6 +44,19 @@ test('accounts keep independent records and preferences across retries and resta
     await rm(directory, {recursive: true, force: true});
   });
   await start();
+  await t.test('Cereora shares the current site artwork on home and multiplayer entry points', async () => {
+    for (const page of ['/', '/index.html', '/mine', '/mind-heist', '/sunfall']) {
+      const response = await fetch(origin + page);
+      const html = await response.text();
+      assert.equal(response.status, 200);
+      assert.ok(html.includes('property="og:image" content="' + origin + '/assets/arcade/cereora-share.png"'));
+      if (page === '/') {
+        assert.equal(Number(response.headers.get('content-length')), Buffer.byteLength(html));
+        const cached = await fetch(origin + page, {headers: {'If-None-Match':response.headers.get('etag')}});
+        assert.equal(cached.status, 304);
+      }
+    }
+  });
   function post(route, body, cookie = '', from = origin) {
     return fetch(origin + '/api/' + route, {
       method: 'POST', headers: {Origin: from, 'Content-Type': 'application/json', Cookie: cookie}, body: JSON.stringify(body)

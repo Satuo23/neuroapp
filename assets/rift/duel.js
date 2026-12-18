@@ -326,7 +326,7 @@ export function enter(root,part,signal){
     const url=new URL("#/rift/"+room.code,location.href).href;
     const value=what==="code"?room.code:url;
     try{
-      if(what==="share"&&navigator.share){await navigator.share({title:"Rift Duel",text:"Race me in Rift Duel!",url});return;}
+      if(what==="share"&&navigator.share){await navigator.share({title:"Rift Duel · Cereora",text:"Race me in Rift Duel on Cereora!",url});return;}
       await navigator.clipboard.writeText(value);notice(what==="code"?"Code copied":"Invite link copied");
     }catch(err){
       const field=$(".rd-manual");

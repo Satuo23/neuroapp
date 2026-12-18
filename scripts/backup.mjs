@@ -14,7 +14,7 @@ for(const dir of ["assets","credits"]){
 process.umask(0o077);
 const db=new DatabaseSync(source,{readOnly:true});
 const id=new Date().toISOString().replaceAll(":","-")+"-"+randomUUID();
-const output=path.join(destination,"neuroforge-"+id+".sqlite");
+const output=path.join(destination,"cereora-"+id+".sqlite");
 const partial=output+".partial";
 try{
   await mkdir(destination,{recursive:true,mode:0o700});

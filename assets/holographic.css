@@ -1,4 +1,4 @@
-/* NeuroForge / Holographic Lab: universal session skin. All telemetry is derived from scored trials. */
+/* Cereora / Holographic Lab: universal session skin. All telemetry is derived from scored trials. */
 body.in-session{background:#02060e;--panel:#07101c;--line:#284459;--mute:#9cb5cc;--mint:#66e3ff}
 body.in-session #app>aside,body.in-session .mainwrap>header{display:none!important}
 body.in-session .mainwrap{margin-left:0!important;width:100%!important}

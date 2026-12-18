@@ -58,7 +58,7 @@ globalThis.NFassets = {
   "lab2.webp": "./assets/ultra/lab-2.svg",
   "lab3.webp": "./assets/ultra/lab-3.svg",
   "lab4.webp": "./assets/ultra/lab-4.svg",
-  "mark.svg": "./assets/media/mark.svg",
+  "mark.svg": "./assets/arcade/mark.svg",
   "ocean.mp3": "./assets/media/ocean.mp3",
   "rain.mp3": "./assets/media/rain.mp3",
   "space-mono.ttf": "./assets/media/space-mono.woff2"

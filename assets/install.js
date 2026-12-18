@@ -24,7 +24,7 @@ globalThis.NeuroforgeInstall = (() => {
     dialog.setAttribute("aria-labelledby", "arc-install-title");
     let copy;
     if (!["http:", "https:"].includes(location.protocol) || !window.isSecureContext) {
-      copy = "Open the hosted HTTPS version of NeuroForge on your phone to install it on your home screen.";
+      copy = "Open the hosted HTTPS version of Cereora on your phone to install it on your home screen.";
     } else if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
       copy = "In Safari, tap Share, choose Add to Home Screen, then tap Add. If you see Open as Web App, leave it enabled.";
     } else if (/Android/.test(navigator.userAgent)) {
@@ -32,7 +32,7 @@ globalThis.NeuroforgeInstall = (() => {
     } else {
       copy = "Open this page on your phone. In Android Chrome, choose Install app or Add to Home screen from the menu. In iPhone Safari, tap Share, then Add to Home Screen.";
     }
-    dialog.innerHTML = '<img src="./assets/arcade/icon-192.png" alt=""><h2 id="arc-install-title">Install NeuroForge</h2><p></p><button class="arc-line-btn">Got it</button>';
+    dialog.innerHTML = '<img src="./assets/arcade/icon-cereora-192.png" alt=""><h2 id="arc-install-title">Install Cereora</h2><p></p><button class="arc-line-btn">Got it</button>';
     dialog.querySelector("p").textContent = copy;
     dialog.querySelector("button").onclick = () => dialog.close();
     dialog.addEventListener("close", () => dialog.remove(), {once:true});

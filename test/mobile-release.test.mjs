@@ -25,6 +25,32 @@ test("the first-visit offline shell stays within 1 MB and defers audio and game 
   assert.ok(sizes.reduce((sum, size) => sum + size, 0) < 1_000_000);
 });
 
+test("Cereora keeps the original install identity and caches the current launcher icons", async () => {
+  const root = new URL("../", import.meta.url);
+  const read = name => readFile(new URL(name, root), "utf8");
+  const manifest = JSON.parse(await read("manifest.webmanifest"));
+  assert.equal(manifest.id, "./");
+  assert.equal(manifest.start_url, "./index.html#/home");
+  assert.equal(manifest.name, "Cereora");
+  assert.equal(manifest.short_name, "Cereora");
+  assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.sizes === "512x512"));
+  const self = {};
+  runInNewContext(await read("offline-files.js"), {self});
+  const {core} = self.offlineFiles;
+  assert.ok(core.includes("assets/arcade/wordmark.svg"));
+  assert.ok(!core.includes("assets/arcade/cereora-share.png"));
+  const html = await read("index.html");
+  const icons = Array.from(html.matchAll(/<link rel="(?:apple-touch-icon|icon)"[^>]*sizes="([^"]+)" href="([^"]+)"/g),
+    ([,sizes,src]) => ({sizes,src}));
+  assert.deepEqual(icons.map(i => i.sizes).sort(), ["16x16", "180x180", "32x32"]);
+  for (const {src,sizes} of [...manifest.icons, ...icons]) {
+    assert.ok(core.includes(src.replace(/^\.\//, "")), src);
+    const png = await readFile(new URL(src, root));
+    assert.equal(png.toString("ascii", 1, 4), "PNG");
+    assert.equal(png.readUInt32BE(16) + "x" + png.readUInt32BE(20), sizes);
+  }
+});
+
 test("translation draws every pair once per deck in either direction", () => {
   for (const [mode, from, to] of [["Turkish → English",0,1],["English → Turkish",1,0]]) {
     const memory = {}, seen = new Set();

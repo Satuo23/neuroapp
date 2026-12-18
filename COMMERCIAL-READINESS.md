@@ -1,4 +1,4 @@
-# NeuroForge commercial readiness
+# Cereora commercial readiness
 
 ## Current release
 

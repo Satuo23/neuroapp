@@ -77,7 +77,7 @@ export function universeView(c,id) {
   const selected=id!==undefined && /^[0-5]$/.test(id)?Number(id):games[recent-1]?.lab||0;
   const trail=currentTrail(c);
   return `<div class="sky-wrap" style="--trail:${trail<0?"#99e9ff":colour(trail)}">
-   <header><div><div class="sky-caption">${icon("atom",18)} NeuroForge / Star map</div><h1>Universe</h1></div>
+   <header><div><div class="sky-caption">${icon("atom",18)} Cereora / Star map</div><h1>Universe</h1></div>
    <a class="sky-library" href="#/home">${icon("gamepad",16)} Arcade</a></header>
    <div class="sky-frame"><div class="sky-canvas">
     <div class="sky-status"><b>${activeGames.filter(g=>c.gamesPlayed.has(g.id)).length} / ${activeGames.length} games</b> <span>${sectors.filter(w=>w.complete).length} / 6 missions</span></div>

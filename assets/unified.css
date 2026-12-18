@@ -1,4 +1,4 @@
-/* Unified NeuroForge palette. Last-loaded presentation layer; stimulus colours remain task-specific. */
+/* Unified Cereora palette. Last-loaded presentation layer; stimulus colours remain task-specific. */
 :root{--bg:#050b16;--sidebar:#081321;--panel:#0b1727;--line:#29455e;--text:#e9f3ff;--mute:#a5bad0;--mint:#70e2ff;--accent:var(--mint);color-scheme:dark;}
 body{background:radial-gradient(ellipse at 80% 0%,#10233c 0%,#050b16 45%,#030711 90%);min-height:100dvh;color:var(--text);}
 body:not(.in-session) #app>aside{background:linear-gradient(165deg,#0b192b,#050b16 80%);border-color:#28435b;}

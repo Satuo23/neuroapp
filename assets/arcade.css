@@ -35,8 +35,8 @@ body.in-session .exercise-screen[data-game]{border-color:#444653}
 .arc-level b{font:10px var(--mono);letter-spacing:.03em}.arc-level-dots{display:flex;gap:4px}.arc-level-dots i{width:18px;height:4px;background:#555d50}.arc-level-dots i.lit{background:#c4f579}
 .arc-run{padding:15px 19px;border:1px solid #444e39;background:#21271e;border-radius:8px;display:flex;align-items:center;gap:12px;margin-bottom:16px;color:#d4f3b6}
 .arc-run small{display:block;color:#b4beac;font:10px var(--mono);text-transform:uppercase;letter-spacing:.07em}.arc-run strong{font-size:17px}
-#arc-install-dialog{width:min(390px,calc(100vw - 34px));border:1px solid #515349;border-radius:12px;padding:24px;background:#202126;color:#f6f5f6}
-#arc-install-dialog::backdrop{background:#08090cc9}#arc-install-dialog h2{font-size:24px;margin:15px 0 7px}#arc-install-dialog p{line-height:1.55;color:#c4c5ce}#arc-install-dialog img{border-radius:9px;width:48px;image-rendering:pixelated}
+#arc-install-dialog{width:min(390px,calc(100vw - 34px));border:1px solid var(--rule);border-radius:20px;padding:28px;background:var(--surface);color:var(--paper)}
+#arc-install-dialog::backdrop{background:#08090cc9}#arc-install-dialog h2{font-size:24px;margin:15px 0 7px}#arc-install-dialog p{line-height:1.55;color:#c4c5ce}#arc-install-dialog img{width:64px;height:64px}
 body.high-contrast :is(.arc-game,.arc-filters button,.arc-search,.arc-install,.arc-spot){border-color:#d5d5d5}
 @media(max-width:899px){body .header-status{display:flex}.header-status .date,.header-status .divider{display:none}.arc-install{min-height:40px}}
 .arc-install[hidden]{display:none}

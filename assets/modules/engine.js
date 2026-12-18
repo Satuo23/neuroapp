@@ -113,7 +113,7 @@ export function launch(game, opt, host, onSave, onExit) {
       return false;
     }
     if (!(await unlock())) {
-      soundStatus("Audio could not start. Tap Test sound to retry, or open NeuroForge in your browser.");
+      soundStatus("Audio could not start. Tap Test sound to retry, or open Cereora in your browser.");
       return false;
     }
     return true;

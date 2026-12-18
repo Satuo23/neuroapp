@@ -1,4 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 40" fill="#edce97">
-  <path d="M2 34 11 6h5L7 34zm8 0 8-25 9 16L33 6h6l-9 28h-5l-9-15-5 15Z"/>
-  <path d="M27 0c.8 5 1.8 6 6 7-4.2 1-5.2 2-6 7-.8-5-1.8-6-6-7 4.2-1 5.2-2 6-7Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Cereora">
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="37" y1="3" x2="60" y2="96">
+      <stop stop-color="#fff0c3"/><stop offset=".43" stop-color="#f2cf90"/><stop offset="1" stop-color="#d59b55"/>
+    </linearGradient>
+    <linearGradient id="spark" x1=".2" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fff9dd"/><stop offset=".55" stop-color="#ffe5a9"/><stop offset="1" stop-color="#ecb66c"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#gold)" d="M82 16C51 6 19 30 25 61C31 87 64 94 88 68C81 85 65 96 45 95C20 94 1 73 3 47C6 13 47-10 82 16Z"/>
+  <path fill="url(#gold)" d="M31 61C22 31 64 4 87 26C62 18 38 36 31 61Z"/>
+  <path fill="url(#spark)" d="M68 30C71 46 75 50 92 54C75 58 71 62 68 78C65 62 61 58 44 54C61 50 65 46 68 30Z"/>
 </svg>

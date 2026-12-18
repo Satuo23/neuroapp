@@ -55,7 +55,7 @@ export function connectCoach(root,player,refresh,toast){
 }
 export function plansView(part) {
   const a=access(),preview=a.mode==="preview",test=a.mode==="test";
-  const headline=preview?"Explore Pro":a.full?"Your Pro plan":"NeuroForge Pro";
+  const headline=preview?"Explore Pro":a.full?"Your Pro plan":"Cereora Pro";
   const items=[["Daily training","Included","Included"],["Games",coreGames.length+" core","All "+activeGames.length],["Ghost races","1 per day","Unlimited"],["Performance","Basic","Advanced"],["Training plans","Manual","Personalised"],["Worlds","5","5 + Vault"],["Trails","5","5 + Eclipse"]];
   return `<div class="nf-plans"><section class="nf-mast">
     <div class="pilot-kicker">${icon("star",14)} ${preview?"Open preview":test?"Stripe test mode":"Membership"}</div>

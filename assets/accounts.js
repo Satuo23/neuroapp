@@ -6,7 +6,7 @@ globalThis.NeuroforgeAccounts = (() => {
   async function request(route,data){
     const response=await fetch("./api/"+route,{method:data?"POST":"GET",credentials:"same-origin",cache:"no-store",
       headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(10000)});
-    if(!response.headers.get("content-type")?.includes("application/json"))throw Error("Accounts require the NeuroForge server.");
+    if(!response.headers.get("content-type")?.includes("application/json"))throw Error("Accounts require the Cereora server.");
     const result=await response.json();
     if(!response.ok)throw Error(result.error || "The server could not save this change.");
     return result;
@@ -112,7 +112,7 @@ globalThis.NeuroforgeAccounts = (() => {
           <button class="btn primary">Reset password</button><output role="status"></output>
         </form></details>`}
       <h3>Your training data</h3>
-      <p>Guests save sessions on this device. Signed-in players sync records, answers, written reflections and preferences to the NeuroForge server. A login cookie lasts up to 30 days. Unsynced changes can remain on this device until saved. Keep your exports private.</p>
+      <p>Guests save sessions on this device. Signed-in players sync records, answers, written reflections and preferences to the Cereora server. A login cookie lasts up to 30 days. Unsynced changes can remain on this device until saved. Keep your exports private.</p>
       <p>Stripe handles payment details when billing is enabled. The app stores billing references and plan status. Deleting training data does not remove payment records held by Stripe or earlier backups.</p>
       <div class="row-actions"><button class="btn secondary" data-export-account>Download ${user?"account":"guest"} data</button>
       <a href="#/membership" class="btn secondary">Membership</a></div>
@@ -161,7 +161,7 @@ globalThis.NeuroforgeAccounts = (() => {
         }else data=Object.fromEntries(guestKeys.map(k=>[k,JSON.parse(localStorage.getItem("nf."+k)||"null")]));
         const link=document.createElement("a");
         link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-        link.download="NeuroForge-data.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+        link.download="Cereora-data.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
         note.textContent="Download prepared. Store your copy privately.";
       }catch(err){note.textContent=err.message;}
     };

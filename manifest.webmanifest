@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "NeuroForge Cognitive Arcade",
-  "short_name": "NeuroForge",
+  "name": "Cereora",
+  "short_name": "Cereora",
   "description": "A pocket arcade for attention, reaction speed and flexible thinking.",
   "start_url": "./index.html#/home",
   "scope": "./",
@@ -9,8 +9,8 @@
   "background_color": "#0b0d10",
   "theme_color": "#0b0d10",
   "icons": [
-    {"src":"./assets/arcade/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
-    {"src":"./assets/arcade/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
-    {"src":"./assets/arcade/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+    {"src":"./assets/arcade/icon-cereora-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./assets/arcade/icon-cereora-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./assets/arcade/icon-cereora-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
   ]
 }

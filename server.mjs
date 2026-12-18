@@ -252,6 +252,13 @@ async function api(req,res,route){
 }
 setInterval(()=>{for(const table of ['logins','attempts'])db.prepare('DELETE FROM '+table+' WHERE expires<=?').run(Date.now());},900000).unref();
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json','.txt':'text/plain'};
+// Link previews need an absolute URL on both the home page and game invitations.
+// Resolve it from the deployment's configured origin, never from forwarded headers.
+async function appDocument(entry = './assets/start.js') {
+  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const card = './assets/arcade/cereora-share.png';
+  return Buffer.from(html.replace(card, new URL(card, origin).href).replace('./assets/start.js', entry));
+}
 const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'");
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
@@ -264,8 +271,7 @@ const server=http.createServer(async(req,res)=>{
     // A direct launch must also work under an older cache-first worker.
     // The distinct document and entry URL bypass its cached route table.
     if(url.pathname==='/sunfall'||url.pathname==='/mind-heist'||url.pathname==='/mine'){
-      const page=(await readFile(path.join(root,'index.html'),'utf8'))
-        .replace('./assets/start.js',url.pathname==='/sunfall'?'./assets/launch.js':url.pathname==='/mine'?'./assets/mine/launch.js':'./assets/heist/launch.js');
+      const page=await appDocument(url.pathname==='/sunfall'?'./assets/launch.js':url.pathname==='/mine'?'./assets/mine/launch.js':'./assets/heist/launch.js');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       return res.end(req.method==='HEAD'?undefined:page);
     }
@@ -274,14 +280,15 @@ const server=http.createServer(async(req,res)=>{
     const file=path.join(root,name),type=types[path.extname(file)];
     if(!type || name.includes('..'))reject(404,'Not found.');
     const info=await stat(file);if(!info.isFile())reject(404,'Not found.');
-    const etag='W/"'+info.size.toString(16)+'-'+Math.trunc(info.mtimeMs).toString(16)+'"';
+    const page=name==='index.html'?await appDocument():null;
+    const etag=page?'"'+digest(page)+'"':'W/"'+info.size.toString(16)+'-'+Math.trunc(info.mtimeMs).toString(16)+'"';
     res.setHeader('ETag',etag);
     res.setHeader('Cache-Control','no-cache');
     const validators=(req.headers['if-none-match']||'').split(',').map(value=>value.trim());
     if(validators.includes(etag)||validators.includes('*')){res.writeHead(304);return res.end();}
-    res.writeHead(200,{'Content-Type':type,'Content-Length':info.size});
-    if(req.method==='HEAD')res.end();else createReadStream(file).on('error',()=>res.destroy()).pipe(res);
+    res.writeHead(200,{'Content-Type':type,'Content-Length':page?.length??info.size});
+    if(req.method==='HEAD')res.end();else if(page)res.end(page);else createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch(error){if(!res.headersSent)json(res,{error:error.status?error.message:error.code==='ENOENT'?'Not found.':'Request failed.'},error.status||(error.code==='ENOENT'?404:500));else res.destroy();}
 });
 server.requestTimeout=20000;server.headersTimeout=15000;
-server.listen(port,process.env.BIND_HOST||'127.0.0.1',()=>console.log('NeuroForge running at '+origin.origin));
+server.listen(port,process.env.BIND_HOST||'127.0.0.1',()=>console.log('Cereora running at '+origin.origin));

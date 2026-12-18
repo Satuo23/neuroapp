@@ -1,6 +1,14 @@
-# NeuroForge Cognitive Lab
+# Cereora Cognitive Lab
 
-NeuroForge is an installable web arcade with 40 training games and five multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+Cereora is an installable web arcade with 40 training games and five multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+
+## Brand assets
+
+`assets/arcade/mark.svg` and `wordmark.svg` contain the Cereora logo and lettering. The app ships with ready-to-use icons. To regenerate them from the mark, run `node scripts/brand-icons.cjs` in a design environment with Sharp installed, then run `node scripts/update-offline.mjs`. The social preview image loads separately from the first-visit app shell.
+
+Keep the Render service identifier, persistent data path, app ID, cache prefix and browser storage keys stable across releases. They let existing installations update and retain saved training.
+
+To build a current source ZIP from a committed revision, run `git archive --format=zip --output=../Cereora.zip HEAD`. Keep release archives outside the source tree.
 
 ## Multiplayer
 

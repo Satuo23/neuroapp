@@ -27,8 +27,17 @@ body:not(.in-session) .mainwrap>header.nf-header {
 .nf-header :is(a,button),.nf-primary,.nf-tools {display:flex;align-items:center}
 .nf-header :is(a,button),.nf-directory a {text-decoration:none;touch-action:manipulation}
 .nf-header :is(a,button):focus-visible,.nf-explore :focus-visible{outline-color:var(--gold);outline-offset:2px}
-.nf-wordmark {gap:9px;font:650 23px/1 var(--sans);letter-spacing:-1.25px}
-.nf-mark {width:35px;height:36px;color:var(--gold)}
+.nf-wordmark {gap:8px;min-height:44px;flex:none;font:650 23px/1 var(--sans)}
+.nf-mark {width:1.7em;height:1.7em}
+.cereora-type {width:4.6em;height:auto}
+@media (prefers-reduced-motion:no-preference) and (hover:hover){
+  body:not(.reduced-motion) .nf-mark{transition:transform .28s ease,filter .28s ease}
+  body:not(.reduced-motion) .nf-wordmark:hover .nf-mark{transform:rotate(-9deg);filter:drop-shadow(0 0 7px #f4cf8666)}
+}
+@media (forced-colors:active){
+  .nf-wordmark img{display:none}
+  .nf-wordmark::after{content:"Cereora";color:LinkText}
+}
 .nf-primary {gap:clamp(15px,2.5vw,46px);height:100%;overflow:visible}
 .nf-primary :is(a,button) {position:relative;height:100%;font:500 14px var(--sans);color:#b4b7bd;white-space:nowrap}
 .nf-primary :is(a,button):hover,.nf-header .arc-install:hover,.nf-directory a:hover{color:white}
@@ -112,8 +121,7 @@ body:not(.in-session) #arc-install-dialog button{background:var(--gold);border-c
   .nf-header .arc-install span{display:none}
   .nf-header .nf-sign{font-size:13px;padding:0 14px;min-height:36px}
   .nf-header .nf-sign svg{display:none}
-  .nf-wordmark{gap:7px;font-size:20px}
-  .nf-mark{width:30px}
+  .nf-wordmark{gap:6px;font-size:20px}
   .nf-sign span{max-width:4.1em}
 }
 @media(max-width:365px){
