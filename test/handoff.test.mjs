@@ -81,7 +81,18 @@ test('invalid key stops before sending ciphertext',async t=>{
   assert.ok(!fs.existsSync(c.dest));
 });
 
-test('auth, length, tag, stale request and unknown destination protections', async t=>{
+test('stale signed challenge expires before uploading a snapshot', async t=>{
+  const c=setup(t);
+  const now=Date.now();
+  let calls=0;
+  t.mock.method(Date,'now',()=>now+(calls++ ? 180000 : 0));
+  await assert.rejects(c.send);
+  assert.equal(c.status,403);
+  assert.equal(c.uploads,0);
+  assert.ok(!fs.existsSync(c.dest));
+});
+
+test('auth, length, tag and unknown destination protections', async t=>{
   const c=setup(t);
   for (const change of [
     req=>{req.headers['x-cereora-proof']='z'.repeat(64);},

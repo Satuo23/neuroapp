@@ -1,0 +1,67 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import {tmpdir} from 'node:os';
+import {DatabaseSync} from 'node:sqlite';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {retiredSource} from '../scripts/source-cutover.mjs';
+
+function capture(t){
+  let handler;
+  t.mock.method(http,'createServer',fn=>{handler=fn;return {listen(){}};});
+  return async(url,method='GET',host='cereora.com')=>{
+    const response={headers:{},setHeader(k,v){this.headers[k]=v;},
+      writeHead(status,h){this.status=status;Object.assign(this.headers,h);},
+      end(body){this.body=body?.toString();}};
+    await handler({url,method,headers:{host}},response);
+    return response;
+  };
+}
+
+test('retired source redirects visitors and rejects writes even on a replacement disk',async t=>{
+  const call=capture(t);
+  await retiredSource('/unused',0);
+  const visit=await call('/');
+  assert.equal(visit.status,302);
+  assert.equal(visit.headers.Location,'https://cereora.com/');
+  assert.equal((await call('/api/me')).status,503);
+  assert.equal((await call('/api/session','POST')).status,503);
+  assert.equal((await call('/','POST')).status,503);
+});
+
+test('managed launcher requires an existing database and serves only the destination origin',async t=>{
+  const home=fs.mkdtempSync(path.join(tmpdir(),'cereora-runtime-'));
+  const oldMask=process.umask();
+  const keys=['PUBLIC_ORIGIN','CEREORA_CPANEL','NF_SQLITE_ROOMS','RENDER_EXTERNAL_HOSTNAME','DATA_DIR'];
+  const original=new Map(keys.map(k=>[k,process.env[k]]));
+  t.after(()=>{
+    process.umask(oldMask);
+    for(const [key,value] of original)if(value===undefined)delete process.env[key];else process.env[key]=value;
+    fs.rmSync(home,{recursive:true,force:true});
+  });
+  const app=path.join(home,'cereora-runtime','app.cjs');
+  const service=path.join(home,'cereora-service');
+  const file=path.join(service,'data','training.sqlite');
+  fs.mkdirSync(path.dirname(app));
+  fs.mkdirSync(path.dirname(file),{recursive:true});
+  fs.copyFileSync(new URL('../scripts/cpanel-app.cjs',import.meta.url),app);
+  fs.symlinkSync(fileURLToPath(new URL('../',import.meta.url)),path.join(service,'current'),'dir');
+  const call=capture(t);
+  t.mock.method(console,'error',()=>{});
+  await import(pathToFileURL(app));
+  assert.equal((await call('/')).status,503);
+  assert.equal(fs.existsSync(file),false);
+  const seed=new DatabaseSync(file);
+  seed.exec('CREATE TABLE example(id INTEGER);');
+  seed.close();
+  const status=await call('/cereora-runtime/status');
+  assert.equal(status.status,200);
+  assert.equal(JSON.parse(status.body).mode,'live');
+  assert.equal((await call('/api/me')).status,200);
+  assert.equal((await call('/cereora-runtime/api/me')).status,200);
+  assert.equal((await call('/api/me','GET','other.example')).status,404);
+  assert.equal((await call('/cereora-runtime/transfer-in','POST')).status,405);
+  assert.equal(fs.existsSync(path.join(service,'data','rooms.sqlite')),true);
+});

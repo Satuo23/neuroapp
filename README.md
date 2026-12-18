@@ -6,7 +6,7 @@ Cereora is an installable web arcade with 40 training games and five multiplayer
 
 `assets/arcade/mark.svg` and `wordmark.svg` contain the Cereora logo and lettering. The app ships with ready-to-use icons. To regenerate them from the mark, run `node scripts/brand-icons.cjs` in a design environment with Sharp installed, then run `node scripts/update-offline.mjs`. The social preview image loads separately from the first-visit app shell.
 
-Keep the Render service identifier, persistent data path, app ID, cache prefix and browser storage keys stable across releases. They let existing installations update and retain saved training.
+Keep the production hostname, persistent data path, app ID, cache prefix and browser storage keys stable across releases. They let existing installations update and retain saved training.
 
 To build a current source ZIP from a committed revision, run `git archive --format=zip --output=../Cereora.zip HEAD`. Keep release archives outside the source tree.
 
@@ -49,7 +49,7 @@ After round seven, watch the standout jump at half speed or open Awards and Roun
 
 **Play now** starts a solo match. Select your thief to choose a crew size and equip earned outfits. **Practice** has no time limit and never saves results. **Invite friends** opens a private room for two to six people. The host can fill spare seats with computer players. **Find rival** pairs two players automatically.
 
-The server accepts the last private choice received before the round deadline. Rooms run in memory on one server. After twelve seconds without contact a computer takes over, and the original tab can reclaim the seat within thirty-five seconds. A server restart closes open rooms. Completed matches, outfits and best hauls use the adventure save system, separate from training records.
+The server accepts the last private choice received before the round deadline. Production workers share short-lived rooms on one host. After twelve seconds without contact a computer takes over, and the original tab can reclaim the seat within thirty-five seconds. A restart can interrupt a match. Completed matches, outfits and best hauls use the adventure save system, separate from training records.
 
 ## Rift Duel
 
@@ -62,7 +62,24 @@ Open **Rift Duel** in Cognitive Lab or go to `/#/rift`. Guests can play without 
 
 Race through the same runes. Follow the arrows and skip crossed-out symbols. Each miss costs a step. The first to finish scores a star. If time runs out after eight seconds, the player further ahead scores. Equal progress and finishes less than 100 ms apart replay the round. Five stars win the duel.
 
-The server judges online inputs by arrival time, so network latency can affect a close race. For the most even timing, share one screen. Online rooms run in memory on a single Node process. A tab can reclaim its seat after a refresh using session storage. After 12 seconds without contact the server pauses play. It closes the room after 35 seconds without contact, eight minutes of inactivity, an explicit exit or a server restart. Duel scores stay separate from training history and personal records.
+The server judges online inputs by arrival time, so network latency can affect a close race. For the most even timing, share one screen. Rooms use a separate SQLite file on the production host and memory in the default local configuration. A tab can reclaim its seat after a refresh using session storage. After 12 seconds without contact the server pauses play. It closes the room after 35 seconds without contact, eight minutes of inactivity, an explicit exit or a server restart. Duel scores stay separate from training history and personal records.
+
+## Production on VentraIP
+
+[Open Cereora](https://cereora.com/). cPanel runs Node.js 24 through the managed application at `/cereora-runtime`. The domain rules send the homepage, game links, assets and API to that application. Keep other applications under their own paths. The application only opens an existing training database in a private directory outside the document root.
+
+Push changes to `main`. The cPanel schedule checks GitHub at minutes 05, 20, 35 and 50 each hour. A new commit must be a fast-forward and pass the syntax, offline manifest and regression checks. The updater rechecks the branch, switches the release symlink and signals a restart. Failed checks leave the previous release in place. Check the private deploy log and compare the first twelve characters of the Git commit with the `X-Cereora-Release` response header or [application status](https://cereora.com/cereora-runtime/status). Revert faulty changes with a new commit on `main`. Never roll back the training database as part of a code rollback.
+
+The launcher and updater are installed separately from web releases. After reviewing changes to either bootstrap script, install the matching copy in cPanel and restart the application. Keep the application root, release directory, backups and database outside every document root. Only trusted maintainers should have write access to the production branch.
+
+For a verified backup, run the following in the hosting terminal using the configured Node.js 24 environment.
+
+```sh
+cd "$HOME/cereora-service" && \
+  DATA_DIR="$PWD/data" NF_BACKUP_DIR="$PWD/backups" node current/scripts/backup.mjs
+```
+
+Keep verified backups private. To restore, stop the application, preserve the full current data directory including any SQLite sidecars, then restore the verified training snapshot to a clean private data directory. Start the application and check the release, account history and progress before allowing new writes. The separate room database holds transient matches only.
 
 ## Host on a public domain
 
@@ -87,7 +104,7 @@ training.example.com {
 
 The server accepts the host in `PUBLIC_ORIGIN`. On Render it also accepts the service's own `RENDER_EXTERNAL_HOSTNAME` over HTTPS so existing links and installed apps keep working. JSON writes must come from the exact origin serving the request. Keep the original Host when proxying. Set `TRUSTED_PROXY_IP` only to the direct proxy that writes or appends the client address to `X-Forwarded-For`. The default listen address is `127.0.0.1`. Set `BIND_HOST` if the proxy connects over a private container network. Serve the project through the Node handler so private files stay outside the public routes.
 
-The production Blueprint connects `cereora.com` to the existing service. Render redirects `www` to the root. For a separate deployment, change or remove both `domains` and `PUBLIC_ORIGIN` in `render.yaml` first. Players sign in separately at each address to access the same saved account. Guest progress stays in the browser at the address where it was earned.
+The Render Blueprint is historical. Do not provision a fresh copy for the live domain. The previous service redirects visitors to the new homepage and refuses account writes. Check Blueprint management before deleting a service because a later sync can recreate it. Guest progress stays in the browser at the address where it was earned.
 
 ## Player data
 
