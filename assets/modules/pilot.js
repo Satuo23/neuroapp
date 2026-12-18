@@ -1,4 +1,4 @@
-import { games,labs,esc,settings } from "./data.js";
+import { activeGames, games,labs,esc,settings } from "./data.js";
 import { icon } from "./icons.js";
 import { badges,missions,nextMastery,rank,styleFor,styles,tiers,xpStep } from "./career.js";
 import { raceDock,raceHistory } from "./race-view.js";
@@ -41,7 +41,7 @@ function weekPanel(c) {
   const label=()=>day.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
   const from=label();day.setUTCDate(day.getUTCDate()+6);
   const played=new Set(c.runs.filter(s=>globalThis.NeuroforgeProgress.sessionDay(s)>=c.weekStart).map(s=>s.game));
-  const fresh=games.find(g=>!played.has(g.id));
+  const fresh=activeGames.find(g=>!played.has(g.id));
   return `<section class="pilot-panel pilot-week"><div class="pilot-kicker">${icon("calendar",14)} ${from} – ${label()}</div>
     <h2>Weekly missions</h2>
     ${missions.map(m=>{
@@ -70,10 +70,10 @@ function badgeShelf(c) {
 }
 
 function mastery(c) {
-  return `<section class="pilot-shelf"><h2>Game mastery <span>${c.gamesPlayed.size} / 42 played</span></h2>
+  return `<section class="pilot-shelf"><h2>Game mastery <span>${activeGames.filter(g=>c.gamesPlayed.has(g.id)).length} / ${activeGames.length} played</span></h2>
     <p>Bronze starts at 70%, Silver at 85% and Gold at 95%. Earn three Gold runs for Platinum and five across at least three days for Diamond. Guided exercises track days of practice.</p>
     <div class="pilot-filter" aria-label="Filter games">${["All","Attention","Speed","Language","Flexibility","Observer"].map((name,i)=>`<button type="button" data-mastery-filter="${i-1}" aria-pressed="${!i}">${name}</button>`).join("")}</div>
-    <div class="pilot-mastery">${games.slice().sort((a,b)=>(c.gamesPlayed.get(b.id)?.runs||0)-(c.gamesPlayed.get(a.id)?.runs||0)).map(game=>{
+    <div class="pilot-mastery">${activeGames.slice().sort((a,b)=>(c.gamesPlayed.get(b.id)?.runs||0)-(c.gamesPlayed.get(a.id)?.runs||0)).map(game=>{
       const r=c.gamesPlayed.get(game.id);
       const tier=r?.tier||0, color=["#96a8c8","#efa880","#d1e2f6","#ffda83","#88f4dc","#d6abff"][tier];
       return `<a href="#/exercise/${game.id}" data-mastery-lab="${game.lab}" style="--metal:${color}">
@@ -86,7 +86,7 @@ function mastery(c) {
 function collection(c) {
   const current=styleFor(settings.finish,c.level);
   const library=globalThis.NeuroforgeWorkspace;
-  return `<section class="pilot-shelf"><h2>Card finishes</h2><p>Choose how your collection looks in the Cognitive Lab. Each new finish unlocks for all 42 games.</p>
+  return `<section class="pilot-shelf"><h2>Card finishes</h2><p>Choose how your collection looks in the Cognitive Lab. Each new finish unlocks for all ${activeGames.length} games.</p>
     <div class="pilot-styles">${styles.map((style,i)=>{
       const active=current===style,locked=c.level<style.level;
       const g=games[[15,5,17,28][i]],palette=library.cardPalette(g.id);

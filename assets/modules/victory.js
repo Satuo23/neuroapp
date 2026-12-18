@@ -1,4 +1,4 @@
-import { games, esc, dayKey, settings } from "./data.js";
+import { activeGames, games, esc, dayKey, settings } from "./data.js";
 import { sector,worlds } from "./universe.js";
 import { access,canPlay,canRace } from "./membership.js";
 import { icon } from "./icons.js";
@@ -12,8 +12,8 @@ const P=globalThis.NeuroforgeProgress;
 const pairs={
   1:[2,24],2:[6,1],3:[4,6],4:[16,3],5:[6,2],6:[18,2],7:[5,6],8:[24,2],9:[3,40],10:[5,6],
   11:[13,40],12:[14,13],13:[15,12],14:[12,13],15:[36,13],16:[17,4],17:[18,16],18:[19,6],
-  19:[6,18],20:[19,6],21:[16,4],22:[42,18],23:[37,32],24:[26,1],25:[41,24],26:[24,4],
-  27:[24,2],28:[32,24],29:[32,30],30:[32,29],31:[30,29],32:[38,29],33:[37,32],34:[32,29],
+  19:[6,18],20:[19,6],21:[16,4],22:[42,18],23:[33,32],24:[26,1],25:[41,24],26:[24,4],
+  27:[24,2],28:[32,24],29:[32,30],30:[32,29],31:[30,29],32:[38,29],33:[23,32],34:[32,29],
   35:[34,29],36:[33,32],37:[23,32],38:[33,32],39:[29,30],40:[11,2],41:[42,24],42:[41,18]
 };
 const prompts=[
@@ -84,7 +84,7 @@ export function nextGames(s,c,plan,today=dayKey()){
   if(due)reserved.add(due);
   const byNovelty=(a,b)=>Number(seen.has(a))-Number(seen.has(b))||
     (c.gamesPlayed.get(a)?.runs||0)-(c.gamesPlayed.get(b)?.runs||0);
-  const pool=games.map(g=>g.id).filter(id=>id!==39).sort(byNovelty);
+  const pool=activeGames.map(g=>g.id).filter(id=>id!==39).sort(byNovelty);
   const [linked,caption]=skillMatch(s);
   const alternatives=[linked,...pairs[s.game],...pool.filter(i=>games[i-1].lab===games[s.game-1].lab),...pool];
   const skill=caption&&allowed(linked)?linked:alternatives.find(id=>allowed(id)&&!seen.has(id))||alternatives.find(allowed);
@@ -144,7 +144,7 @@ export function suggestionView({picks,progress,total,story,unlock}){
      <div class="vx-scene"></div><div class="vx-inner"><div class="vx-tag">${icon(["focus","atom","calendar"][n],15)} ${esc(tag)} · ${games[id-1].minutes} min</div>
      <h3>${esc(games[id-1].name)}</h3><p>${esc(reason)}</p></div><span class="vx-go">${icon("arrow",17)}</span>
    </a>`).join("")}</div>
-   <div class="vx-links"><a href="#/home">Browse all ${games.length} games ${icon("arrow",15)}</a><button type="button" data-recap>Run details ${icon("analytics",15)}</button></div>
+   <div class="vx-links"><a href="#/home">Browse all ${activeGames.length} games ${icon("arrow",15)}</a><button type="button" data-recap>Run details ${icon("analytics",15)}</button></div>
   </section>`;
 }
 

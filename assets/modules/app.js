@@ -7,7 +7,7 @@ import {campaignResult} from "./campaign.js";
 import {caseInfo,caseEnding} from "./cases.js";
 import { universeLink,universeView,connectUniverse,expeditionReport } from "./universe.js";
 import { access,canPlay,canRace,plansView,connectPayment,coachPanel,connectCoach } from "./membership.js";
-import { availablePlan } from "./entitlements.js";
+import { availablePlan, isActiveGame } from "./entitlements.js";
 import { comparisonPanel, connectTrends, trendGroups } from "./trends.js";
 import { badges, career, styleFor } from "./career.js";
 import { topics, variantFor, raceOptions } from "./races.js";
@@ -18,6 +18,7 @@ import { artFamily, firewallGuide } from "./game-art.js";
 import {
   labs,
   games,
+  activeGames,
   refs,
   domainScience,
   networkNotes,
@@ -77,7 +78,7 @@ const link = (r, label, cls = "secondary") =>
   '<a class="btn ' + cls + '" href="' + href(r) + '">' + label + "</a>";
 const smallLabel = (name, ic = "") =>
   '<div class="eyebrow">' + (ic ? icon(ic, 13) : "") + name + "</div>";
-const count = (n) => games.filter((g) => g.lab === n).length;
+const count = (n) => activeGames.filter((g) => g.lab === n).length;
 const duration = (id) => games[id - 1].minutes;
 const settingsSave = () => {
   write("settings", settings);
@@ -205,7 +206,7 @@ function showMultiplayer() {
 }
 function dashboard() {
   const workspace = globalThis.NeuroforgeWorkspace;
-  const context = { read, write, games, labs, plan: activePlan(), all:history(), progress, icon, esc, art: NFassets };
+  const context = { read, write, games, activeGames, labs, plan: activePlan(), all:history(), progress, icon, esc, art: NFassets };
   const player = career(context.all);
   context.canPlay=canPlay;
   context.finish = styleFor(settings.finish,player.level).id;
@@ -282,7 +283,7 @@ function labPage(id) {
   const i = labs.findIndex((l) => l.id === id);
   if (i < 0) return missing();
   const l = labs[i],
-    gs = games.filter((g) => g.lab === i);
+    gs = activeGames.filter((g) => g.lab === i);
   shell(
     '<div class="lab-banner illustrated-lab" data-art="' + (filter === "audio" && i === 0 ? "sonic" : artFamily(gs[0])) + '" data-lab="' + i + '" style="--lab-art:url(./ultra/lab-' + i + '.svg);--accent:' +
       l.color +
@@ -379,6 +380,10 @@ function trainingOptions(id) {
 async function intro(id) {
   const g = games[id - 1];
   if (!g) return missing();
+  if (!isActiveGame(id)) {
+    return shell(lead("COGNITIVE LAB", "Game retired", "Your past sessions are still in Training History.") +
+      link("home", "Browse games") + link("history", "Training history", "secondary"), "Game retired", "exercise");
+  }
   if (!canPlay(id)) return membership();
   if (!engine) void loadEngine().catch(() => {});
   const l = labs[g.lab],
@@ -783,7 +788,7 @@ function library() {
   libraryList();
 }
 function libraryList() {
-  const list = games.filter((g) =>
+  const list = activeGames.filter((g) =>
     [g.name, g.science, g.ability, refs[g.ref][0], labs[g.lab].name, ...g.modes]
       .join(" ")
       .toLowerCase()
@@ -919,7 +924,7 @@ function settingsPage() {
       icon("up", 13) +
       "</a></div></div>" +
       (globalThis.NeuroforgeInstall.offlineSupported
-        ? '<section class="panel article"><h2>Offline games</h2><p>Save all 42 games, artwork, and listening clips on this device.</p><button type="button" class="btn secondary compact" data-save-library>Save games offline</button><p role="status" class="note" data-offline-status></p></section>'
+        ? '<section class="panel article"><h2>Offline games</h2><p>Save all ' + activeGames.length + ' games, artwork, and listening clips on this device.</p><button type="button" class="btn secondary compact" data-save-library>Save games offline</button><p role="status" class="note" data-offline-status></p></section>'
         : ""),
     "Settings",
   );
@@ -1157,7 +1162,7 @@ async function resultsPage(s) {
               "primary",
             )
           : "") +
-      (finale?"":link("exercise/" + g.id, "Train again", nextAssess || nextPlan ? "outline" : "primary")) +
+      (finale || !isActiveGame(g.id) ? "" : link("exercise/" + g.id, "Train again", nextAssess || nextPlan ? "outline" : "primary")) +
       link("history", "Training history", "secondary") +
       link("home", "Return home", "secondary") +
       "</div>" +
@@ -1388,7 +1393,7 @@ document.addEventListener("click", async (e) => {
     const race = a.hasAttribute("data-race");
     const source = race && history().find(s=>s.id===a.dataset.race);
     const id = race ? source?.game : Number(a.dataset.start);
-    if (!games[id-1]) return;
+    if (!games[id-1] || !isActiveGame(id)) return;
     if(!canPlay(id) || (race && !canRace(id,history()))){
       location.hash="/membership";
       if(race)toast("Free includes one completed ghost race per day.");

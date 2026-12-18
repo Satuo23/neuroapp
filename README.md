@@ -1,6 +1,6 @@
 # NeuroForge Cognitive Lab
 
-NeuroForge is an installable web arcade with 42 training games and five multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+NeuroForge is an installable web arcade with 40 training games and five multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
 
 ## Multiplayer
 

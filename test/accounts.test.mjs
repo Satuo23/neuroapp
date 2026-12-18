@@ -60,6 +60,10 @@ test('accounts keep independent records and preferences across retries and resta
   const cookie = signup.headers.getSetCookie()[0].split(';')[0];
   assert.match(signup.headers.getSetCookie()[0], /HttpOnly/);
   const owner = (await signup.json()).user.id;
+  for (const game of [35,37]) {
+    assert.equal((await post('launch', {owner, game}, cookie)).status, 410);
+  }
+  assert.equal((await post('launch', {owner, game:23}, cookie)).status, 200);
   const session = {id: 'fixture-1', game: 16, mode: 'Visual', date: new Date().toISOString(), seconds: 12, trials: [{correct: true, rt: 304}]};
   const write = () => post('session', {owner, value: session}, cookie);
   assert.equal((await write()).status, 200);

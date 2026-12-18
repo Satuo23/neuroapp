@@ -7,7 +7,7 @@ import * as sunfall from './assets/sunfall/rules.js';
 import {createMine} from './mine.mjs';
 import * as skyspell from './assets/skyspell/rules.js';
 import {createBilling} from './commerce.mjs';
-import {inPlan,dailyRaces} from './assets/modules/entitlements.js';
+import {inPlan,isActiveGame,dailyRaces} from './assets/modules/entitlements.js';
 import {isIP} from 'node:net';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes, randomUUID, scrypt, timingSafeEqual, createHash} from 'node:crypto';
@@ -225,7 +225,9 @@ async function api(req,res,route){
   if(route==='launch'){
     const {full}=billing.membership(user.id);
     const game=data.game;
-    if(!Number.isInteger(game)||game<1||game>42||!inPlan(game,full))reject(403,'A Pro plan is required for this game.');
+    if(!Number.isInteger(game)||game<1||game>42)reject(400,'Choose a valid game.');
+    if(!isActiveGame(game))reject(410,'This game has been retired.');
+    if(!inPlan(game,full))reject(403,'A Pro plan is required for this game.');
     if(data.race&&!full){
       const day=data.day;
       if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!(Math.abs(Date.parse(day+'T12:00:00Z')-Date.now())<27*3600000))reject(400,'Check your device date.');

@@ -5,6 +5,7 @@ import {caseStep,caseNames,caseEnding} from '../assets/modules/cases.js';
 import {coreGames,availablePlan} from '../assets/modules/entitlements.js';
 globalThis.NeuroforgeAccounts={user:null};
 globalThis.matchMedia=()=>({matches:false});
+const {activeGames}=await import('../assets/modules/data.js');
 const {career}=await import('../assets/modules/career.js');
 const {sector,worlds}=await import('../assets/modules/universe.js');
 const {canRace,tailoredPlan}=await import('../assets/modules/membership.js');
@@ -19,7 +20,7 @@ test('five destinations cover the entire library and reward completed training o
   const history=[run(2,1),run(4,2),run(6,1,{assessment:true}),run(6,2,{completed:false})];
   const c=career(history);
   const sectors=worlds.slice(0,5).map((_,i)=>sector(c,i));
-  assert.deepEqual(sectors.flatMap(s=>s.members).sort((a,b)=>a-b),Array.from({length:42},(_,i)=>i+1));
+  assert.deepEqual(sectors.flatMap(s=>s.members).sort((a,b)=>a-b),activeGames.map(g=>g.id));
   assert.ok(sectors.every(s=>s.path.every(i=>coreGames.includes(i)&&s.members.includes(i))));
   assert.equal(sectors[0].next,6);
   assert.equal(sector(career([...history,run(6,3)]),0).complete,true);

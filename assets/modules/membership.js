@@ -1,4 +1,4 @@
-import { games,esc,dayKey,write } from "./data.js";
+import { activeGames, games,esc,dayKey,write } from "./data.js";
 import { icon } from "./icons.js";
 import { coreGames,inPlan,dailyRaces } from "./entitlements.js";
 const accounts=globalThis.NeuroforgeAccounts;
@@ -11,7 +11,7 @@ export function tailoredPlan(player,focus="mix",size=3) {
   const priority=[2,16,29,24,40,6,32,19,4,18,30,42];
   const recent=new Set(player.runs.slice(-3).map(s=>s.game));
   const seenToday=new Set(player.runs.filter(s=>globalThis.NeuroforgeProgress.sessionDay(s)===dayKey()).map(s=>s.game));
-  const candidates=games.filter(g=>canPlay(g.id) && !g.audio && ![9,11,31,35,37,39].includes(g.id)).map(g=>{
+  const candidates=activeGames.filter(g=>canPlay(g.id) && !g.audio && ![9,11,31,39].includes(g.id)).map(g=>{
     const last=player.runs.findLast(s=>s.game===g.id && !s.ghostId);
     const score=last?globalThis.NeuroforgeProgress.grade(last):null;
     const learn=score===null?25:Math.max(0,100-score);
@@ -56,10 +56,10 @@ export function connectCoach(root,player,refresh,toast){
 export function plansView(part) {
   const a=access(),preview=a.mode==="preview",test=a.mode==="test";
   const headline=preview?"Explore Pro":a.full?"Your Pro plan":"NeuroForge Pro";
-  const items=[["Daily training","Included","Included"],["Games",coreGames.length+" core","All "+games.length],["Ghost races","1 per day","Unlimited"],["Performance","Basic","Advanced"],["Training plans","Manual","Personalised"],["Worlds","5","5 + Vault"],["Trails","5","5 + Eclipse"]];
+  const items=[["Daily training","Included","Included"],["Games",coreGames.length+" core","All "+activeGames.length],["Ghost races","1 per day","Unlimited"],["Performance","Basic","Advanced"],["Training plans","Manual","Personalised"],["Worlds","5","5 + Vault"],["Trails","5","5 + Eclipse"]];
   return `<div class="nf-plans"><section class="nf-mast">
     <div class="pilot-kicker">${icon("star",14)} ${preview?"Open preview":test?"Stripe test mode":"Membership"}</div>
-    <h1>${headline}</h1><p>${preview?"All 42 games and Pro features are open during this preview. No payment or subscription is required.":a.full?"Your full arcade, the Celestial Vault and personalised plans are open.":"Train for free, or unlock the full arcade and the Celestial Vault. Review the recurring price and renewal terms in Stripe before paying."}</p>
+    <h1>${headline}</h1><p>${preview?`All ${activeGames.length} games and Pro features are open during this preview. No payment or subscription is required.`:a.full?"Your full arcade, the Celestial Vault and personalised plans are open.":"Train for free, or unlock the full arcade and the Celestial Vault. Review the recurring price and renewal terms in Stripe before paying."}</p>
     ${test?"<p>Test payments only. No real charges.</p>":""}
     ${part==="success"&&!a.full?'<p role="status">Awaiting confirmation from Stripe. Refresh after your payment is confirmed.</p>':part==="cancel"?'<p>Checkout closed. Your plan is unchanged.</p>':""}
     <div class="row-actions">${preview?'<a class="btn primary" href="#/universe/5">Enter the Celestial Vault</a>':!accounts.user?'<a class="btn primary" href="#/account">Sign in to upgrade</a>':

@@ -1,3 +1,5 @@
+import { isActiveGame } from "./entitlements.js";
+
 export const labs = [
   {
     id: "attention",
@@ -449,6 +451,7 @@ export const games = rows.map(
     minutes: { 9: 2, 11: 2, 31: 1, 33: 5, 40: 2 }[i + 1] || 3,
   }),
 );
+export const activeGames = games.filter(g => isActiveGame(g.id));
 export const domainScience = [
   [
     "Dorsal attention and frontoparietal control networks help orient attention and maintain task goals.",

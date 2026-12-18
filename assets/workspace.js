@@ -98,7 +98,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     [32, "Read the clues and uncover the story behind the headlines."],
     [29, "Power the reactor with synonyms, opposites, and words in context."]
   ];
-  function render({games, plan, all, progress, icon, esc, finish, resume, extra, events, duels=""}) {
+  function render({games, activeGames=games, plan, all, progress, icon, esc, finish, resume, extra, events, duels=""}) {
     const selectors = features.map(([id],i) =>
       `<button type="button" aria-label="Feature ${esc(games[id-1].name)}" title="${esc(games[id-1].name)}" data-feature="${i}" aria-pressed="false"></button>`
     ).join("");
@@ -123,7 +123,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       ${duels}
       <section class="arc-library" aria-label="Browse games and events">
         <div class="arc-heading"><div class="arc-tabs">
-          <button data-shelf="games" aria-pressed="true" aria-controls="shelf-games">Game library <span>${games.length}</span></button>
+          <button data-shelf="games" aria-pressed="true" aria-controls="shelf-games">Game library <span>${activeGames.length}</span></button>
           <button data-shelf="events" aria-pressed="false" aria-controls="shelf-events">Special events <span>${events.count}</span></button>
         </div>
         <div class="arc-utilities">
@@ -146,7 +146,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       </footer>
       </div>`;
   }
-  function connect(root,{canPlay,mastery,games,labs,icon,esc,art,read,write,all,progress}) {
+  function connect(root,{canPlay,mastery,games,activeGames=games,labs,icon,esc,art,read,write,all,progress}) {
     const $ = selector=>root.querySelector(selector);
     progress.celebrate(root);
     const batch=8;
@@ -154,7 +154,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     const stored = read("savedGames", []);
     const saved = new Set(Array.isArray(stored) ? stored : []);
     const curated = [6,32,17,4,16,29,2,18];
-    const ordered = [...curated.map(id=>games[id-1]),...games.filter(g=>!curated.includes(g.id))];
+    const ordered = [...curated.map(id=>games[id-1]),...activeGames.filter(g=>!curated.includes(g.id))];
     const input=$(".arc-search input"),grid=$(".arc-grid");
     function save(id) {
       saved.has(id)?saved.delete(id):saved.add(id);

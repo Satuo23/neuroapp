@@ -2,7 +2,7 @@
 
 ## Current release
 
-**Keep `NF_BILLING_MODE=preview` for the public preview.** Preview is the default. It opens all 42 games, personalised plans, advanced comparisons, unlimited ghost races and the Celestial Vault. The server refuses checkout, billing portal and webhook requests in preview. No price or billing credentials are bundled.
+**Keep `NF_BILLING_MODE=preview` for the public preview.** Preview is the default. It opens all 40 games, personalised plans, advanced comparisons, unlimited ghost races and the Celestial Vault. The server refuses checkout, billing portal and webhook requests in preview. No price or billing credentials are bundled.
 
 The proposed Free plan includes 15 games, the six campaigns, five main worlds, daily training, baseline assessment, basic results and one completed ghost race per local day. Pro adds the rest of the library, advanced comparisons, personalised plans, unlimited races, the Vault and its Eclipse trail. The selection and limit are in `assets/modules/entitlements.js`. Existing history remains available after a downgrade. A saved programme temporarily uses its accessible games or a three-game fallback.
 

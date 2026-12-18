@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "7b61a9d15f477fe9",
+  "version": "a7b1b317f327ca43",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",

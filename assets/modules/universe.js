@@ -1,5 +1,5 @@
 import {score} from "./sound.js";
-import { games,labs,settings,write,esc } from "./data.js";
+import { activeGames, games,labs,settings,write,esc } from "./data.js";
 import { icon } from "./icons.js";
 import { access,canPlay } from "./membership.js";
 
@@ -15,7 +15,7 @@ const serial=n=>String(n+1).padStart(2,"0");
 const colour=w=>worlds[w][4];
 export function sector(player,i) {
   const [name,mission,blurb,path,tint,finish]=worlds[i];
-  const members=i===5?path:games.filter(g=>g.lab===i).map(g=>g.id);
+  const members=i===5?path:activeGames.filter(g=>g.lab===i).map(g=>g.id);
   const done=path.map((id,n)=>{
     const r=player.gamesPlayed.get(id);
     return i===4 ? (r?.days.size||0)>n : i===5 ? (r?.tier||0)>=3 : !!r;
@@ -32,7 +32,7 @@ export function currentTrail(c) {
 export function universeLink(c) {
   const n=currentTrail(c);
   return `<a class="sky-link" style="--sky:${n===-1?"#a7e1ff":colour(n)}" href="#/universe">
-    <span class="sky-orb" aria-hidden="true"></span><b>Universe</b><small>${c.gamesPlayed.size} / ${games.length} explored</small>${icon("chev",14)}</a>`;
+    <span class="sky-orb" aria-hidden="true"></span><b>Universe</b><small>${activeGames.filter(g=>c.gamesPlayed.has(g.id)).length} / ${activeGames.length} explored</small>${icon("chev",14)}</a>`;
 }
 const mapDots=Array.from({length:140},(_,i)=>{
   const x=(i*83.91+i*i*3.2)%100,y=(i*57.7+i*i*.35)%100;
@@ -80,7 +80,7 @@ export function universeView(c,id) {
    <header><div><div class="sky-caption">${icon("atom",18)} NeuroForge / Star map</div><h1>Universe</h1></div>
    <a class="sky-library" href="#/home">${icon("gamepad",16)} Arcade</a></header>
    <div class="sky-frame"><div class="sky-canvas">
-    <div class="sky-status"><b>${c.gamesPlayed.size} / ${games.length} games</b> <span>${sectors.filter(w=>w.complete).length} / 6 missions</span></div>
+    <div class="sky-status"><b>${activeGames.filter(g=>c.gamesPlayed.has(g.id)).length} / ${activeGames.length} games</b> <span>${sectors.filter(w=>w.complete).length} / 6 missions</span></div>
     ${chart(sectors,selected,positions,false)}${chart(sectors,selected,mobile,true)}
     ${sectors.map((w,i)=>`<button type="button" data-orbit="${i}" aria-label="${w.name}, ${w.count} of 3" aria-pressed="${i===selected}" class="sky-world ${w.discovered?"awake":""} ${w.complete?"illuminated":""}" style="--x:${positions[i][0]}%;--y:${positions[i][1]}%;--mx:${mobile[i][0]}%;--my:${mobile[i][1]}%;--sky:${w.tint};--delay:-${i*1.6}s">
       <span class="sky-model"><i style="background-position:${i%3*50}% ${i<3?0:100}%"></i></span>
