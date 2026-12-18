@@ -43,7 +43,7 @@ const scenes = [
   { art:"flanker/observatory", tint:"#ffc193", games:[2] },
   { art:"night-watch", tint:"#efce91", games:[3] },
   { art:"field-art/station", tint:"#8fe6db", games:[6] },
-  { art:"raceway/poster", tint:"#ffbe96", games:[16] },
+  { art:"raceway/horizon", tint:"#ffbe96", games:[16] },
   { art:"field-art/optics", tint:"#dcb9ff", games:[17] },
   { art:"field-art/vault", tint:"#ffdc96", games:[18] },
   { art:"cargo-dock", tint:"#9cdef9", games:[19] },

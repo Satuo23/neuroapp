@@ -20,15 +20,6 @@
 #main .firewall-console p{color:#fbeada!important}
 #main .firewall-console.success{box-shadow:inset 0 0 18px #79ffe842}
 #main .firewall-console.fault{box-shadow:inset 0 0 24px #ff35415c}
-#main .race-stage[data-sector=orbit] .gate-view{background-image:linear-gradient(#07143420,#101e3836),url(universe/scenario-1.webp)}
-#main .race-stage .flight-readout{top:45%;z-index:3}
-#main .race-stage .nf-vessel,#main .race-stage .nf-shadow{pointer-events:none;position:absolute;inset:auto auto 13% 50%;width:clamp(76px,20%,142px);transform:translateX(-50%);color:#e9f6ff;filter:drop-shadow(0 8px 10px #0a152d);overflow:visible}
-#main .race-stage .nf-shadow{display:none;color:#cba8ff;left:72%;opacity:.78;filter:drop-shadow(0 0 14px #cfa2ff)}
-#main .race-stage[data-chase] .nf-shadow{display:block}
-#main .race-stage:has(.nf-shadow) .nf-vessel{left:28%}
-.nf-jet{filter:drop-shadow(0 0 4px #60efff)}
-#main .race-stage[data-flight=launched] .nf-jet{transform:scaleY(3);transform-origin:center 86%}
-@keyframes nf-takeoff{10%{translate:0 6px}100%{translate:0 -19vh;scale:.37}}
 @keyframes nf-shield{35%{scale:.85;filter:drop-shadow(0 0 15px #7affe7)}}
 #main .echo-scope[data-formation]{background:linear-gradient(#08182935,#03173245),url(universe/scenario-2.webp) 50% 50% / cover;min-height:clamp(190px,25vw,340px);align-content:center;overflow:hidden}
 #main .echo-glass{background:linear-gradient(90deg,#061726cd,#061a28e8 47%,#051724c9);border:1px solid #b6ffe096;border-radius:10px;min-height:clamp(90px,9vw,130px);box-shadow:inset 0 0 22px #4ee4da23}
@@ -77,8 +68,6 @@ body.in-session .sessionbar[data-cover="32"]:has(+section .detective):before,.nf
 .nf-trophies>div.obtained{color:#ffdc9c;border-color:#a38556;background:linear-gradient(120deg,#3a2a26,#181c30)}
 .nf-trophies span{font-size:13px}
 @media(prefers-reduced-motion:no-preference){
- body:not(.reduced-motion,.high-contrast) #main .race-stage[data-chase=missed] .nf-shadow,body:not(.reduced-motion,.high-contrast) #main .race-stage[data-flight=launched] :is(.nf-vessel,.nf-shadow){animation:nf-takeoff .74s ease-in forwards}
- body:not(.reduced-motion,.high-contrast) #main .race-stage[data-chase=ahead] .nf-shadow,body:not(.reduced-motion,.high-contrast) #main .race-stage[data-chase=behind] .nf-vessel{animation-delay:var(--split,0ms)}
  body:not(.reduced-motion,.high-contrast) .firewall-console.success .nf-drone,body:not(.reduced-motion,.high-contrast) .reactor.evolving .reactor-ring{animation:nf-shield .6s ease}
 }
 @media(max-width:640px){

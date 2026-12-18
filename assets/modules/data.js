@@ -228,7 +228,7 @@ const rows = [
     1,
     "Simple reaction time",
     "Detecting a single unpredictable onset separates stimulus detection from choosing among alternatives.",
-    "Hold while the cockpit reads Hold. When Launch appears, tap the cockpit or press Space. In Auditory mode, launch on the tone. Collect two clean launches per planet to earn all three flight seals.",
+    "Wait while the gate reads Hold. When Launch appears, tap the course or press Space. In Auditory mode, launch on the tone. Collect two clean launches per planet to earn all three flight seals.",
     "hick",
     "Visual|Auditory",
   ],

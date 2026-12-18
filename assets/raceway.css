@@ -1,33 +1,12 @@
-/* Reaction course. The cockpit is also a native launch control. */
-:is([data-cover="16"],[data-game="16"]){--field:url("./raceway/poster.webp")}
-body .introhead[data-cover="16"]{min-height:clamp(200px,25vw,325px);display:flex;flex-direction:column;justify-content:end;align-items:start}
-#main .exercise-screen[data-game="16"] #stim .race-stage{
- display:block;position:relative;isolation:isolate;width:100%;height:clamp(255px,30vw,425px);padding:0;
- border:0;border-radius:inherit;cursor:pointer;overflow:hidden;color:white;background:#19344a;
- font-family:var(--sans);touch-action:manipulation;image-rendering:auto;
-}
-#main .race-stage:focus-visible{outline:3px solid #ffd289;outline-offset:-4px}
-.race-stage:disabled{opacity:1;cursor:default}
-.race-stage .gate-view{background-position:center 51%;transform-origin:50% 50%}
-.race-stage[data-sector=cloud] .gate-view{background-image:linear-gradient(0deg,#08152390,transparent 35%,transparent 70%,#0b193c42),url("./raceway/cloud.webp")}
-.race-stage[data-sector=canyon] .gate-view{background-image:linear-gradient(0deg,#08152390,transparent 35%,transparent 70%,#0b193c42),url("./raceway/canyon.webp")}
-.race-stage[data-sector=orbit] .gate-view{background-image:linear-gradient(0deg,#08152390,transparent 35%,transparent 70%,#0b193c42),url("./raceway/orbit.webp")}
-.sector-head{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sector-head>*{color:white;padding:6px 9px;background:#101b29e6;border:1px solid #ffffff68;border-radius:4px}
-.sector-head strong{font:italic 700 clamp(1rem,2vw,1.4rem)/1 var(--sans)}
-.sector-head small{font:650 .7rem/1.2 var(--mono);text-transform:uppercase;letter-spacing:.07em}
-#main .race-stage .flight-readout{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);display:inline-flex;gap:10px;align-items:center;padding:10px 19px;min-width:115px;justify-content:center;border:2px solid #e1c69c;border-radius:5px;background:#18222ef5;color:#fff2d8;box-shadow:0 6px 15px #0005;font:700 clamp(1.2rem,2.5vw,2rem)/1 var(--sans);letter-spacing:.04em;text-transform:uppercase}
-#main .race-stage[data-flight=signal] .flight-readout{color:#0a261a;background:#adffc9;border-color:#f2ffed}
-#main .race-stage[data-flight=signal] .flight-lamp{background:#1f6239}
-#main .race-stage:is([data-flight=early],[data-flight=missed]) .flight-readout{background:#602e29;color:#fff}
-.race-track{position:absolute;bottom:13px;left:12%;right:12%;display:flex;gap:4px;padding:6px;background:#0b1924bd;border-radius:4px}
-.race-track i{height:5px;flex:1;background:#727d89}.race-track .current{background:white}.race-track .clean{background:#7dffbf}.race-track :is(.missed,.early){background:#ff895e}
-.race-stage[data-flight=launched] .gate-view{animation:circuit-boost .9s cubic-bezier(.38,0,.64,1) both}
-@keyframes circuit-boost{to{transform:scale(1.65);filter:saturate(1.3)}}
-.flight-report{padding:clamp(18px,3.5vw,42px);border-radius:12px;background:linear-gradient(90deg,#0f2133f7,#14283ce6 46%,#162b3b40),url("./raceway/poster.webp") 57% 47%/cover;color:white}
+.flight-report{padding:clamp(18px,3.5vw,42px);border-radius:12px;background:linear-gradient(90deg,#0f2133f7,#14283ce6 46%,#162b3b40),url("./raceway/horizon.webp") 57% 47%/cover;color:white}
 .flight-report small,.flight-stats span{font:.72rem/1.4 var(--mono);color:#f8ddc5}
 .flight-report h1{font:italic 750 clamp(2.4rem,6vw,4.8rem)/1 var(--sans);letter-spacing:-.065em;margin:8px 0 18px}
 .flight-stats{display:flex;flex-wrap:wrap;gap:8px 25px}.flight-stats div{display:grid}.flight-stats b{font:650 clamp(1.25rem,2.3vw,2rem)/1.2 var(--sans)}
-@media(max-width:600px){#main .exercise-screen[data-game="16"] #stim .race-stage{height:235px}.flight-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){.race-stage .gate-view{animation:none!important}}
-body.reduced-motion .race-stage .gate-view{animation:none!important}
+@media(max-width:600px){.flight-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:701px) {
+  #main [data-victory="16"] .vx-actions .vx-collect {
+    top:auto;right:3%;bottom:7%;width:clamp(58px,6vw,80px);
+    transform:none;background:#06132ce6;
+    box-shadow:0 0 0 4px #ffdb8326,0 0 22px #ffda8045;
+  }
+}

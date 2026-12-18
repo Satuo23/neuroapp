@@ -1,3 +1,4 @@
+import { flightScreen, flightStats } from "../raceway/flight.js";
 import { bindChoiceControls } from "./choice-controls.js";
 import { roundStats, stageStyle, voyages } from "./stages.js";
 import { artFamily, answerArt, firewallCue, firewallGuide } from "./game-art.js";
@@ -193,7 +194,7 @@ export function launch(game, opt, host, onSave, onExit) {
       6: "Check every candidate for the requested colour and shape before reporting the target absent.",
       7: "Remember locations during the highlight. Keep tracking through movement, then select the original targets.",
       11: "Use the source controls to set a comfortable mix. The end-of-phase tone probe is scored separately from your focus.",
-      16: "The delay is intentionally unpredictable. Press Respond when the launch signal appears or the tone sounds.",
+      16: "The delay is intentionally unpredictable. Tap anywhere on the course or press Space when the launch signal appears or the tone sounds.",
       21: "Keep looking at the same location. Choose the two digits in the order they appeared.",
       27: "In combined trials, the correct answer includes both the visual shape and the presence or absence of a tone.",
       30: "Choose the node most closely related to the central concept. Use the numbered nodes or keys 1–3. A new concept appears after each response review.",
@@ -443,8 +444,8 @@ export function launch(game, opt, host, onSave, onExit) {
       <i aria-hidden="true">${[0,1,2].map(i=>`<em class="${i<=phase?"on":""}"></em>`).join("")}</i>
       <span>${S.practice?"Practice":game.id===40?"Garden walk":game.id===12?hits*350+" m":game.id===41?hits+" seals":game.id===14?hits+" tracks":game.id===20?hits+" scans":game.id===7?hits+" crossings":game.id===42?hits+" orbits":hits+" cells"}</span></div>`:"";
     const scenic = ![2,3,6,16,17,18,19,29,32].includes(game.id);
-    const drawStats = () => ghostTrial ? ghostHud(S) : roundStats(S, measured);
-    host.innerHTML =
+    const drawStats = () => game.id === 16 ? flightStats(S) : ghostTrial ? ghostHud(S) : roundStats(S, measured);
+    host.innerHTML = game.id === 16 ? flightScreen(S, t, drawStats()) :
       titlebar() +
       '<section class="sessionpanel panel exercise-screen' + (path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="sessionmeta">' +
       badge(S.practice ? "Practice" : opt.assessment ? "Assessment" : opt.mode === "Standard" ? game.ability : opt.mode) +
@@ -488,7 +489,7 @@ export function launch(game, opt, host, onSave, onExit) {
       "</p>";
     wireExit();
     host.querySelector("[data-pause]").onclick = () => pause();
-    const area = host.querySelector(".arena"),
+    const area = host.querySelector(".arena, .ls-play"),
       msg = area.querySelector(".trialmessage"),
       response = area.querySelector("#responses"),
       written = area.querySelector("textarea");
@@ -633,7 +634,7 @@ export function launch(game, opt, host, onSave, onExit) {
       const milestone = leveledUp ? 'Level up · Level ' + S.level : '';
       host.querySelector(".round-footer").innerHTML = drawStats();
       const bar = host.querySelector(".progressline i");
-      if (game.id !== 9) bar.style.width = (100 * (S.index + 1) / S.total) + "%";
+      if (bar && game.id !== 9) bar.style.width = (100 * (S.index + 1) / S.total) + "%";
       S.phase = "feedback";
       const pauseButton = host.querySelector("[data-pause]");
       if (pauseButton) pauseButton.disabled = true;

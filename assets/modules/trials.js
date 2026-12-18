@@ -6,7 +6,8 @@ import "../lexical-reactor.js";
 import "../night-edition.js";
 import { cargoInspection } from "../cargo-inspector.js";
 import { nightWatch } from "../night-watch.js";
-import { firewallCue, seal, pieces, massBoard, launchBay, signalFlight, flightResult, balanceResult } from "./game-art.js";
+import { firewallCue, seal, pieces, massBoard, balanceResult } from "./game-art.js";
+import { launchBay, signalFlight, flightResult } from "../raceway/flight.js";
 import { settings, read, write, esc, dayKey, history } from "./data.js";
 import {
   vocab,
@@ -791,7 +792,7 @@ export function buildTrial(c) {
     case 16: {
       let onset = false;
       return {
-        prompt: mode === "Auditory" ? "Hold until the tone, then tap" : "Hold until Launch, then tap",
+        prompt: mode === "Auditory" ? "Tap on the tone" : "Tap on Launch",
         stim: launchBay(c),
         reveal: (el,rec) => flightResult(el,rec,c.memory,c.opt.ghost?.trials[n]),
         choices: ["Respond"],
@@ -813,7 +814,7 @@ export function buildTrial(c) {
           v.later(ri(Math.max(500,1100-90*(level-1)),3200+140*(level-1)), () => {
             onset = true;
             if (mode === "Auditory") tone(520, 0.2);
-            signalFlight(v.area.querySelector(".launch-bay"));
+            signalFlight(v.area.querySelector(".race-stage"));
             v.prompt("Launch now");
             v.resetTime();
             if (!practice && !c.opt.assessment && level > 1) {

@@ -55,10 +55,7 @@
 .fx-step svg{background:#0a0f21d9;border-radius:50%;box-sizing:content-box;padding:10px}
 .fx-hub a:hover,.fx-link:hover{filter:brightness(1.18);text-decoration:underline}
 .fx-hub :focus-visible,.fx-link:focus-visible{outline:3px solid white;outline-offset:3px}
-#main .race-stage .fx-vessel{width:clamp(57px,15%,108px);bottom:12%;z-index:2}
-#main .race-stage .fx-trail{height:22%}
-#main .race-stage[data-flight=launched] .fx-trail,#main .race-stage[data-chase=missed] .nf-shadow .fx-trail{height:112%}
-#main .race-stage .nf-shadow .fx-sprite,.fx-ghost .fx-sprite{filter:hue-rotate(40deg) saturate(.7) drop-shadow(0 0 5px #ab91fe)}
+.fx-ghost .fx-sprite{filter:hue-rotate(40deg) saturate(.7) drop-shadow(0 0 5px #ab91fe)}
 .fx-photo{display:block;--scene:url("./raceway/orbit.webp");padding:24px}
 #main .fx-photo h2{margin:6px 0 16px}
 .fx-lane{position:relative;background:linear-gradient(90deg,#050c1baf,#0a152484),repeating-linear-gradient(120deg,transparent 0 42px,#eaffff36 43px 45px);height:83px;padding-left:12px;margin:4px 0;border-bottom:1px solid #8291b3}

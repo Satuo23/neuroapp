@@ -1,0 +1,431 @@
+/* Lightspeed briefing */
+.ls-poster {
+  --ice:#a4e8ff;
+  position:relative;
+  isolation:isolate;
+  background:#040e20;
+  border:1px solid #7795b352;
+  border-radius:22px;
+  overflow:hidden;
+  color:white;
+  padding:clamp(28px,4vw,62px) clamp(28px,4.5vw,76px) 0;
+}
+.ls-poster::before {
+  content:"";
+  position:absolute;
+  inset:0 0 34px;
+  z-index:-1;
+  background:linear-gradient(0deg,#040e20,transparent 30%),
+    linear-gradient(90deg,#040d1ed9,transparent 52%),url("./horizon.webp") center/cover;
+}
+.ls-copy {display:grid;justify-items:start;align-content:center;min-height:clamp(315px,26vw,465px);padding-bottom:36px}
+.ls-eyebrow,.ls-route small,.ls-switch span {
+  text-transform:uppercase;
+  font:400 12px/1.3 var(--mono);
+  letter-spacing:.14em;
+  color:var(--ice);
+}
+.ls-eyebrow {display:flex;align-items:center;gap:12px}
+.ls-stripes {
+  display:inline-block;
+  width:26px;
+  height:16px;
+  margin-inline:4px;
+  transform:skewX(-26deg);
+  background:linear-gradient(90deg,#58b4ef 24%,transparent 24% 37%,#9cddff 37% 63%,transparent 63% 76%,#fff 76%);
+}
+#main .ls-copy h1,.ls-tools a b {
+  text-transform:uppercase;
+  font:900 clamp(44px,5.3vw,96px)/1 var(--sans);
+  letter-spacing:-.075em;
+  transform:skew(-12deg);
+  color:#fff;
+  margin:14px 0 15px;
+}
+.ls-copy h1 span {color:var(--ice)}
+.ls-copy p {max-width:35ch;color:#e1edfa;font:450 clamp(15px,1.2vw,18px)/1.5 var(--sans);margin:0;text-wrap:pretty}
+.ls-switch {display:flex;align-items:center;gap:14px;margin:20px 0}
+.ls-switch select {width:auto;min-height:42px;border-radius:10px;padding:6px 20px 6px 13px;border:1px solid #92aaca91;background:#0a1a30;color:white;font:550 16px var(--sans)}
+body:not(.in-session) #main .ls-copy .entry-play {display:flex;gap:10px;margin:0}
+body:not(.in-session) #main .ls-copy .entry-play .btn {border-radius:10px;min-height:50px;font-size:15px;padding-inline:22px}
+body:not(.in-session) #main .ls-copy .entry-play .primary {background:#aaebff;border-color:#aeedff;min-width:140px;box-shadow:inset 0 2px 1px #fff9,0 2px 22px #3dbaff30;color:#04162a}
+body:not(.in-session) #main .ls-copy .entry-play .secondary {background:#0d192cc9}
+.ls-copy .entry-record {color:#caecff;margin:15px 0 0}
+.ls-route {display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:clamp(22px,2.8vw,42px)}
+.ls-route div {
+  display:grid;
+  align-content:center;
+  gap:5px;
+  min-height:clamp(78px,7vw,119px);
+  background:linear-gradient(90deg,#030d1df5,#041529a6 35%,#13203500),var(--sector) center/cover;
+  border:1px solid #c6dfff4f;
+  box-shadow:0 3px 15px #0003;
+  border-radius:10px;
+  padding:0 clamp(15px,2vw,34px);
+}
+.ls-route b {font:720 clamp(20px,1.65vw,30px)/1 var(--sans);letter-spacing:-.04em}
+.ls-route small {color:#deedff;letter-spacing:.06em;font-size:11px}
+
+/* The scene itself is the existing tap target. The controls sit above its edges. */
+body.in-session:has(.ls-flight) {overflow:hidden}
+body.in-session:has(.ls-flight) .nf-header {display:none}
+body.in-session #main:has(.ls-flight) {position:static;animation:none;transform:none}
+.ls-flight {
+  --top:max(25px,env(safe-area-inset-top));
+  --bottom:max(32px,env(safe-area-inset-bottom));
+  --edge:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  --horizon:37%;
+  --ship-y:69%;
+  --diameter:min(41dvh,56vw);
+  --span:min(48dvh,43vw);
+  position:fixed;
+  z-index:1000;
+  isolation:isolate;
+  inset:0;
+  height:100dvh;
+  color:white;
+  background:#041020;
+  overflow:hidden;
+  font-family:var(--sans);
+}
+.ls-flight :is(button,a) {border:none;cursor:pointer;touch-action:manipulation;color:inherit;-webkit-tap-highlight-color:transparent}
+.ls-flight :is(button,a):focus-visible {outline:3px solid #caf7ff;outline-offset:3px}
+.ls-flight button:disabled {opacity:1;cursor:default}
+.ls-flight .race-stage {
+  --lit:#ffd482;
+  --glow:#ff962f;
+  display:block;
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  padding:0;
+  overflow:hidden;
+  isolation:isolate;
+  background:#08213c;
+  border-radius:0;
+  font:inherit;
+  color:#fff;
+}
+.ls-flight .race-stage:focus-visible {outline-offset:-4px}
+.race-stage>* {position:absolute;pointer-events:none}
+.ls-world {
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 68%;
+  transform-origin:50% var(--horizon);
+}
+.ls-shade {
+  inset:0;
+  background:linear-gradient(#010b1cf2,#02142e60 14%,transparent 27% 57%,#010d235c 74%,#010918fa),
+    radial-gradient(ellipse,#07204400 43%,#010a1f50 96%);
+}
+.ls-tools {
+  z-index:2; position:absolute;inset:var(--top) var(--edge) auto;
+  display:flex;align-items:center;gap:10px;pointer-events:none;
+}
+.ls-tools>* {pointer-events:auto}
+.ls-tools a {display:flex;align-items:center;gap:8px;text-decoration:none;min-height:44px}
+.ls-tools a b {font-size:clamp(19px,1.65vw,30px);margin:0}
+.ls-tools>span {font:12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#d6eaff;padding-left:14px;border-left:1px solid #b8d4ff75;pointer-events:none}
+.ls-tools button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  background:#040f21a6;
+  border:1px solid #dbebff63;
+  min-width:44px;
+  height:44px;
+  padding:0 12px;
+  font:550 14px var(--sans);
+  border-radius:12px;
+}
+.ls-tools button:hover {background:#203549}
+.ls-tools button:first-of-type {margin-left:auto}
+.ls-tools button i {height:13px;border-inline:3px solid;width:10px}
+.ls-progress {
+  top:var(--top);
+  left:50%;
+  transform:translateX(-50%);
+  width:min(26vw,370px);
+  text-align:left;
+  text-shadow:0 2px 6px #011328;
+}
+.ls-progress>span:first-child {display:flex;align-items:baseline;justify-content:space-between;font:700 21px/1.2 var(--sans);letter-spacing:-.025em}
+.ls-progress small {font:12px var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.ls-progress .race-track {display:flex;gap:4px;margin-top:9px}
+.ls-progress i {flex:1;height:6px;background:#afc1d476;transform:skewX(-22deg);box-shadow:0 1px 3px #04112459}
+.ls-progress i:nth-child(4),.ls-progress i:nth-child(7) {margin-right:6px}
+.ls-progress .current {background:#ffe1a5;box-shadow:0 0 10px #ffc477}
+.ls-progress .clean {background:#7bffdc}
+.ls-progress :is(.missed,.early) {background:#ff836e}
+
+.ls-gate {
+  width:var(--diameter);
+  aspect-ratio:1;
+  top:var(--horizon);
+  left:50%;
+  transform:translate(-50%,-50%);
+  color:var(--lit);
+}
+.ls-glass,.ls-hoop,.flight-readout {position:absolute;inset:0;width:100%;height:100%}
+.ls-hoop {filter:drop-shadow(0 4px 4px #040c1f91)}
+.ls-glass {
+  inset:11%;width:78%;height:78%;
+  border-radius:50%;
+  box-shadow:inset 0 0 20px var(--glow),0 0 35px color-mix(in srgb,var(--glow) 60%,transparent);
+  background:radial-gradient(ellipse at center,#041124e0 18%,#071529ad 46%,#05142888 59%,#07112822);
+}
+.ls-gate .flight-readout {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:calc(var(--diameter) * .042);
+  color:#fff;
+  font:850 calc(var(--diameter) * .142)/1 var(--sans);
+  text-shadow:0 2px 6px #01061299;
+  text-transform:uppercase;
+  letter-spacing:-.052em;
+}
+.flight-readout b {font-weight:inherit;transform:skewX(-9deg)}
+.flight-readout i {
+  width:20%;
+  height:2.3%;
+  background:linear-gradient(90deg,currentColor 29%,transparent 29% 35%,currentColor 35% 65%,transparent 65% 71%,currentColor 71%);
+  color:var(--lit);
+  filter:drop-shadow(0 0 6px var(--glow));
+  transform:skewX(-20deg);
+}
+.ls-flight [data-flight=signal],.ls-flight [data-flight=launched] {--lit:#93ffdc;--glow:#14fac3}
+.ls-flight :is([data-flight=early],[data-flight=missed]) {--lit:#ffb3a0;--glow:#ff4b2b}
+[data-flight=signal] .ls-glass {background:radial-gradient(#b3ffe5,#64ffc8 69%,#effffb);box-shadow:0 0 60px #39ffcead}
+[data-flight=signal] .flight-readout {font-size:calc(var(--diameter) * .121);color:#02192a;text-shadow:none}
+[data-flight=signal] .flight-readout i {color:#05463f;filter:none}
+[data-flight=launched] .flight-readout {font-size:calc(var(--diameter) * .113);letter-spacing:-.045em;text-transform:none}
+:is([data-flight=early],[data-flight=missed]) .flight-readout {font-size:calc(var(--diameter) * .118);color:#ffd6c1}
+:is([data-flight=early],[data-flight=missed]) .ls-glass {background:#351120d9}
+.ls-racer {
+  width:var(--span);
+  top:var(--ship-y);
+  left:50%;
+  transform:translate(-50%,-50%);
+  aspect-ratio:1.5;
+}
+.ls-racer img {display:block;width:100%;height:100%;filter:drop-shadow(0 9px 6px #0015326e)}
+.ls-jet {
+  position:absolute;top:var(--socket);
+  left:calc(50% - var(--offset));
+  width:10%;height:15%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(white 0 17%,var(--jet) 36%,transparent 66%);
+  box-shadow:0 0 21px var(--jet);
+}
+.ls-jet:last-child {left:calc(50% + var(--offset))}
+.ls-jet::before,.ls-jet::after {
+  content:"";position:absolute;top:50%;left:50%;
+}
+.ls-jet::before {
+  width:190%;
+  height:340%;
+  transform:translateX(-50%) skewX(10deg);
+  transform-origin:50% 0;
+  background:
+    radial-gradient(ellipse 9% 68% at 50% 0%,#fff 10%,#fff9 32%,transparent),
+    radial-gradient(ellipse 13% 22% at 50% 16%,#fff,transparent),
+    radial-gradient(ellipse 10% 17% at 50% 37%,#fff8,transparent),
+    radial-gradient(ellipse 8% 13% at 50% 54%,#fff5,transparent),
+    radial-gradient(ellipse 24% 85% at 50% 0%,#fff,var(--jet) 28%,transparent 99%),
+    radial-gradient(ellipse 50% 78% at 50% 19%,var(--jet),transparent 94%);
+  mask-image:linear-gradient(90deg,transparent,#000 33% 67%,transparent),linear-gradient(#000 65%,transparent 99%);
+  mask-composite:intersect;
+  filter:drop-shadow(0 0 9px var(--jet));
+}
+.ls-jet:first-of-type::before {transform:translateX(-50%) skewX(-10deg)}
+.ls-jet::after {
+  width:750%;height:85%;transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse,#fff,transparent 46%),linear-gradient(transparent 45%,var(--jet),transparent 55%);
+  mask-image:linear-gradient(90deg,transparent,#000,transparent);
+}
+.ls-ghost {display:none;filter:hue-rotate(65deg) drop-shadow(0 0 10px #adaaff);opacity:.8}
+[data-chase] .ls-ghost {display:block;left:70%;width:min(33dvh,34vw)}
+[data-chase] .ls-player {left:30%;width:min(37dvh,40vw)}
+
+.ls-flight #responses {
+  position:absolute;
+  left:50%;bottom:var(--bottom);
+  transform:translateX(-50%);
+  width:min(32vw,430px);
+  text-align:center;
+}
+.ls-flight .ls-control,.ls-flight .scene-result {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  width:100%;
+  min-height:68px;
+  padding:12px 18px;
+  color:#fff;
+  background:linear-gradient(#19314ae6,#08162df5);
+  border-radius:16px;
+  border:1px solid #bbdaff91;
+  box-shadow:inset 0 0 0 4px #091c30b3,0 4px 14px #040d1990;
+  font:620 19px/1.2 var(--sans);
+  letter-spacing:-.02em;
+}
+.ls-control kbd {font:13px var(--mono);padding:4px 10px;border-radius:5px;border:1px solid #cce0ff78;color:#cfe3fa}
+.ls-flight .scene-result {flex-direction:column;gap:4px;background:#06162aed;font-size:16px}
+.ls-flight .scene-result small {font:12px var(--mono);color:#adffde}
+.ls-flight [data-next] {margin-top:10px}
+.ls-play:has([data-flight=signal]) .ls-control {color:#052627;background:#8fffd7;border-color:white;box-shadow:0 0 30px #6ce6cd66;font-weight:750}
+.ls-play:has([data-flight=signal]) kbd {color:inherit;border-color:#05262780}
+.ls-play .trialtime {position:absolute;top:calc(var(--top) + 52px);left:50%;transform:translateX(-50%);margin:0;color:#fff;text-shadow:0 1px 6px #020b1c;font:13px var(--mono);pointer-events:none}
+.ls-play:has(.scene-result) .trialtime {display:none}
+#main .ls-flight .round-footer {
+  position:absolute;
+  bottom:var(--bottom);left:var(--edge);right:var(--edge);
+  background:none;border:0;padding:0;margin:0;pointer-events:none;
+}
+.ls-stats {display:grid;width:100%;grid-template-columns:1fr 1fr min(36vw,480px) 1fr 1fr;align-items:center;min-height:68px;text-align:center}
+.ls-stats span {display:grid;gap:5px;text-shadow:0 2px 7px #010912}
+.ls-stats span:nth-child(3){grid-column:4}
+.ls-stats small {font:12px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:#c2d9f0}
+.ls-duel span:nth-child(2) {color:#dbccff}
+.ls-stats b {font:650 clamp(20px,2vw,32px)/1 var(--sans);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+
+
+/* The signal is instantaneous. All flight motion begins after a response. */
+.ls-trails {
+  inset:-40% -25% -14%;
+  background:repeating-conic-gradient(from 12deg at 50% 50%,#eeffff 0 .1deg,transparent .25deg 5deg, #99ccff 5.1deg,transparent 5.2deg 8.5deg);
+  mask-image:radial-gradient(ellipse,#0000 16%,#0009 36%,transparent 62%);
+  opacity:0;
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.reduced-motion,.high-contrast) .ls-flight [data-flight=launched] {
+    .ls-world {animation:ls-zoom .95s cubic-bezier(.4,0,.32,1) both}
+    .ls-hoop {animation:ls-through .8s cubic-bezier(.66,0,.86,.45) both}
+    .ls-trails {animation:ls-warp .88s ease-out both}
+    .ls-jet::before {height:880%}
+  }
+  body:not(.reduced-motion,.high-contrast) .ls-flight :is([data-flight=launched] .ls-racer, [data-chase=missed] .ls-ghost) {
+    animation:ls-lift .75s cubic-bezier(.31,.02,.19,1) forwards;
+  }
+  body:not(.reduced-motion,.high-contrast) .ls-flight :is([data-chase=ahead] .ls-ghost,[data-chase=behind] .ls-player) {animation-delay:var(--split)}
+}
+@keyframes ls-lift {
+  12% {transform:translate(-50%,-50%) scale(1.05)}
+  100% {transform:translate(-50%,-50%) translateY(-12dvh) scale(.32)}
+}
+@keyframes ls-zoom {to {transform:scale(1.65)}}
+@keyframes ls-through {0% {opacity:1} 70% {opacity:.95} 100% {transform:scale(4.4);opacity:0}}
+@keyframes ls-warp {
+  0% {opacity:0;transform:scale(.5)}
+  38% {opacity:1}
+  100% {opacity:0;transform:scale(1.5)}
+}
+@media(max-width:980px) {
+  .ls-tools>span {display:none}
+  .ls-control kbd {display:none}
+  .ls-stats small {font-size:10px}
+  .ls-stats b {font-size:19px}
+  .ls-poster::before {background-position:center,center,58% center}
+  body:not(.in-session) #main .ls-copy .entry-play .btn {padding-inline:15px;min-width:105px}
+}
+@media(max-width:740px) {
+  #main .ls-poster {padding:0 20px;background:#050f20}
+  .ls-poster::before {
+    inset:0 0 auto;
+    height:clamp(195px,52vw,370px);
+    background:linear-gradient(transparent 60%,#050f20),url("./horizon.webp") right center/cover;
+  }
+  #main .ls-copy {padding:clamp(155px,43vw,305px) 0 20px;min-height:0}
+  .ls-eyebrow {font-size:10px}
+  .ls-stripes {width:20px;height:13px}
+  #main .ls-copy h1 {font-size:clamp(34px,10.8vw,65px);margin:10px 0}
+  .ls-copy p {font-size:14px;max-width:45ch}
+  .ls-switch {margin:14px 0}
+  .ls-switch select {min-height:44px}
+  body:not(.in-session) #main .ls-copy .entry-play {width:100%;display:grid;grid-template-columns:1fr 1.55fr;gap:8px}
+  body:not(.in-session) #main .ls-copy .entry-play .btn {padding-inline:4px;font-size:14px;min-width:0}
+  .ls-route {gap:5px;margin:0 -4px 16px}
+  .ls-route div {
+    background:linear-gradient(transparent 15%,#020d20e6 75%),var(--sector) center/cover;
+    min-height:92px;
+    padding:9px;
+    align-content:end;
+  }
+  .ls-route b {font-size:16px}
+  .ls-route small {font-size:9px;letter-spacing:0}
+}
+@media(max-aspect-ratio:1/1),(max-width:740px) and (min-height:560px) {
+  .ls-flight {
+    --top:max(14px,env(safe-area-inset-top));
+    --bottom:max(16px,env(safe-area-inset-bottom));
+    --horizon:39%;
+    --ship-y:65%;
+    --diameter:min(69vw,36dvh);
+    --span:min(77vw,41dvh);
+  }
+  .ls-world {height:74%;top:5%;object-position:center;transform-origin:50% 46%;mask-image:linear-gradient(transparent,#000 21% 80%,transparent)}
+  .ls-shade {background:linear-gradient(#030c1a,#04112869 19%,transparent 31% 59%,#0311246e 74%,#020916 97%)}
+  .ls-tools {gap:8px}
+  .ls-tools>span {display:block;font-size:10px;padding-left:9px}
+  .ls-tools button span {display:none}
+  .ls-progress {top:calc(var(--top) + 60px);width:calc(100% - 2 * var(--edge))}
+  .ls-progress>span:first-child {font-size:19px}
+  .ls-progress small {font-size:12px}
+  .ls-progress .race-track {margin-top:8px}
+  .ls-play .trialtime {top:auto;bottom:calc(var(--bottom) + 118px);width:100%;font-size:11px;text-align:center}
+  .ls-flight #responses {width:min(92vw,460px);bottom:calc(var(--bottom) + 60px)}
+  .ls-flight :is(.ls-control,.scene-result) {min-height:56px;padding:10px;font-size:17px}
+  .ls-flight .scene-result {font-size:14px}
+  .ls-stats {min-height:45px;grid-template-columns:1fr 1fr 1.35fr 1fr}
+  .ls-stats span:nth-child(3) {grid-column:auto}
+  .ls-stats b {font-size:18px}
+  .ls-duel span:nth-child(3) b {font-size:clamp(13px,4vw,18px)}
+  .ls-stats small {letter-spacing:.06em}
+  .ls-flight:has([data-next]) #responses {bottom:var(--bottom)}
+}
+@media(max-height:720px) and (max-aspect-ratio:1/1) {
+  .ls-flight {--diameter:32dvh;--span:36dvh;--ship-y:63%;--bottom:max(10px,env(safe-area-inset-bottom))}
+  .ls-progress {top:calc(var(--top) + 46px)}
+  .ls-progress>span:first-child {font-size:16px}
+  .ls-tools button {height:40px}
+  .ls-flight #responses {bottom:calc(var(--bottom) + 50px)}
+  .ls-flight:has([data-next]) #responses {bottom:var(--bottom)}
+  .ls-flight .ls-control {min-height:50px}
+  .ls-play .trialtime {bottom:calc(var(--bottom) + 105px)}
+}
+@media(max-width:365px) {
+  .ls-tools>span {display:none}
+  .ls-route small {font-size:8px}
+  #main .ls-poster {padding-inline:13px}
+}
+@media(max-height:650px) and (min-aspect-ratio:1/1) {
+  .ls-flight {--diameter:43dvh;--span:40dvh;--ship-y:67%;--horizon:39%;--top:8px;--bottom:max(10px,env(safe-area-inset-bottom))}
+  .ls-tools button span,.ls-tools>span,.ls-control kbd {display:none}
+  .ls-progress>span:first-child {font-size:16px}
+  .ls-progress small {font-size:10px}
+  .ls-progress .race-track {margin-top:4px}
+  .ls-play .trialtime {top:42px;font-size:10px}
+  .ls-flight .ls-control,.ls-flight .scene-result {font-size:14px;min-height:44px;padding:7px;gap:2px}
+  .ls-stats {min-height:44px}
+  .ls-stats b {font-size:16px}
+  .ls-flight:has([data-next]) #responses {display:flex;gap:6px;align-items:center;width:60vw}
+  .ls-flight [data-next] {margin-top:0}
+}
+@media(max-width:640px) and (min-aspect-ratio:1/1) {
+  .ls-tools a b {display:none}
+  .ls-progress {width:34vw;left:45%}
+  .ls-stats small {font-size:9px;letter-spacing:0}
+  .ls-stats b {font-size:14px}
+  .ls-flight #responses {width:35vw}
+}
+.high-contrast .ls-flight .ls-glass {background:#000}
+.high-contrast .ls-flight [data-flight=signal] .ls-glass {background:white}
+.high-contrast .ls-flight :is(.ls-tools,.ls-progress,.ls-stats) {text-shadow:0 2px 4px black;color:#fff}
+.high-contrast .ls-flight :is(.ls-control,.scene-result,.ls-tools button) {border:2px solid white}
+.high-contrast .ls-shade {background:linear-gradient(#000 9%,transparent 27% 63%,#000 90%)}
