@@ -12,6 +12,7 @@ export const endings = ["Cold case","Under seal","Front page"];
 export const monthKey=(date=new Date())=>date.getUTCFullYear()*12+date.getUTCMonth();
 export const heistMilestones=[0,160,480,1050,1900,3000];
 export const newSave = {
+  mine:()=>({at:0,hero:0,gold:false,games:0,wins:0,best:0,totals:Array(6).fill(0),recent:[]}),
   heist:()=>({at:0,xp:0,runs:0,wins:0,best:0,collection:0,recent:[],site:0,style:0}),
   prix:()=>({at:0,season:monthKey(),scores:Array(5).fill(0),wins:Array(5).fill(0),medals:[],splits:Array(15).fill(0)}),
   gauntlet:()=>({at:0,cleared:0,perfect:0,survival:0}),
@@ -24,6 +25,10 @@ export function validAdventure(key,v){
   if(!Object.hasOwn(newSave,key)||!v||typeof v!=="object"||Array.isArray(v))return false;
   const keys=Object.keys(newSave[key]());
   if(Object.keys(v).length!==keys.length||!keys.every(k=>Object.hasOwn(v,k))||!bounded(v.at,8640000000000000))return false;
+  if(key==="mine")return bounded(v.hero,5)&&typeof v.gold==="boolean"&&bounded(v.games,1e8)&&bounded(v.wins,v.games)&&
+    bounded(v.best,1e5)&&Array.isArray(v.totals)&&v.totals.length===6&&v.totals.every(k=>bounded(k,v.games*7))&&
+    (!v.gold||v.totals[v.hero]>=5)&&Array.isArray(v.recent)&&v.recent.length<=32&&
+    v.recent.every(id=>typeof id==="string"&&/^[a-z0-9-]{1,48}$/i.test(id));
   if(key==="heist")return bounded(v.xp,1e11)&&bounded(v.runs,1e8)&&bounded(v.wins,v.runs)&&bounded(v.best,1e5)&&
     bounded(v.collection,2**22-1)&&bounded(v.site,5)&&bounded(v.style,5)&&v.xp>=heistMilestones[v.style]&&
     Array.isArray(v.recent)&&v.recent.length<=32&&v.recent.every(id=>typeof id==="string"&&/^[a-z0-9-]{1,48}$/i.test(id));

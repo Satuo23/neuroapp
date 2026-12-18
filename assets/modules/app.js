@@ -43,7 +43,7 @@ const navGroups = [
       ["home", "Cognitive Lab", "gamepad"],
       ["heist","Mind Heist","cube"],
       ["sunfall","Sunfall","sun"],
-      ["masquerade","Masquerade","star"],
+      ["mine","MINE!","star"],
       ["skyspell","Skyspell","star"],
       ["rift","Rift Duel","bolt"],
       ["universe","Universe","atom"],
@@ -930,7 +930,7 @@ function membership(part) {
 }
 let stopEvent, eventCSS;
 const duelStyles=new Map();
-const duelNames={heist:"Mind Heist",rift:"Rift Duel",skyspell:"Skyspell",masquerade:"Masquerade",sunfall:"Sunfall"};
+const duelNames={heist:"Mind Heist",rift:"Rift Duel",skyspell:"Skyspell",mine:"MINE!",sunfall:"Sunfall"};
 async function duel(page,part){
   const title=duelNames[page];
   const controller=new AbortController();
@@ -995,6 +995,7 @@ function render() {
   route = next;
   const [page, part] = route.split("/");
   if (page === "home") dashboard();
+  else if(page==="masquerade")location.replace("#/mine");
   else if(Object.hasOwn(duelNames,page))duel(page,part);
   else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);

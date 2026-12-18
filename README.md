@@ -25,6 +25,14 @@ The game uses a modified SCOWL US English dictionary. See `credits/skyspell-word
 
 Skyspell uses the same temporary room service and reconnect window as Rift Duel, with separate queues and room credentials. The server validates word paths and scores in arrival order. Network delays can affect close calls.
 
+## MINE!
+
+Open **MINE!** in Cognitive Lab or go to `/mine`. You have five seconds to pick a treasure by tapping it or pressing 1, 2 or 3. Only a thief who picks it alone collects the payout. Bluff with Q, W or E to announce a target without changing your private pick. Unclaimed treasures gain half their starting value each round. The seventh round pays double.
+
+**Play now** starts a solo match. Select your thief to choose a crew size and equip earned outfits. **Practice** has no time limit and never saves results. **Invite friends** opens a private room for two to six people. The host can fill spare seats with computer players. **Find rival** pairs two players automatically.
+
+The server accepts the last private choice received before the round deadline. Rooms run in memory on one server. After twelve seconds without contact a computer takes over, and the original tab can reclaim the seat within thirty-five seconds. A server restart closes open rooms. Completed matches, outfits and best hauls use the adventure save system, separate from training records.
+
 ## Rift Duel
 
 Open **Rift Duel** in Cognitive Lab or go to `/#/rift`. Guests can play without signing in.

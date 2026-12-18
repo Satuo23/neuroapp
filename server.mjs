@@ -4,7 +4,7 @@ import http from 'node:http';
 import {createArena} from './rift.mjs';
 import * as heist from './assets/heist/rules.js';
 import * as sunfall from './assets/sunfall/rules.js';
-import * as masks from './assets/masquerade/rules.js';
+import {createMine} from './mine.mjs';
 import * as skyspell from './assets/skyspell/rules.js';
 import {createBilling} from './commerce.mjs';
 import {inPlan,dailyRaces} from './assets/modules/entitlements.js';
@@ -45,7 +45,7 @@ const billing=createBilling(db,origin.origin);
 const arenas=new Map([
   ["rift",createArena()],
   ["skyspell",createArena({rules:skyspell})],
-  ["masquerade",createArena({rules:masks,capacity:60})],
+  ["mine",createMine()],
   ["heist",createArena({rules:heist,capacity:80})],
   ["sunfall",createArena({rules:sunfall,capacity:80})],
 ]);
@@ -261,9 +261,9 @@ const server=http.createServer(async(req,res)=>{
     if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
     // A direct launch must also work under an older cache-first worker.
     // The distinct document and entry URL bypass its cached route table.
-    if(url.pathname==='/sunfall'||url.pathname==='/mind-heist'){
+    if(url.pathname==='/sunfall'||url.pathname==='/mind-heist'||url.pathname==='/mine'){
       const page=(await readFile(path.join(root,'index.html'),'utf8'))
-        .replace('./assets/start.js',url.pathname==='/sunfall'?'./assets/launch.js':'./assets/heist/launch.js');
+        .replace('./assets/start.js',url.pathname==='/sunfall'?'./assets/launch.js':url.pathname==='/mine'?'./assets/mine/launch.js':'./assets/heist/launch.js');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       return res.end(req.method==='HEAD'?undefined:page);
     }
