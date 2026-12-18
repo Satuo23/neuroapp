@@ -23,6 +23,13 @@ const secure = origin.protocol === 'https:';
 const trustedProxy=process.env.TRUSTED_PROXY_IP;
 if(trustedProxy && !isIP(trustedProxy))throw Error('TRUSTED_PROXY_IP must be the IP address of the reverse proxy.');
 if (!secure && !['localhost','127.0.0.1','[::1]'].includes(origin.hostname)) throw Error('Set PUBLIC_ORIGIN to the public HTTPS origin.');
+// Keep existing Render links and installed apps usable during the domain change.
+// Each host accepts writes only from its own origin.
+const allowedOrigins = new Map([[origin.host, origin.origin]]);
+const renderHost = process.env.RENDER_EXTERNAL_HOSTNAME;
+if (secure && renderHost && /^[a-z0-9-]+\.onrender\.com$/.test(renderHost)) {
+  allowedOrigins.set(renderHost, 'https://' + renderHost);
+}
 const dataDir = path.resolve(process.env.DATA_DIR || path.join(root,'private'));
 for(const directory of ['assets','credits']){
   const publicDirectory=path.join(root,directory);
@@ -56,7 +63,7 @@ const tokenName=secure?'__Host-nf_login':'nf_login';
 function reject(status,message){throw Object.assign(new Error(message),{status});}
 function json(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
 async function body(req,limit=2*1024*1024){
-  if (req.headers.origin!==origin.origin || req.headers['content-type']?.split(';')[0]!=='application/json') reject(403,'Request origin or format was rejected.');
+  if (req.headers.origin!==allowedOrigins.get(req.headers.host) || req.headers['content-type']?.split(';')[0]!=='application/json') reject(403,'Request origin or format was rejected.');
   const chunks=[];let length=0;
   for await (const chunk of req){length+=chunk.length;if(length>limit)reject(413,'This training record is too large.');chunks.push(chunk);}
   try {const data=JSON.parse(Buffer.concat(chunks));if(data && typeof data==='object' && !Array.isArray(data))return data;}catch{}
@@ -257,8 +264,9 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
   try{
-    if(req.headers.host!==origin.host)reject(400,'Unrecognised host.');
-    const url=new URL(req.url,origin);
+    const requestOrigin=allowedOrigins.get(req.headers.host);
+    if(!requestOrigin)reject(400,'Unrecognised host.');
+    const url=new URL(req.url,requestOrigin);
     if(url.pathname.startsWith('/api/'))return await api(req,res,url.pathname.slice(5));
     if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
     // A direct launch must also work under an older cache-first worker.
