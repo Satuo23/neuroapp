@@ -23,6 +23,13 @@ const secure = origin.protocol === 'https:';
 const trustedProxy=process.env.TRUSTED_PROXY_IP;
 if(trustedProxy && !isIP(trustedProxy))throw Error('TRUSTED_PROXY_IP must be the IP address of the reverse proxy.');
 if (!secure && !['localhost','127.0.0.1','[::1]'].includes(origin.hostname)) throw Error('Set PUBLIC_ORIGIN to the public HTTPS origin.');
+// Keep existing Render links and installed apps usable during the domain change.
+// Each host accepts writes only from its own origin.
+const allowedOrigins = new Map([[origin.host, origin.origin]]);
+const renderHost = process.env.RENDER_EXTERNAL_HOSTNAME;
+if (secure && renderHost && /^[a-z0-9-]+\.onrender\.com$/.test(renderHost)) {
+  allowedOrigins.set(renderHost, 'https://' + renderHost);
+}
 const dataDir = path.resolve(process.env.DATA_DIR || path.join(root,'private'));
 for(const directory of ['assets','credits']){
   const publicDirectory=path.join(root,directory);
@@ -56,7 +63,7 @@ const tokenName=secure?'__Host-nf_login':'nf_login';
 function reject(status,message){throw Object.assign(new Error(message),{status});}
 function json(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
 async function body(req,limit=2*1024*1024){
-  if (req.headers.origin!==origin.origin || req.headers['content-type']?.split(';')[0]!=='application/json') reject(403,'Request origin or format was rejected.');
+  if (req.headers.origin!==allowedOrigins.get(req.headers.host) || req.headers['content-type']?.split(';')[0]!=='application/json') reject(403,'Request origin or format was rejected.');
   const chunks=[];let length=0;
   for await (const chunk of req){length+=chunk.length;if(length>limit)reject(413,'This training record is too large.');chunks.push(chunk);}
   try {const data=JSON.parse(Buffer.concat(chunks));if(data && typeof data==='object' && !Array.isArray(data))return data;}catch{}
@@ -254,24 +261,25 @@ setInterval(()=>{for(const table of ['logins','attempts'])db.prepare('DELETE FRO
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json','.txt':'text/plain'};
 // Link previews need an absolute URL on both the home page and game invitations.
 // Resolve it from the deployment's configured origin, never from forwarded headers.
-async function appDocument(entry = './assets/start.js') {
+async function appDocument(requestOrigin, entry = './assets/start.js') {
   const html = await readFile(path.join(root, 'index.html'), 'utf8');
   const card = './assets/arcade/cereora-share.png';
-  return Buffer.from(html.replace(card, new URL(card, origin).href).replace('./assets/start.js', entry));
+  return Buffer.from(html.replace(card, new URL(card, requestOrigin).href).replace('./assets/start.js', entry));
 }
 const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'");
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
   try{
-    if(req.headers.host!==origin.host)reject(400,'Unrecognised host.');
-    const url=new URL(req.url,origin);
+    const requestOrigin=allowedOrigins.get(req.headers.host);
+    if(!requestOrigin)reject(400,'Unrecognised host.');
+    const url=new URL(req.url,requestOrigin);
     if(url.pathname.startsWith('/api/'))return await api(req,res,url.pathname.slice(5));
     if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
     // A direct launch must also work under an older cache-first worker.
     // The distinct document and entry URL bypass its cached route table.
     if(url.pathname==='/sunfall'||url.pathname==='/mind-heist'||url.pathname==='/mine'){
-      const page=await appDocument(url.pathname==='/sunfall'?'./assets/launch.js':url.pathname==='/mine'?'./assets/mine/launch.js':'./assets/heist/launch.js');
+      const page=await appDocument(requestOrigin, url.pathname==='/sunfall'?'./assets/launch.js':url.pathname==='/mine'?'./assets/mine/launch.js':'./assets/heist/launch.js');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       return res.end(req.method==='HEAD'?undefined:page);
     }
@@ -280,7 +288,7 @@ const server=http.createServer(async(req,res)=>{
     const file=path.join(root,name),type=types[path.extname(file)];
     if(!type || name.includes('..'))reject(404,'Not found.');
     const info=await stat(file);if(!info.isFile())reject(404,'Not found.');
-    const page=name==='index.html'?await appDocument():null;
+    const page=name==='index.html'?await appDocument(requestOrigin):null;
     const etag=page?'"'+digest(page)+'"':'W/"'+info.size.toString(16)+'-'+Math.trunc(info.mtimeMs).toString(16)+'"';
     res.setHeader('ETag',etag);
     res.setHeader('Cache-Control','no-cache');

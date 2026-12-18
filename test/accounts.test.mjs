@@ -6,13 +6,14 @@ import {DatabaseSync} from 'node:sqlite';
 import {once} from 'node:events';
 import {mkdtemp, rm, mkdir, copyFile} from 'node:fs/promises';
 import {createServer} from 'node:net';
+import {request} from 'node:http';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const app = fileURLToPath(new URL('../server.mjs', import.meta.url));
 
-test('accounts keep independent records and preferences across retries and restarts', async t => {
+async function testServer(t, overrides = {}) {
   const directory = await mkdtemp(path.join(tmpdir(), 'cereora-test-'));
   const reservation = createServer();
   reservation.listen(0, '127.0.0.1');
@@ -23,7 +24,7 @@ test('accounts keep independent records and preferences across retries and resta
   let child;
   async function start(dataDir=directory) {
     child = spawn(process.execPath, [app], {
-      env: {...process.env, NF_BILLING_MODE:'preview', PORT: String(port), DATA_DIR: dataDir, BIND_HOST: '127.0.0.1', PUBLIC_ORIGIN: origin},
+      env: {...process.env, NF_BILLING_MODE:'preview', PORT: String(port), DATA_DIR: dataDir, BIND_HOST: '127.0.0.1', PUBLIC_ORIGIN: origin, ...overrides},
       stdio: ['ignore', 'pipe', 'inherit']
     });
     await new Promise((resolve, reject) => {
@@ -44,19 +45,64 @@ test('accounts keep independent records and preferences across retries and resta
     await rm(directory, {recursive: true, force: true});
   });
   await start();
-  await t.test('Cereora shares the current site artwork on home and multiplayer entry points', async () => {
-    for (const page of ['/', '/index.html', '/mine', '/mind-heist', '/sunfall']) {
-      const response = await fetch(origin + page);
-      const html = await response.text();
-      assert.equal(response.status, 200);
-      assert.ok(html.includes('property="og:image" content="' + origin + '/assets/arcade/cereora-share.png"'));
-      if (page === '/') {
-        assert.equal(Number(response.headers.get('content-length')), Buffer.byteLength(html));
-        const cached = await fetch(origin + page, {headers: {'If-None-Match':response.headers.get('etag')}});
-        assert.equal(cached.status, 304);
-      }
+  return {origin, directory, start, stop};
+}
+
+test('Cereora shares the current site artwork on home and multiplayer entry points', async t => {
+  const {origin} = await testServer(t);
+  for (const page of ['/', '/index.html', '/mine', '/mind-heist', '/sunfall']) {
+    const response = await fetch(origin + page);
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.ok(html.includes('property="og:image" content="' + origin + '/assets/arcade/cereora-share.png"'));
+    if (page === '/') {
+      assert.equal(Number(response.headers.get('content-length')), Buffer.byteLength(html));
+      const cached = await fetch(origin + page, {headers: {'If-None-Match':response.headers.get('etag')}});
+      assert.equal(cached.status, 304);
     }
-  });
+  }
+});
+
+test('the custom domain and the original Render address share accounts and enforce same-origin writes', async t => {
+  const primary = 'cereora.com', legacy = 'neuroforge-1pyn.onrender.com';
+  const {origin} = await testServer(t, {PUBLIC_ORIGIN: 'https://' + primary, RENDER_EXTERNAL_HOSTNAME: legacy});
+  // Simulate the HTTPS proxy without contacting either public site.
+  function call(host, route, data, from = 'https://' + host, cookie = '') {
+    return new Promise((resolve,reject) => {
+      const req = request(origin + '/api/' + route, {
+        method: data ? 'POST' : 'GET',
+        headers: {Host: host, Origin: from, Cookie: cookie, 'Content-Type': 'application/json'}
+      }, async res => {
+        let raw = '';
+        for await (const part of res) raw += part;
+        resolve({status: res.statusCode, body: JSON.parse(raw), cookie: res.headers['set-cookie']?.[0]});
+      });
+      req.on('error', reject);
+      req.end(JSON.stringify(data));
+    });
+  }
+  const credentials = {name: 'player.one', password: 'test-only passphrase'};
+  const existing = await call(legacy, 'register', credentials);
+  assert.equal(existing.status, 200);
+  const owner = existing.body.user.id;
+  const record = {id:'old-record', game:16, mode:'Visual', date:new Date().toISOString(), seconds:12, trials:[]};
+  assert.equal((await call(legacy, 'session', {owner, value:record}, undefined, existing.cookie.split(';')[0])).status, 200);
+  const login = await call(primary, 'login', credentials);
+  assert.equal(login.status, 200);
+  assert.equal(login.body.user.id, owner);
+  assert.match(login.cookie, /^__Host-nf_login=.*; Secure$/);
+  assert.doesNotMatch(login.cookie, /; Domain=/i);
+  const me = await call(primary, 'me', undefined, undefined, login.cookie.split(';')[0]);
+  assert.deepEqual(me.body.sessions, [record]);
+  assert.equal((await call(primary, 'login', credentials, 'https://' + legacy)).status, 403);
+  assert.equal((await call(legacy, 'login', credentials, 'https://' + primary)).status, 403);
+  assert.equal((await call(primary, 'login', credentials, 'http://' + primary)).status, 403);
+  assert.equal((await call('other.onrender.com', 'me')).status, 400);
+  assert.equal((await call(primary + '.example', 'me')).status, 400);
+});
+
+test('accounts keep independent records and preferences across retries and restarts', async t => {
+  const {origin, directory, start, stop} = await testServer(t);
   function post(route, body, cookie = '', from = origin) {
     return fetch(origin + '/api/' + route, {
       method: 'POST', headers: {Origin: from, 'Content-Type': 'application/json', Cookie: cookie}, body: JSON.stringify(body)

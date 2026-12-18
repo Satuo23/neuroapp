@@ -85,7 +85,9 @@ training.example.com {
 }
 ```
 
-The server checks the incoming Host against `PUBLIC_ORIGIN` and checks the Origin of JSON writes. Keep the original Host when proxying. Set `TRUSTED_PROXY_IP` only to the direct proxy that writes or appends the client address to `X-Forwarded-For`. The default listen address is `127.0.0.1`. Set `BIND_HOST` if the proxy connects over a private container network. Serve the project through the Node handler so private files stay outside the public routes.
+The server accepts the host in `PUBLIC_ORIGIN`. On Render it also accepts the service's own `RENDER_EXTERNAL_HOSTNAME` over HTTPS so existing links and installed apps keep working. JSON writes must come from the exact origin serving the request. Keep the original Host when proxying. Set `TRUSTED_PROXY_IP` only to the direct proxy that writes or appends the client address to `X-Forwarded-For`. The default listen address is `127.0.0.1`. Set `BIND_HOST` if the proxy connects over a private container network. Serve the project through the Node handler so private files stay outside the public routes.
+
+The production Blueprint connects `cereora.com` to the existing service. Render redirects `www` to the root. For a separate deployment, change or remove both `domains` and `PUBLIC_ORIGIN` in `render.yaml` first. Players sign in separately at each address to access the same saved account. Guest progress stays in the browser at the address where it was earned.
 
 ## Player data
 
