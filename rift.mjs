@@ -62,7 +62,7 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
       if(rooms.size>=capacity)fail(503,"All arenas are busy. Please try again soon.");
       let code;
       do{code=makeCode();}while(rooms.has(code));
-      r={code,public:d.action==="quick",version:0,state:match(),active:now,seats:[],signals:[null,null],away:-1};
+      r={code,public:d.action==="quick",version:0,state:rules.createRoom?.(d)??match(),active:now,seats:[],signals:[null,null],away:-1};
       rooms.set(code,r);
     }
     const player=seat(now),i=r.seats.push(player)-1;
@@ -108,6 +108,7 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
       p.emote=now;r.signals[i]={index:d.index,at:now};changed=true;
     }
     if(r.away<0){
+      if(d.action==="exhibit"&&!r.public&&rules.exhibit)changed=rules.exhibit(r.state,i,d);
       if(d.action==="ready"&&d.match===r.state.match&&r.seats.length===2)changed=ready(r.state,i,now,d);
       if(rules===rift&&d.action==="keys"&&typeof d.keys==="string"&&d.keys.length<=1+Math.floor((now-r.state.opened)/35))
         changed=play(r.state,i,d.turn,d.keys,now);

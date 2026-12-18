@@ -1,16 +1,25 @@
+import {places,levelOf,ranks,recordTour,displayCase,RUN_REWARD,routes,expressIndex} from "./tour.js";
+import {adventure} from "../modules/frontier-state.js";
+import {gallery,siteButton,suit,selection,visit,inspect,countLoot,progress} from "./salon.js";
+import {chooseRoute,renderRun,runFrame} from "./getaway.js";
+import {lesson,lessonRival,coach,guide} from "./lesson.js";
 import {starter,VAULT} from "./rules.js";
 import {paintings,midnightKinds} from "./locks.js";
 import {kitPanel,paintPowers,vaultFrame,nameOf} from "./midnight.js";
 import {paintInstrument,attachThreads} from "./instruments.js";
-import {settings} from "../modules/data.js";
+import {settings,read,write} from "../modules/data.js";
 import {icon} from "../modules/icons.js";
 import {unlock,tone,stopAudio} from "../modules/sound.js";
 import {channel,savedSeat,validCode} from "../rift/channel.js";
-import {BEAT,BONUS,EXIT,match,ready,advance,command,position,travel,view,pause,resume,solveStep,flow,pieces} from "./rules.js";
+import {BEAT,BONUS,match,ready,advance,command,position,travel,view,pause,resume,solveStep,flow,pieces} from "./rules.js";
 import {rival} from "./rival.js";
 import {floor,btn,art,gem,dossier,lockPanel,trace,glyph,nouns} from "./art.js";
 
 const beats=[293.66,329.63,392,440,493.88,587.33,659.25,784,880];
+const motifs=[
+  [146.83,130.81,98,110],[123.47,146.83,164.81,138.59],[146.83,116.54,130.81,110],
+  [98,146.83,164.81,130.81],[130.81,196,185,146.83],[110,116.54,138.59,164.81]
+];
 const agents=["Rook","Vesper","Nyx"];
 const time=sec=>Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
 const tips=`<ol>
@@ -19,6 +28,8 @@ const tips=`<ol>
   <li><b>Use your two abilities.</b> Tap either tool or press Q / W. Phantom needs a second tap on a different treasure. Counterfeit leaves a replica on your next ordinary theft.</li>
   <li><b>Race for the Black Diamond.</b> After three thefts between you, the clock opens the vault. Tap the vault or press 0. Solve all three locks for 1,200 credits. Master Key cannot open these locks.</li>
   <li><b>Know when to leave.</b> Escape (E) after one prize to bank your haul. Your rival gets at most 15 seconds to finish. Still inside at zero? Lose half. Empty the museum and both keep everything.</li>
+  <li><b>Choose a getaway.</b> Follow four lights, remember a path or match masks. Each hit banks 40 credits during the remaining countdown. Use the number keys or tap.</li>
+  <li><b>Build your collection.</b> Escape for 20 XP per prize, 15 extra for a discovery and 60 extra for the Diamond. Earn 10 XP per getaway hit and 50 for a win.</li>
 </ol>`;
 const help=btn("help",icon("info",17)+" How to play","mh-text");
 
@@ -26,7 +37,11 @@ export function enter(root,part,signal){
   const reduced=settings.motion||matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $=sel=>root.querySelector(sel),all=sel=>[...root.querySelectorAll(sel)];
   const on=(el,ev,f)=>el.addEventListener(ev,f,{signal});
-  let kit=starter.slice();
+  let kit=starter.slice(),training=false,save=adventure(read,"heist");
+  function persist(next){
+    save={...next,at:Date.now()};
+    if(!write("heist",save))notify("Can’t save this career on this device.");
+  }
   let mode,wire,side=0,local,bot,state,level=0,muted=!Number(settings.volume),waiting=false;
   let raf,receivedAt,lastBeat,toast,eventTimer,disabled=false,arming=false,controls;
   let queue=[],sending=false,serial=0,flashing=-1,echo,overlay,prev;
@@ -50,12 +65,13 @@ export function enter(root,part,signal){
   }
   function music(t,left){
     if(muted||!settings.music||document.hidden||t<0)return;
-    const tick=Math.floor(t/340);
+    const site=state.site,scale=motifs[site];
+    const tick=Math.floor(t/(state.run?205:[340,268,300,440,385,312][site]));
     if(tick===lastBeat)return;
     lastBeat=tick;
-    const v=settings.music/100,a=[146.83,130.81,98,110][Math.floor(tick/12)%4];
-    if(tick%3===0)tone(a,.38,-.2,"triangle",0,.115*v);
-    if([0,4,7,10].includes(tick%12)||left<=15)tone(a*[2,3,4,4.5,3,4][tick%6],.11,.26,"sine",.02,.085*v);
+    const v=settings.music/100,a=scale[Math.floor(tick/12)%4];
+    if(tick%[3,2,3,6,4,3][site]===0)tone(a,site===3?.85:.38,-.2,site===4?"sine":"triangle",0,.115*v);
+    if([0,4,7,10].includes(tick%12)||left<=15)tone(a*[2,3,4,4.5,3,4][(tick+site)%6],site===3?.36:.11,.26,"sine",.02,.085*v);
   }
   function status(msg){const el=$(".mh-net");el.hidden=!msg;el.textContent=msg;}
   function notify(msg){
@@ -67,20 +83,24 @@ export function enter(root,part,signal){
     clearTimeout(eventTimer);if(msg)eventTimer=setTimeout(()=>el.hidden=true,ms);
   }
   function screen(page,html){
+    stage.classList.toggle("mh-training",training);
     mode=stage.dataset.page=page;body.innerHTML=html;
     if(page!=="play")stage.classList.remove("mh-urgent","mh-arming");
-    $(".mh-home span").textContent=page==="menu"?"Arcade":"Leave";
+    $(".mh-home span").textContent=page==="menu"?"Arcade":page==="play"?training?"Skip":"Leave":"Back";
     window.scrollTo(0,0);
   }
   function sheet(title,copy,action=""){
+    dialog.classList.toggle("mh-visiting",copy.includes("mh-collection"));
     dialog.classList.toggle("mh-planning",copy.includes('class="mh-kit"'));
     dialog.innerHTML=`${btn("close",icon("close"),"mh-round","Close")}<small>Mind Heist</small><h2>${title}</h2>${copy}${action}`;
     if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
     if(local&&mode==="play"){pause(local);stopAudio();}
   }
   function clean(){
     cancelAnimationFrame(raf);stopAudio();wire?.stop();wire=null;
     if(dialog.open)dialog.close();
+    training=false;stage.classList.remove("mh-midnight","mh-inside","mh-running");
     local=bot=state=prev=controls=null;arming=waiting=disabled=sending=false;queue=[];serial=0;
     status("");$(".mh-toast").hidden=true;
   }
@@ -91,21 +111,23 @@ export function enter(root,part,signal){
     screen("menu",`<div class="mh-cover">
       <div class="mh-dust" aria-hidden="true">${Array.from({length:22},(_,n)=>`<i style="left:${n*37%99}%;animation-delay:-${.86*n}s"></i>`).join("")}</div>
       <div class="mh-poster">
-        <small class="mh-byline">The Midnight Collection</small>
+        <small class="mh-byline">The Grand Tour</small>
         <h1>Mind<br><em>Heist</em></h1>
-        <p>Two thieves. One Black Diamond.<br>Steal three treasures to open the vault.</p>
+        <p>Two thieves. Six jobs. One Black Diamond.</p>
+        ${siteButton(save)}
         <div class="mh-actions">
           ${btn("solo",icon("play",20)+" Play solo","mh-gold")}
           ${btn("invite",icon("user")+" Invite a friend","mh-glass")}
           ${btn("quick",icon("signal")+" Find rival","mh-text")}
           ${btn("join",icon("grid",16)+" Join by code","mh-text")}
         </div>
-        <div class="mh-info">${icon("clock",15)} 3 minutes <i></i> ${help}</div>
+        <div class="mh-info">${btn("learn",icon("play",16)+" Play tutorial","mh-text")}<i></i>
+        ${btn("gallery",gem+" My gallery · "+countLoot(save)+"/22","mh-text")}</div>
       </div>
     </div>`);
   }
   function solo(){
-    clean();local=match();bot=rival(level);side=0;
+    clean();local=match(save.site);bot=rival(level);side=0;
     const rivals=[["phantom","counterfeit"],["inside","blackout"],["monocle","master"]];
     ready(local,0,performance.now(),{kit});ready(local,1,performance.now(),{kit:rivals[level]});
     local.t=local.last=0;
@@ -116,6 +138,8 @@ export function enter(root,part,signal){
     screen("lobby",`<div class="mh-box ${alone?"":"mh-planning"}">
       ${gem}<small>${d.public?"Open match":"Private match"}</small>
       <h2>${alone?d.public?"Finding a rival…":"Invite a rival":"Both thieves are in"}</h2>
+      <div class="mh-perk"><b>${places[d.state.site][0]}</b> · ${places[d.state.site][2]}</div>
+      ${!d.public&&!alone?'<div class="mh-sharing"></div>':""}
       ${alone&&!d.public?`<p>Share this code or send a private link.</p><strong class="mh-code">${d.code}</strong>${btn("copy","Copy invite link","mh-gold")}`:""}
       ${alone?btn("menu",d.public?"Cancel search":"Close room","mh-text"):`${kitPanel(kit)}${btn("ready","Ready to play","mh-gold")}${help}`}
     </div>`);
@@ -133,7 +157,7 @@ export function enter(root,part,signal){
       }else menu();
       notify(msg);
     }});
-    void wire.open(action,code,secret);
+    void wire.open(action,code,secret,{site:save.site});
   }
   async function flush(){
     if(sending||!wire||!queue.length||waiting)return;
@@ -151,12 +175,12 @@ export function enter(root,part,signal){
   }
   // Only predict movement and tile feedback. Credits and ownership always
   // come from the authoritative match, including two simultaneous solves.
-  function send(op,n=0){
-    if(waiting||state.t<0||state.players[side].exit||queue.length>=18)return;
-    const d={match:state.match,op,n,epoch:state.epoch,seq:++serial};
+  function send(op,n=0,epoch=state.epoch){
+    if(waiting||state.t<0||state.players[side].exit&&op!=="stride"||queue.length>=18)return;
+    const d={match:state.match,op,n,epoch,seq:++serial};
     if(local){
       advance(local,performance.now());
-      command(local,side,d);receive(view(local,side));
+      command(local,side,d);if(training)lessonRival(local);receive(view(local,side));
     }else{
       queue.push(d);renderLock();void flush();
     }
@@ -166,6 +190,13 @@ export function enter(root,part,signal){
     const before=state;state=s;
     if(s.phase!=="play"){
       if(s.phase==="end"&&mode!=="end")results();
+      const sharing=$(".mh-sharing");
+      if(s.phase==="lobby"&&sharing&&(!sharing.firstChild||before?.shared!==s.shared||!!before?.guestGallery!==!!s.guestGallery)){
+        sharing.innerHTML=btn("share",s.shared?"Stop sharing gallery":"Show my gallery","mh-glass")+
+          (s.guestGallery?btn("visit","Visit rival’s gallery","mh-text"):"")+
+          "<p>Only your rank, outfit and collection are shared in this private room.</p>";
+        if(!s.guestGallery&&dialog.open&&dialog.classList.contains("mh-visiting"))dialog.close();
+      }
       const b=$('[data-mh="ready"]');
       if(b&&s.ready[side]){
         b.disabled=true;b.textContent="Waiting for your rival…";
@@ -175,20 +206,27 @@ export function enter(root,part,signal){
     }
     if(mode!=="play"){
       if(dialog.open)dialog.close();
-      kit=s.kit.slice();queue=[];serial=s.ack;prev=null;lastBeat=-1;overlay=null;arming=false;echo=null;
-      screen("play",floor(s,local?agents[level]:"Rival"));
+      if(!training)kit=s.kit.slice();
+      queue=[];serial=s.ack;prev=null;lastBeat=-1;overlay=null;arming=false;echo=null;
+      screen("play",floor(s,training?"Coach":local?agents[level]:"Rival"));
+      if(training)$(".mh-lesson").hidden=false;
+      for(const el of [$(".mh-seat .mh-face"),$(".mh-actor .mh-face")])el.outerHTML=suit(save.style);
+      for(const route of routes){const img=new Image();img.src="./assets/heist/"+route[3]+".webp";}
       for(const path of paintings){const img=new Image();img.src="./assets/"+path+".webp";}
-      controls={gate:$(".mh-gate"),vault:$(".mh-vault"),stone:$(".mh-vault canvas"),powers:all(".mh-power"),cases:all(".mh-case"),actors:all(".mh-actor"),scores:all(".mh-seat"),clock:$(".mh-clock"),
+      controls={run:$(".mh-escape"),gate:$(".mh-gate"),vault:$(".mh-vault"),stone:$(".mh-vault canvas"),powers:all(".mh-power"),cases:all(".mh-case"),actors:all(".mh-actor"),scores:all(".mh-seat"),clock:$(".mh-clock"),
         panel:$(".mh-content"),escape:$('[data-mh="escape"]')};
       raf=requestAnimationFrame(loop);
     }else if(before?.phase==="play"){
+      if(s.run&&before.run?.step!==s.run.step){
+        if(s.run.last){note(4);note(7,.07);}else note(s.run.step?0:2);
+      }
       const delta=s.players[side].score-before.players[side].score;
       const rivalDelta=s.players[1-side].score-before.players[1-side].score;
       if(delta||rivalDelta){
         const n=s.cases.findIndex((c,j)=>c.owner>=0&&before.cases[j]?.owner<0);
         if(delta){
           const prize=s.cases.find((c,j)=>c.owner===side&&before.cases[j]?.owner<0);
-          event("+"+delta+"  ·  "+(prize?pieces[prize.art]:"Treasure")+" secured");
+          event("+"+delta+"  ·  "+(prize?pieces[prize.art]:"Treasure")+" taken");
           [0,2,4,7,8].forEach((k,j)=>note(k,j*.064,.32,.25));
         }else {event("Rival took "+(n<0?"a prize":pieces[s.cases[n].art]));note(0);}
         s.cases.forEach((c,j)=>{if(c.owner>=0&&before.cases[j]?.owner<0)burst(j);});
@@ -218,7 +256,7 @@ export function enter(root,part,signal){
       }
     }
     serial=Math.max(serial,s.ack);
-    queue=s.players[side].exit?[]:queue.filter(d=>d.seq>s.ack);
+    queue=queue.filter(d=>d.seq>s.ack);
     void flush();
     update();
     if(s.t>=0&&!waiting&&controls.first!=null){
@@ -254,11 +292,11 @@ export function enter(root,part,signal){
   function update(){
     const s=state,me=s.players[side],them=s.players[1-side];
     const {cases,scores,panel,powers,escape,gate,vault}=controls;
-    const stamp=[s.epoch,me.score,them.score,me.exit,them.exit,s.fake?.until,arming,waiting,s.used.length,s.midnight,s.replica,s.fooled,them.trail?.n,them.concealed].join("/");
+    const stamp=[s.epoch,me.hits,them.hits,s.site===1?expressIndex(s.t):0,me.score,them.score,me.exit,them.exit,s.fake?.until,arming,waiting,s.used.length,s.midnight,s.replica,s.fooled,them.trail?.n,them.concealed].join("/");
     if(stamp!==prev){
       prev=stamp;
       [me,them].forEach((p,i)=>{
-        const el=scores[i];el.querySelector("strong").textContent=p.score.toLocaleString("en-US");
+        const el=scores[i];el.querySelector("strong").textContent=(p.score+p.hits*RUN_REWARD).toLocaleString("en-US");
         const count=s.cases.filter(c=>c.owner===(i?1-side:side)).length;
         el.querySelector("span").innerHTML=p.exit?"Safe":artStack(count);
       });
@@ -282,6 +320,7 @@ export function enter(root,part,signal){
       cases.forEach((el,n)=>{
         const c=s.cases[n],taken=c.owner>=0;
         el.disabled=me.exit||taken;
+        el.classList.toggle("mh-express",s.site===1&&n===expressIndex(s.t)&&!taken);
         el.classList.toggle("mh-intel",!!s.intel?.includes(n)&&!taken);
         el.classList.toggle("mh-copy",s.replica===n);
         if(s.intel?.includes(n)&&!taken)el.title="Rival’s objective";
@@ -301,7 +340,14 @@ export function enter(root,part,signal){
       controls.instructing=arming;
       if(s.target<0){overlay=null;panel.innerHTML=dossier(s,side);}
     }
+    if(s.run){
+      stage.classList.add("mh-running");
+      renderRun(controls.run,s.run,save.style);
+      if(!s.run.done)for(const d of queue)if(d.op==="stride")controls.run.steps[d.n].classList.add("mh-pending");
+      return;
+    }
     renderLock();
+    if(training)coach($(".mh-match"),s);
   }
   function allLocks(el,open){
     el.querySelectorAll(".mh-tag svg").forEach((lock,j)=>lock.classList.toggle("mh-unlocked",j<open));
@@ -395,11 +441,19 @@ export function enter(root,part,signal){
     const label=waiting?"Paused":s.t<0?"Get ready":me.exit?"Safe":other.exit?"Get out!":"Time left";
     const display=time(seconds);
     if(clock.last!==display+label){
+      const timeLeft=dialog.open&&dialog.querySelector(".mh-exit-time");
+      if(timeLeft)timeLeft.textContent=display;
       clock.last=display+label;
       clock.querySelector("strong").textContent=display;
       clock.querySelector("small").textContent=label;
       stage.classList.toggle("mh-urgent",seconds<=15&&!me.exit);
       if(seconds<=10&&!me.exit&&!waiting)note(6,0,.18,.05);
+    }
+    if(s.run){
+      runFrame(controls.run,s.run,t);
+      if(!waiting&&!local?.paused)music(t,seconds);
+      raf=requestAnimationFrame(loop);
+      return;
     }
     paintPowers(s,side,powers,arming,t);
     if(!controls.vault.hidden)vaultFrame(controls.stone,t,reduced);
@@ -434,6 +488,17 @@ export function enter(root,part,signal){
     if(dialog.open)dialog.close();
     stage.classList.remove("mh-urgent","mh-arming");
     const s=state,me=s.players[side],them=s.players[1-side],diff=me.secured-them.secured;
+    stage.classList.remove("mh-running");
+    if(training){
+      screen("end",`<div class="mh-box">${gem}<small>Practice complete</small><h2>Ready for a heist</h2>
+        <p>You banked ${me.score} credits and earned ${me.hits*RUN_REWARD} more on your getaway. You’ll keep real treasures in your gallery when you escape in a match.</p>
+        <p>Steal more than your rival in three minutes. Once someone leaves, you have at most 15 seconds to get out.</p>
+        ${btn("start","Play solo","mh-gold")}${btn("learn","Practise again","mh-text")}${btn("menu","Back to Mind Heist","mh-text")}</div>`);
+      note(4);note(7,.08);return;
+    }
+    const record=recordTour(save,s,side);
+    const best=me.secured>save.best;
+    if(record)persist(record.next);
     const title=diff===0?"Dead heat":diff>0?"Heist won":"Outplayed";
     const reason=s.reason==="empty"?"The gallery is empty. Both hauls are safe.":s.reason==="escaped"?"Both thieves escaped.":!me.exit?"Time ran out. You lost half your haul.":"You got away. Your rival lost half their haul.";
     (diff>0?[0,2,4,5,7,8]:[5,4,2,0]).forEach((v,i)=>note(v,.115*i,.32,.3));
@@ -442,11 +507,15 @@ export function enter(root,part,signal){
       <div class="mh-ledger">${[side,1-side].map((i,j)=>{
         const p=s.players[i],loot=s.cases.filter(c=>c.owner===i);
         const stars=p.marks.filter(n=>s.cases[n].owner===i).length;
+        const extra=p.score-loot.reduce((total,c)=>total+c.value,0)-stars*BONUS;
         return `<div><small>${j?local?agents[level]:"Rival":"You"}</small><strong>${p.secured.toLocaleString("en-US")}</strong>
           <div>${loot.map(c=>art(c.art)).join("")||"No treasure"}</div>
-          <span>${stars} ★ · +${stars*BONUS} bonus</span><span>${loot.some(c=>c.art===VAULT)?"Black Diamond · 1,200":p.fooled?"Caught by a copy":p.used.length+" / 2 abilities used"}</span><span>${p.exit?"Escaped":"−"+(p.score-p.secured)+" at timeout"}</span>
+          <span>${stars} ★ · +${stars*BONUS} bonus</span>${extra?`<span>${places[s.site][1]} +${extra}</span>`:""}<span>${loot.some(c=>c.art===VAULT)?"Black Diamond · 1,200":p.fooled?"Caught by a copy":p.used.length+" / 2 abilities used"}</span><span>${p.route!=null?routes[p.route][0]+" +"+p.hits*RUN_REWARD:p.exit?"Escaped":"−"+(p.score-p.secured)+" at timeout"}</span>
         </div>`;
       }).join("")}</div>
+      <div class="mh-summary"><b>${record?.ranked?"Rank up · ":""}${ranks[levelOf(save.xp)]} ${record?" · +"+record.xp+" XP":""}</b>
+        ${progress(save)}
+        <p>${[best?"Personal best":"",record?.fresh.length?record.fresh.length+" new in your gallery":""].filter(Boolean).join(" · ")}</p></div>
       ${btn("ready",icon("repeat")+(local?" Play again":" Rematch"),"mh-gold")}
       ${btn("edit","Change abilities","mh-text")}${btn("menu","Back to Mind Heist","mh-text")}
     </div>`);
@@ -455,13 +524,32 @@ export function enter(root,part,signal){
     if(name==="audio"){muted=!muted;sound();if(!muted)note(6);return;}
     if(name==="close"){dialog.close();return;}
     if(name==="menu"){menu();return;}
+    if(name==="start"){menu();act("solo");return;}
+    if(name==="learn"){
+      clean();training=true;side=0;local=lesson(performance.now());bot=lessonRival;receive(view(local,side));return;
+    }
+    if(name==="sites"){screen("sites",selection(save));return;}
+    if(name.startsWith("site-")){persist({...save,site:+name.at(-1)});menu();note(5);return;}
+    if(name==="gallery"){screen("gallery",gallery(save));return;}
+    if(name.startsWith("style-")){
+      const style=+name.at(-1);
+      if(style<=levelOf(save.xp)){persist({...save,style});body.innerHTML=gallery(save);note(7);}
+      return;
+    }
+    if(name.startsWith("relic-")){
+      const id=Number(name.slice(6));
+      sheet(pieces[id],inspect(save,id),btn("close","Return to gallery","mh-glass"));return;
+    }
+    if(name==="share"){void wire.send("exhibit",{gallery:state.shared?null:displayCase(save)});return;}
+    if(name==="visit"&&state.guestGallery){sheet("Rival’s gallery",visit(state.guestGallery));return;}
     if(name==="home"){
+      if(training){menu();return;}
       if(mode==="menu"){location.hash="#/home";return;}
       if(mode!=="play"){menu();return;}
       sheet("Leave the heist?",`<p>${local?"This solo run will end.":"This closes the room for both thieves."}</p>`,btn("menu","Leave match","mh-gold")+btn("close","Keep playing","mh-text"));return;
     }
     if(name==="help"){
-      sheet("How to play",tips,btn("close","Got it","mh-gold"));return;
+      sheet("How to play",tips,(mode==="menu"?btn("learn","Play tutorial","mh-gold"):"")+btn("close","Got it","mh-text"));return;
     }
     if(name==="solo"||name==="edit"){
       sheet("Choose your tools",kitPanel(kit),name==="solo"?
@@ -497,7 +585,23 @@ export function enter(root,part,signal){
     if(name==="ready"&&!disabled){
       if(local)solo();else void wire.send("ready",{match:state.match,kit});return;
     }
-    if(mode!=="play"||waiting||state.players[side].exit)return;
+    if(mode!=="play"||waiting)return;
+    if(state.players[side].exit){
+      const r=state.run;
+      if(name.startsWith("stride-")&&r&&!r.done){
+        // The whole memory path is already visible to the player. Buffer
+        // four fast taps in order, including those made during a round trip.
+        // Roof and mask inputs must wait for each new authoritative cue.
+        const pending=queue.filter(d=>d.op==="stride").length;
+        if((r.route!==1&&pending)||r.step+pending>=4)return;
+        el.classList.add("mh-pending");
+        send("stride",Number(name.at(-1)),r.step+pending);
+      }
+      return;
+    }
+    if(training&&!name.startsWith("route-")&&guide(state)[3]!==name&&!(name.startsWith("key-")&&state.target===4)){
+      notify("Follow the gold outline to continue.");return;
+    }
     if(state.t<0){
       if(name.startsWith("go-")){
         controls.first=Number(name.at(-1));
@@ -508,9 +612,13 @@ export function enter(root,part,signal){
     }
     const now=performance.now(),s=state,t=gameTime(now),n=Number(name.at(-1));
     if(name==="escape"&&s.players[side].score){
-      sheet("Make your exit?",`<p>Secure ${s.players[side].score} credits now. ${s.players[1-side].exit?"This ends the heist.":"Your rival gets up to "+EXIT/1000+" seconds to finish."}</p>`,btn("bank","Escape now","mh-gold")+btn("close","Keep playing","mh-text"));return;
+      sheet("Choose your exit",chooseRoute(s,side,training,!!wire));controls.clock.last=null;return;
     }
-    if(name==="bank"){dialog.close();if(local)resume(local,now);send("exit");return;}
+    if(name==="bank"||name.startsWith("route-")){
+      dialog.close();
+      if(local)resume(local,now);
+      send(name==="bank"?"exit":"escape",n);return;
+    }
     if(name.startsWith("power-")&&s.kit[n]!=="phantom"){
       if(queue.some(d=>d.op==="power"&&d.n===n))return;
       arming=false;send("power",n);note(4);note(7,.075);return;
@@ -556,7 +664,7 @@ export function enter(root,part,signal){
   on(window,"keydown",e=>{
     if(mode!=="play"||dialog.open||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
     let name={escape:"back",d:"power-"+state.kit.indexOf("phantom"),q:"power-0",w:"power-1","0":"go-9",e:"escape",r:"replay"}[e.key.toLowerCase()];
-    if(/^[1-9]$/.test(e.key))name=(arming||state.target<0?"go-":"key-")+(+e.key-1);
+    if(/^[1-9]$/.test(e.key))name=(state.run?"stride-":arming||state.target<0?"go-":"key-")+(+e.key-1);
     if(!name)return;
     e.preventDefault();void unlock();
     const el=$('[data-mh="'+name+'"]');

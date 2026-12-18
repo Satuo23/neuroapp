@@ -1,3 +1,4 @@
+import {artifacts,prizeArt,validSite,validDisplay,localBonus,newRun,tickRun,playRun,runView,RUN_REWARD,routes} from "./tour.js";
 import {midnightKinds,specialStep,specialLock,shuffle} from "./locks.js";
 export const powers=["phantom","counterfeit","monocle","blackout","inside","master"];
 export const starter=["phantom","master"];
@@ -9,7 +10,7 @@ export const DURATION=180000;
 export const EXIT=15000;
 export const BONUS=150;
 export const BEAT=550;
-export const pieces=["Crimson Star","Bastet","Midnight Egg","Jade Dragon","Royal Amethyst","Eclipse Watch","Sun Scarab","Apollo","Glass Rose","Black Diamond"];
+export const pieces=["Crimson Star","Bastet","Midnight Egg","Jade Dragon","Royal Amethyst","Eclipse Watch","Sun Scarab","Apollo","Glass Rose","Black Diamond",...artifacts];
 export const cells=Array.from({length:9},(_,i)=>i);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 // Track ends are bit masks in clockwise order N E S W. Never rely on a
@@ -66,14 +67,22 @@ export function solveStep(lock,n){
   return ++lock.index===lock.pattern.length?"open":"hit";
 }
 
-export function match(){return {phase:"lobby",match:0,ready:[false,false]};}
+export function match(site=0){
+  return {phase:"lobby",site:validSite(site)?site:0,match:0,ready:[false,false],displays:[null,null]};
+}
+export const createRoom=d=>match(d.site);
+export function exhibit(s,i,{gallery}){
+  if(s.phase!=="lobby"||gallery!==null&&!validDisplay(gallery))return false;
+  s.displays[i]=gallery&&{rank:gallery.rank,style:gallery.style,collection:gallery.collection};
+  return true;
+}
 export function ready(s,i,now,{kit=starter}={}){
   if(!Array.isArray(kit)||kit.length!==2||kit[0]===kit[1]||!kit.every(k=>powers.includes(k)))return false;
   if(s.phase==="play"||s.ready[i])return false;
   (s.kits??=[])[i]=kit.slice();
   s.ready[i]=true;
   if(!s.ready.every(Boolean))return true;
-  const order=shuffle(cells),art=shuffle(cells);
+  const order=shuffle(cells),art=shuffle([...shuffle(cells).slice(0,7),...prizeArt(s.site)]);
   const classics=["echo","sigil","track"];
   const first=[...shuffle(classics),...shuffle([...midnightKinds,"sigil"])];
   const cases=order.map((id,n)=>{
@@ -86,11 +95,14 @@ export function ready(s,i,now,{kit=starter}={}){
   const layouts=cases.map(c=>c.kinds.map(kind=>lockOf(kind,c.tier)));
   const players=[0,1].map(side=>({
     target:-1,trail:null,exit:false,score:0,secured:0,ack:0,epoch:0,bad:0,
+    loot:[],awards:[],misses:cells.map(()=>0),run:null,
     keys:cells.map(()=>0),marks:contracts.map(c=>c[side]),fake:null,
     kit:s.kits[side],used:[],dark:0,armed:false,replica:-1,fooled:false,
     puzzles:structuredClone(layouts)
   }));
   delete s.kits;
+  s.displays=[null,null];
+  s.receipt=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
   Object.assign(s,{phase:"play",match:s.match+1,ready:[false,false],t:-1800,at:now,
     last:-1800,paused:false,cases,players,until:DURATION,reason:"",midnight:null});
   return true;
@@ -108,15 +120,23 @@ function finish(s,reason){
   s.phase="end";s.reason=reason;
   for(const p of s.players){
     if(reason==="empty")p.exit=true;
-    p.secured=p.exit?p.score:Math.floor(p.score/2);
+    p.secured=p.exit?p.score+(p.run?.hits||0)*RUN_REWARD:Math.floor(p.score/2);
     p.fake=null;
   }
+}
+function settle(s){
+  if(s.players.every(p=>p.exit&&(!p.run||p.run.done))){
+    finish(s,"escaped");return true;
+  }
+  return false;
 }
 export function advance(s,now){
   if(s.phase!=="play"||s.paused)return false;
   s.t=Math.min(s.until,s.t+Math.max(0,now-s.at));
   s.at=now;
   for(const p of s.players)if(p.fake?.until<=s.t)p.fake=null;
+  for(const p of s.players)tickRun(p.run,s.t);
+  if(settle(s))return true;
   if(s.t>=s.until){finish(s,"timeout");return true;}
   if(s.t-s.last<130)return false;
   s.last=s.t;
@@ -164,12 +184,18 @@ function input(s,i,d){
   const p=s.players[i],other=s.players[1-i],n=d.n;
   // Acknowledge stale inputs too. Retrying a lost response must never turn
   // a tile twice, or carry a tap from the previous puzzle into the next one.
-  if(p.exit||d.seq!==p.ack+1)return false;
+  if(d.seq!==p.ack+1)return false;
   p.ack=d.seq;
-  if(d.op==="exit"&&p.score>0){
+  if(p.exit){
+    if(d.op!=="stride"||!playRun(p.run,s.t,n,d.epoch))return false;
+    settle(s);return true;
+  }
+  if((d.op==="exit"||d.op==="escape")&&p.score>0){
+    if(d.op==="escape"&&(!Number.isInteger(n)||n<0||n>=routes.length))return false;
     p.exit=true;p.target=-1;p.fake=null;p.trail=travel(p.trail,-1,s.t);
-    if(other.exit)finish(s,"escaped");
-    else s.until=Math.min(s.until,s.t+EXIT);
+    s.until=Math.min(s.until,s.t+EXIT);
+    if(d.op==="escape")p.run=newRun(n,s.t,s.until);
+    settle(s);
     return true;
   }
   if(d.op==="back"){
@@ -212,7 +238,7 @@ function input(s,i,d){
   if(result==="invalid")return false;
   if(result==="miss"){
     if(lock.kind==="palace")p.puzzles[p.target][p.keys[p.target]]=specialLock("palace",s.cases[p.target].tier);
-    p.bad++;setup(s,p);p.wait=Math.max(s.t+420,p.wait);
+    p.misses[p.target]++;p.bad++;setup(s,p);p.wait=Math.max(s.t+420,p.wait);
   }
   if(result==="open")openLock(s,i);
   return true;
@@ -229,7 +255,9 @@ function openLock(s,i){
     other.replica=-1;p.fooled=true;p.target=-1;setup(s,p);return;
   }
   if(++p.keys[k]===c.tier){
-    c.owner=i;p.score+=value(c,p,k);p.target=-1;
+    p.awards[k]=value(c,p,k)+localBonus(s,p,k);
+    p.loot.push(k);
+    c.owner=i;p.score+=p.awards[k];p.target=-1;
     if(p.armed&&k!==VAULT){
       p.armed=false;
       if(!other.used.includes("monocle"))p.replica=k;
@@ -243,7 +271,8 @@ function openLock(s,i){
 
 // A seat sees only its active lock and the trail its rival is projecting.
 export function view(s,i){
-  if(s.phase==="lobby")return {phase:s.phase,match:s.match,ready:s.ready};
+  if(s.phase==="lobby")return {phase:s.phase,match:s.match,ready:s.ready,site:s.site,
+    shared:!!s.displays[i],guestGallery:s.displays[1-i]};
   const {phase,match,ready,t,until,cases,reason,midnight}=s;
   const p=s.players[i],lock=current(p),other=s.players[1-i];
   const scanned=p.used.includes("monocle"),done=phase==="end";
@@ -251,8 +280,8 @@ export function view(s,i){
   const players=s.players.map((a,j)=>{
     const concealed=i!==j&&!done&&a.dark>t&&!a.exit;
     const trail=concealed?null:j===i||scanned||done?a.trail:a.fake?.trail||a.trail;
-    const hidden=j!==i&&masked>=0?value(cases[masked],a,masked):0;
-    const pub={score:a.score-hidden,secured:a.secured,exit:a.exit,trail,concealed};
+    const hidden=j!==i&&masked>=0?a.awards[masked]:0;
+    const pub={score:a.score-hidden,secured:a.secured,exit:a.exit,hits:a.run?.hits||0,route:a.run?.route,trail,concealed};
     if(done)Object.assign(pub,{marks:a.marks,bad:a.bad,kit:a.kit,used:a.used,fooled:a.fooled});
     return pub;
   });
@@ -269,7 +298,8 @@ export function view(s,i){
       if(puzzle.stage==="pick")puzzle.grid[lock.changed]=lock.replacement;
     }
   }
-  return {phase,match,ready,t,until,midnight,cases:cases.map((c,n)=>n===masked?{...c,owner:-1}:{...c}),
+  return {phase,match,ready,t,until,midnight,site:s.site,run:runView(p.run,t),...(done?{receipt:s.receipt}:{}),
+    cases:cases.map((c,n)=>n===masked?{...c,owner:-1}:{...c}),
     reason,players,puzzle,target:p.target,marks:p.marks,keys:p.keys.slice(),ack:p.ack,epoch:p.epoch,wait:p.wait,show:p.show,
     bad:p.bad,fake:p.fake,kit:p.kit,used:p.used.slice(),dark:p.dark,armed:p.armed,replica:p.replica,fooled:p.fooled,
     intel:p.used.includes("inside")?other.marks:null,exposed:scanned?other.fake:null};

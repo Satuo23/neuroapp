@@ -1,3 +1,4 @@
+import {places} from "./tour.js";
 import {instrument,instrumentName} from "./instruments.js";
 import {stone,gate,powerButtons} from "./midnight.js";
 import {icon} from "../modules/icons.js";
@@ -37,12 +38,15 @@ export function safe(c,n,star){
     <span class="mh-index">${n+1}</span>`,"mh-case"+(star?" mh-wanted":""),`${n+1} · ${pieces[c.art]}, ${value} credits${star?", private bonus included":""}, ${c.kinds.map(k=>labels[k]||instrumentName(k)).join(", ")}`);
 }
 export function floor(s,name){
-  return `<div class="mh-match">
+  return `<div class="mh-match" data-site="${s.site}" style="--tint:${places[s.site][4]}">
+    <div class="mh-lesson" role="status" hidden></div>
     <div class="mh-scores">
       ${["You",name].map((a,i)=>`<div class="mh-seat">${portrait(i)}<div><small>${a}</small><strong>0</strong></div><span></span></div>`).join("")}
       <div class="mh-clock"><strong>3:00</strong><small>Time left</small></div>
     </div>
+    <div class="mh-escape" hidden></div>
     <div class="mh-scene">
+      <div class="mh-weather" aria-hidden="true">${Array.from({length:17},(_,i)=>`<i style="left:${(i*17)%99}%;animation-delay:-${i*.83}s"></i>`).join("")}</div>
       ${gate()}
       <div class="mh-cases">${s.cases.slice(0,9).map((c,n)=>safe(c,n,s.marks.includes(n))).join("")}</div>
       <div class="mh-actor">${portrait()}<small>You</small></div><div class="mh-actor">${portrait(true)}<small>${name}</small></div>
@@ -63,11 +67,11 @@ export function dossier(s,side){
   const stolen=s.cases.filter(c=>c.owner===side);
   const display=escaped?stolen:s.marks.map(n=>s.cases[n]);
   return `<div class="mh-brief">
-    <small>${escaped?"Exit secured":"Private contract"}</small>
+    <small>${escaped?"Exit secured":places[s.site][0]}</small>
     <div class="mh-contract">${display.map(c=>`<span class="${!escaped&&c.owner>=0?"mh-gone":""}">${art(c.art)}${!escaped&&c.owner>=0?icon(c.owner===side?"check":"close",18):""}</span>`).join("")}</div>
     <h2>${escaped?"You’re out.":away?"Last chance":stolen.length?"Pick your next prize":"Choose a treasure"}</h2>
     <p>${escaped?"Your haul is safe. Your rival is still inside.":away?"Leave before the clock hits zero or lose half your haul.":"Tap a treasure and solve its locks first. Starred prices include your private <b>+"+BONUS+"</b> bonus."}</p>
-    ${escaped?"":`<div class="mh-hint">${icon("clock",16)} Escape in time to keep it all.</div><div class="mh-kbd">1–9 Select · 0 Vault · Q / W Abilities · E Exit</div>`}
+    ${escaped?"":`<div class="mh-perk"><b>${places[s.site][1]}</b> · ${s.site?places[s.site][2]:"Escape in time to keep it all."}</div><div class="mh-kbd">1–9 Select · 0 Vault · Q / W Abilities · E Exit</div>`}
   </div>`;
 }
 export function lockPanel(s){

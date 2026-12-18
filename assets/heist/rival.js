@@ -4,16 +4,29 @@ import {command,view,flow,turn,BONUS,VAULT} from "./rules.js";
 // The solo thief plans from the same view as a visitor. It can remember
 // flashes but can't inspect the other player's real position or objectives.
 export function rival(level){
-  let next=2200,seen,recall=[],bluff=11500,wrongAt=-1,plan=[],planId=-1,photos;
+  let getaway,choice,decision,next=2200,seen,recall=[],bluff=11500,wrongAt=-1,plan=[],planId=-1,photos;
   const pace=[1.44,1,.65][level];
   return s=>{
     if(s.phase!=="play"||s.t<next||s.paused)return;
     const me=view(s,1),p=me.players[1],them=me.players[0],time=s.until-s.t;
-    if(p.exit)return;
+    if(p.exit){
+      const r=me.run;
+      if(!r||r.done){next=Infinity;return;}
+      if(r.memory)getaway=r.memory;
+      if(r.next>s.t){next=r.next;return;}
+      if(decision!==r.step){
+        decision=r.step;
+        choice=[r.cue,getaway?.[r.step],r.faces?.indexOf(r.cue)][r.route]??0;
+        if(Math.random()<[.39,.21,.07][level])choice=(choice+1)%[3,9,6][r.route];
+        delay([550,680,1040][r.route]);return;
+      }
+      command(s,1,{op:"stride",n:choice,seq:me.ack+1,epoch:r.step});
+      return;
+    }
     const act=(op,n=0)=>command(s,1,{op,n,seq:me.ack+1,epoch:me.epoch});
     const delay=(ms)=>{next=s.t+ms*pace*(.78+Math.random()*.44);};
     if(p.score&&(time<2100||(!them.exit&&s.t>65000&&p.score-them.score>=600&&Math.random()<.28)||
-      (them.exit&&p.score>them.score))){act("exit");return;}
+      (them.exit&&p.score>them.score))){act("escape",Math.floor(Math.random()*3));return;}
     const available=me.cases.flatMap((c,n)=>c.owner<0?[n]:[]);
     const has=k=>me.kit.includes(k)&&!me.used.includes(k);
     const use=k=>act("power",me.kit.indexOf(k));

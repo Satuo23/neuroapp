@@ -59,9 +59,9 @@ export function channel({receive,status,end,game="rift"}){
       }
     }
   }
-  async function open(action,code,secret){
+  async function open(action,code,secret,options={}){
     try{
-      const data=await post({action,code,secret},AbortSignal.any([signal,AbortSignal.timeout(10000)]));
+      const data=await post({...options,action,code,secret},AbortSignal.any([signal,AbortSignal.timeout(10000)]));
       if(signal.aborted)return;
       auth={code:data.code,secret:data.secret||secret};
       remember(data.code,auth.secret,game);
