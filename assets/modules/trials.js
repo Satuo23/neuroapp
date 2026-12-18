@@ -1,3 +1,4 @@
+import { parallaxTrial } from "../parallax/rules.js";
 import {asteroidField, monitor, soundLog, garden} from "./odyssey.js";
 import { firewallTrial, hunterTrial, quantumTrial } from "../expeditions/trials.js";
 import { sonarTrial, railTrial } from "../expeditions/attention.js";
@@ -1014,31 +1015,8 @@ export function buildTrial(c) {
         },
       };
     }
-    case 28: {
-      const p = memoryDeck(c, "observations", [
-        "A colleague offers no comments during a group discussion.",
-        "Demand for a product falls after a price cut.",
-        "Two teams interpret the same survey differently.",
-        "A museum has more visitors but sells fewer postcards.",
-        "The library is busier after its morning hours are cut.",
-        "A runner slows down on familiar routes.",
-        "A class submits its work earlier but earns lower marks.",
-        "A cafe receives fewer complaints after removing the comment box.",
-        "Two sensors give different readings in the same room.",
-        "A train gets to its last stop early despite leaving late.",
-        "Fewer people attend a free concert than a paid one.",
-        "A neighbourhood gets quieter during a power cut.",
-        "The most watched lesson has the fewest comments.",
-        "A factory uses less electricity while making more units.",
-        "An island records fewer birds just after a storm.",
-      ]);
-      return reflection(
-        "Generate two explanations and a way to distinguish them",
-        p,
-        "Check whether both explanations fit the observation. Name one extra piece of evidence that would favour each account.",
-        { condition: "Perspective reflection" },
-      );
-    }
+    case 28:
+      return parallaxTrial(c);
     case 29:
       return globalThis.LexicalReactor.trial(c,{history,shuffle,esc});
     case 32:

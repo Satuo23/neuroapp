@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "96731fc3cf326e66",
+  "version": "d7fb02f367c4d509",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -274,6 +274,12 @@ self.offlineFiles = {
     "assets/night-watch.js",
     "assets/night-watch.webp",
     "assets/odyssey.css",
+    "assets/parallax/arena.css",
+    "assets/parallax/art.js",
+    "assets/parallax/camera.js",
+    "assets/parallax/rules.js",
+    "assets/parallax/sky.svg",
+    "assets/parallax/view.js",
     "assets/playfields/archive-compact.png",
     "assets/playfields/archive.png",
     "assets/playfields/beam.png",

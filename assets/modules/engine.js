@@ -190,6 +190,7 @@ export function launch(game, opt, host, onSave, onExit) {
       16: "The delay is intentionally unpredictable. Tap anywhere on the course or press Space when the launch signal appears or the tone sounds.",
       21: "Keep looking at the same location. Choose the two digits in the order they appeared.",
       27: "In combined trials, the correct answer includes both the visual shape and the presence or absence of a tone.",
+      28: "Red walls block a scout’s view. Drag the board until the named scout is at the bottom to see their left and right. When the spark jumps, remember where that scout last saw it while awake. Tap a gate or use keys 1–3.",
       30: "Choose the node most closely related to the central concept. Use the numbered nodes or keys 1–3. A new concept appears after each response review.",
       39: "Write a definition in your own words. Rate recall after comparing the reference definition.",
     }[game.id] || game.how;
@@ -241,9 +242,9 @@ export function launch(game, opt, host, onSave, onExit) {
     S.streak = Math.max(0,Math.min(2,Number(last?.stairStreak)||0));
     S.level = opt.assessment ? 1 : Math.max(1,Math.min(7,Number(last?.level)||Number(settings.level)||1));
     S.total = practice
-      ? [7, 11, 23, 28, 33, 35, 37, 39, 40].includes(game.id)
+      ? [7, 11, 23, 33, 35, 37, 39, 40].includes(game.id)
         ? 1
-        : game.id === 27
+        : game.id === 27 || game.id === 28
           ? 3
           : 2
       : totalFor(game.id, opt.mode);
@@ -331,7 +332,7 @@ export function launch(game, opt, host, onSave, onExit) {
       (home ? "Return to the main page?" : leaving ? "End this session?" : "Take a break") +
       "</h2><p>" +
       (S.trials.length
-        ? "Your " + S.trials.length + " recorded responses can be saved now."
+        ? "You can save " + S.trials.length + " recorded response" + (S.trials.length === 1 ? "" : "s") + " now."
         : "Resume when you are ready. The current trial will restart.") +
       '</p><div class="row-actions"><button class="btn primary" data-resume>Resume training</button><button class="btn secondary" data-end>' +
       (S.trials.length ? "Save and finish" : "Leave session") +
@@ -381,6 +382,7 @@ export function launch(game, opt, host, onSave, onExit) {
       opt,
     });
     if (game.id === 4) S.beforeMemory.firewallWaves = S.memory.firewallWaves;
+    if (game.id === 28) S.beforeMemory.parallax = structuredClone(S.memory.parallax);
     if (game.id === 29) S.beforeMemory.reactorOrder = S.memory.reactorOrder;
     if (game.id === 32) S.beforeMemory.editionOrder = S.memory.editionOrder;
     const pacedGames = [1,8,10,15,23,24,26,27,29,30,33,34,36,38];
@@ -438,8 +440,9 @@ export function launch(game, opt, host, onSave, onExit) {
       <span>${S.practice?"Practice":game.id===40?"Garden walk":game.id===12?hits*350+" m":game.id===41?hits+" seals":game.id===14?hits+" tracks":game.id===20?hits+" scans":game.id===7?hits+" crossings":game.id===42?hits+" orbits":hits+" cells"}</span></div>`:"";
     const scenic = ![2,3,6,16,17,18,19,29,32].includes(game.id);
     const expedition = courses[game.id];
-    const drawStats = () => expedition ? expeditionStats(S) : game.id === 16 ? flightStats(S) : ghostTrial ? ghostHud(S) : roundStats(S, measured);
-    host.innerHTML = expedition ? expeditionScreen(S,t,drawStats()) : game.id === 16 ? flightScreen(S, t, drawStats()) :
+    const drawStats = () => game.id===28 ? opt.parallax.stats(S) : expedition ? expeditionStats(S) : game.id === 16 ? flightStats(S) : ghostTrial ? ghostHud(S) : roundStats(S, measured);
+    const px = game.id === 28 && opt.parallax;
+    host.innerHTML = px ? px.screen(S,t) : expedition ? expeditionScreen(S,t,drawStats()) : game.id === 16 ? flightScreen(S, t, drawStats()) :
       gameBar(S,game.id===9 && !S.practice ? {time:totalLabel,percent:progress} : {}) +
       '<section class="sessionpanel panel exercise-screen' + (path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '">' + journey + '<h2 id="prompt">' +
       (t.focusBadge ? '<span class="' + esc(t.focusBadge.style) + '">' + esc(t.focusBadge.label) + '</span> ' : '') +
@@ -477,7 +480,7 @@ export function launch(game, opt, host, onSave, onExit) {
       "</p>";
     wireExit();
     host.querySelector("[data-pause]").onclick = () => pause();
-    const area = host.querySelector(".arena, .ls-play, .ex-play"),
+    const area = host.querySelector(".arena, .ls-play, .ex-play, .px-play"),
       msg = area.querySelector(".trialmessage"),
       response = area.querySelector("#responses"),
       written = area.querySelector("textarea");
@@ -524,7 +527,7 @@ export function launch(game, opt, host, onSave, onExit) {
       },
     };
     function choose(i, auto = false) {
-      if (!alive() || !ready) return;
+      if (!alive() || !ready || (px && t.replaying)) return;
       if (t.advance && !t.advance(i, view)) return;
       const typed = written?.value.trim() || "";
       if (written && !typed && !t.optional && !auto) {
@@ -626,6 +629,10 @@ export function launch(game, opt, host, onSave, onExit) {
       S.phase = "feedback";
       const pauseButton = host.querySelector("[data-pause]");
       if (pauseButton) pauseButton.disabled = true;
+      if (px) {
+        px.reveal(area, t, rec, S, next);
+        return;
+      }
       if (t.reveal) {
         const outcome = t.reveal(area.querySelector("#stim"), rec);
         const explanation = S.practice && t.explanation ? '<small>' + esc(t.explanation) + '</small>' : '';
@@ -872,7 +879,8 @@ export function launch(game, opt, host, onSave, onExit) {
     if (audioRequired) window.addEventListener("nf-audio-interrupted", () => {
       if (alive() && S.phase === "trial") pause();
     }, {signal:controller.signal});
-    if (t.setup) t.setup(view);
+    if (px) px.connect(view,t);
+    else if (t.setup) t.setup(view);
     else view.ready();
   }
 }

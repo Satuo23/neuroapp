@@ -169,7 +169,10 @@ globalThis.NeuroforgeProgress = (() => {
     return `<svg class="progress-spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="${caption}"><title>${caption}</title><path d="M2 ${h-2}H${w-2}" stroke="currentColor" opacity=".16"/><polyline points="${xy.map(p=>p.join(",")).join(" ")}" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="${last[0]}" cy="${last[1]}" r="2.7" fill="currentColor"/></svg>`;
   }
   function card(game,all,tier){
-    const runs=ordered(all.filter(s=>s.game===game.id && !s.ghostId));
+    // An older device can sync a written reflection after a scored Parallax run.
+    // Keep those entries in history without replacing the new game's best or chart.
+    const runs=ordered(all.filter(s=>s.game===game.id && !s.ghostId &&
+      (game.id!==28 || s.mode==="Parallax")));
     const latest=runs.at(-1);
     if(!latest)return "";
     const group=runs.filter(s=>same(s,latest)),sc=score(latest);

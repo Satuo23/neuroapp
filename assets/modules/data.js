@@ -327,9 +327,10 @@ const rows = [
     "Perspective Engine",
     3,
     "Perspective-taking",
-    "Generating alternative interpretations makes assumptions and competing explanations explicit.",
-    "Write an interpretation, an alternative and one observation that would distinguish them.",
+    "Perspective-taking means separating what you know from what another observer can see or remember. In Parallax, two scouts can look at the same scene and hold different information.",
+    "Guide Lux and Pip across 12 puzzles. Trace their sightlines, turn the view and track the last spark each scout saw. Tap a gate to answer.",
     "switch",
+    "Parallax",
   ],
   [
     "Lexical Reactor",

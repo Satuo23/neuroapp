@@ -183,6 +183,29 @@ export function extraReport(g, s) {
     html +=
       '<p class="note">The combined response uses four alternatives, so its timing includes additional response-selection demands.</p>';
   }
+  if (g.id === 28) {
+    if (s.mode !== "Parallax") {
+      return '<p class="note">This saved reflection comes from the original Perspective Engine. Your writing is in the trial record. It has no accuracy score.</p>';
+    }
+    const tips = [
+      ["Sightlines", "Trace a straight line from the observer to each object. Check what blocks the view."],
+      ["Orientation", "Face the same direction as the observer before deciding which side is left."],
+      ["Last seen", "Follow the object up to the last moment the observer could see it. Ignore later moves they missed."],
+    ];
+    const parts = [];
+    let missed = 0, hint = "";
+    for (const [name, tip] of tips) {
+      const rounds = ts.filter(t => t.condition === name && typeof t.correct === "boolean");
+      if (!rounds.length) continue;
+      const hits = rounds.filter(t => t.correct).length;
+      parts.push([`${name} · ${hits}/${rounds.length}`, 100 * hits / rounds.length]);
+      if (rounds.length - hits > missed) {
+        missed = rounds.length - hits;
+        hint = tip;
+      }
+    }
+    html += bars("Perspective taking · correct by task", parts, "%", 100, hint);
+  }
   if ([23, 33].includes(g.id)) {
     const read = ts.reduce((a, t) => a + (t.readMs || 0), 0),
       words = ts.reduce((a, t) => a + (t.words || 0), 0);

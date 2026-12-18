@@ -45,7 +45,7 @@ const prompts=[
   "Use each hint to work out how the objects are sorted.",
   "Follow the tones and switch channels when the pitch falls.",
   "Track shapes and tones together in a divided attention test.",
-  "Find a second explanation for the same situation.",
+  "See through the scouts’ eyes and find the last spark they saw.",
   "Combine synonyms, opposites and context to evolve the core.",
   "Connect the closest meanings in a web of words.",
   "Go on air for 60 seconds. Find three words per prompt.",

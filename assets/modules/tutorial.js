@@ -77,9 +77,9 @@ const examples = [
     "Square + silence",
   ],
   [
-    "A colleague is quiet. Which response adds another explanation?",
-    "They may be considering the evidence.",
-    "Silence always means disagreement.",
+    "Lux sees the spark land on Moon, then sleeps while it moves to Sun. Where will Lux look first?",
+    "Moon",
+    "Sun",
   ],
   ["Choose a synonym for brief.", "Short", "Lengthy"],
   ["Which concept is closest to violin?", "Instrument", "Mineral"],
