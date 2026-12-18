@@ -119,10 +119,11 @@ globalThis.NeuroforgeWorkspace = (() => {
           ${progress.programme(all,plan,games,icon,true)}
         </section>
       </div>
-      ${resume}<section class="arc-library" aria-label="Browse games and events">
+      ${resume}
+      ${duels}
+      <section class="arc-library" aria-label="Browse games and events">
         <div class="arc-heading"><div class="arc-tabs">
           <button data-shelf="games" aria-pressed="true" aria-controls="shelf-games">Game library <span>${games.length}</span></button>
-          <button data-shelf="duels" aria-pressed="false" aria-controls="shelf-duels">Multiplayer <span>5</span></button>
           <button data-shelf="events" aria-pressed="false" aria-controls="shelf-events">Special events <span>${events.count}</span></button>
         </div>
         <div class="arc-utilities">
@@ -133,7 +134,6 @@ globalThis.NeuroforgeWorkspace = (() => {
           </div>
         </div></div>
         <div id="shelf-events" hidden>${events.html}</div>
-        <div id="shelf-duels" hidden>${duels}</div>
         <div id="shelf-games"><div class="arc-filters" role="group" aria-label="Game filters">
         ${["All games",...categories,"Saved"].map((label,i)=>`<button data-filter-lab="${i-1}" aria-pressed="${i===0}">${i===6 ? icon("bookmark",14) : ""}${label}</button>`).join("")}</div>
         <p class="sr-only" role="status" data-arc-status></p><div class="arc-grid"></div>

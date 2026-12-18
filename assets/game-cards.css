@@ -122,9 +122,9 @@
 }
 @media(max-width:670px){
  .studio-home .arc-library{margin-top:24px}
- .arc-tabs{justify-content:space-between;gap:6px}
+ .arc-tabs{gap:clamp(14px,6vw,32px)}
  .arc-tabs button{font-size:clamp(14px,4.07vw,19px);gap:4px;min-height:44px}
- .arc-tabs span{display:none}
+ .arc-tabs span{font-size:11px;padding:2px 4px;min-width:21px}
  .arc-search{min-width:0;padding:0 10px}
  .arc-utilities{gap:8px}
  .arc-view button{width:36px}

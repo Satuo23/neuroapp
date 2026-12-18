@@ -16,7 +16,7 @@ const paths={
 };
 export function mobileNav(active){
   const current=active;
-  return `<nav class="ft-nav" aria-label="Quick links">${[["home","Home","gamepad"],["universe","Universe","atom"],["hangar","Hangar","layers"],["profile","Profile","star"]].map(([path,title,glyph])=>
+  return `<nav class="ft-nav" aria-label="Quick links">${[["home","Home","gamepad"],["multiplayer","Multiplayer","players"],["universe","Universe","atom"],["hangar","Hangar","layers"],["profile","Profile","star"]].map(([path,title,glyph])=>
     `<a href="#/${path}" ${path===current?'aria-current="page"':""}>${icon(glyph,19)}${title}</a>`).join("")}</nav>`;
 }
 export function bookList(){
@@ -73,14 +73,6 @@ export function homeExtras(context,player,f){
       <span><small>${pick.tag}</small><strong>${games[pick.id-1].name}</strong><p>${esc(pick.reason)}</p></span>${icon("arrow",16)}</a>`:""}</div>`:"";
   context.events={count:Object.keys(paths).length,html:eventRow("",false)};
   context.extra=personal;
-  context.duels=`<section class="duel-row" aria-label="Multiplayer games">
-    ${[["heist","mh","Mind Heist","Museum rivalry"],["sunfall","sf","Sunfall","Falling gems"],["mine","mn","MINE!","Rooftop bluff"],["skyspell","ss","Skyspell","Word battle"],["rift","rd","Rift Duel","Rune race"]].map(([key,short,title,type])=>
-      `<a class="duel-promo ${short}-promo" href="#/${key}">
-        <img src="./assets/${key}/card.webp" loading="lazy" decoding="async" alt="">
-        <span><small>${type} · ${key==="mine"?"2–6":"2"} players</small><strong>${title}</strong></span>
-        ${icon("arrow",19)}
-      </a>`).join("")}
-    </section>`;
 }
 export function trophyCount(){
   const [{state:gp},{state:ga},{state:r},{state:b},{state:t}]=bookList();

@@ -2,6 +2,10 @@
 
 NeuroForge is an installable web arcade with 42 training games and five multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
 
+## Multiplayer
+
+Open **Multiplayer** from the navigation bar or visit `/#/multiplayer` to jump to all five games. On a phone, swipe the covers or use the arrows below them. Select a game to invite friends. To accept an invitation, select **Join with code** and paste the link, or choose the game and enter its six-character code. Skyspell and Rift Duel ask you to confirm inside the game. Online rooms require a connection.
+
 ## Run locally
 
 Use Node.js 24 or later. Extract the archive, open a terminal in the folder containing `server.mjs`, and run the following command.

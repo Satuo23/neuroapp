@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "9623314f81a151c7",
+  "version": "7b61a9d15f477fe9",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -41,6 +41,7 @@ self.offlineFiles = {
     "assets/modules/icons.js",
     "assets/modules/membership.js",
     "assets/modules/metrics.js",
+    "assets/modules/multiplayer.js",
     "assets/modules/pilot.js",
     "assets/modules/race-view.js",
     "assets/modules/races.js",
@@ -50,6 +51,7 @@ self.offlineFiles = {
     "assets/modules/universe.js",
     "assets/modules/victory.js",
     "assets/motion-games.css",
+    "assets/multiplayer.css",
     "assets/navigation.css",
     "assets/night-edition.css",
     "assets/night-watch.css",
@@ -58,6 +60,7 @@ self.offlineFiles = {
     "assets/progress.js",
     "assets/raceway.css",
     "assets/raceway/silver.webp",
+    "assets/rift/channel.js",
     "assets/stages.css",
     "assets/start.js",
     "assets/training.css",
@@ -272,7 +275,6 @@ self.offlineFiles = {
     "assets/reactor-chamber.webp",
     "assets/rift/arena.css",
     "assets/rift/card.webp",
-    "assets/rift/channel.js",
     "assets/rift/duel.js",
     "assets/rift/duel.webp",
     "assets/rift/rules.js",

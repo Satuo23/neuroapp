@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import "../assets/progress.js";
 import "../assets/workspace.js";
 import {icon} from "../assets/modules/icons.js";
+import {multiplayer, invitation, duelNames} from "../assets/modules/multiplayer.js";
 
 globalThis.NeuroforgeAccounts = { user: null };
 globalThis.matchMedia = () => ({ matches: false });
@@ -49,13 +50,23 @@ test("the catalogue exposes each destination and keeps both layouts and search i
   const html = globalThis.NeuroforgeWorkspace.render({
     games,esc,progress,icon,plan:[16,1,6],all:[],finish:"classic",resume:"",extra:"",
     events:{count:1,html:'<a href="#/prix">Grand Prix</a>'},
-    duels:'<a href="#/skyspell">Skyspell</a><a href="#/rift">Rift Duel</a>'
+    duels:multiplayer()
   });
-  for(const shelf of ["games","events","duels"]) {
+  for(const shelf of ["games","events"]) {
     assert.ok(html.includes('aria-controls="shelf-'+shelf+'"'));
     assert.equal(html.split('id="shelf-'+shelf+'"').length,2);
   }
-  assert.match(html,/id="shelf-duels" hidden>.*Skyspell.*Rift Duel/);
+  assert.ok(!html.includes("shelf-duels"));
+  assert.ok(html.indexOf('class="mp-stage"') < html.indexOf('class="arc-library"'));
+  assert.match(html, /<section class="mp-stage" aria-labelledby="mp-heading">/);
+  assert.match(html, /aria-haspopup="dialog">.*Join with code/);
+  assert.equal(html.match(/class="mp-poster /g).length,5);
+  for (const game of ["mine","heist","sunfall","skyspell","rift"]) {
+    assert.equal(html.split('href="#/'+game+'"').length,2);
+    assert.ok(html.includes('src="./assets/'+game+'/card.webp"'));
+    assert.ok(html.includes('aria-label="'+duelNames[game]+', '));
+  }
+  assert.match(html,/MINE!, Bluff & steal, 2–6 players/);
   for(const mode of ["grid","list"])assert.ok(html.includes('data-view="'+mode+'"'));
   assert.match(html,/aria-keyshortcuts="\/"/);
   assert.equal(html.match(/data-direction=/g).length,2);
@@ -68,4 +79,20 @@ test("a customised daily sequence keeps its order and links after a completed ru
   assert.match(view,/1 of 6 complete/);
   assert.match(view,/class="arc-play" href="#\/exercise\/29">Continue/);
   assert.deepEqual([...view.matchAll(/class="arc-plan-row" href="#\/exercise\/(\d+)"/g)].map(x=>Number(x[1])),ids);
+});
+
+test("room codes stay in the chosen game and an invite link selects its own game", () => {
+  for (const key of Object.keys(duelNames)) {
+    const route = "#/"+key+"/ABC234";
+    assert.equal(invitation(key,"  abc-234  "),route);
+    assert.equal(invitation(key," a b c 234"),route);
+    assert.equal(invitation("mine","https://example.com/"+route),route);
+    assert.equal(invitation(null,route.toLowerCase()),route);
+  }
+  assert.equal(invitation(null,"ABC234"),null);
+  assert.equal(invitation("unknown","ABC234"),null);
+  for(const value of ["", "ABC123", "ABCIO0", "AB234", "ABC2345", "#/other/ABC234",
+    "#/constructor/ABC234", "#/mine/ABC234/more", "https://example.com/ABC234"]) {
+    assert.equal(invitation("mine",value),null,value);
+  }
 });

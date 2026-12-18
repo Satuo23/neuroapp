@@ -34,6 +34,8 @@ body:not(.in-session) .mainwrap>header.nf-header {
 .nf-primary :is(a,button):hover,.nf-header .arc-install:hover,.nf-directory a:hover{color:white}
 .nf-primary [aria-current] {color:var(--gold)}
 .nf-primary [aria-current]::after {content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--gold);box-shadow:0 0 16px #f6d59844}
+.nf-primary a[href="#/multiplayer"]{gap:7px}
+.nf-primary a[href="#/multiplayer"] svg{color:var(--gold)}
 .nf-more{gap:6px;padding:0;background:none}
 .nf-more svg{transform:rotate(90deg)}
 .nf-tools{gap:22px}
@@ -73,6 +75,10 @@ body:not(.in-session) #main :is(.pagelead,.lab-banner) p{color:#bec2ca;line-heig
 body:not(.in-session) #main :is(.pagelead~.panel,.account-panel,.stat,.planrow){background:var(--surface);border-color:var(--rule);border-radius:14px}
 body:not(.in-session) #main :is(.entry-play,.account-panel,.pagelead,.panel-heading,.plan-actions) .btn.primary,
 body:not(.in-session) #arc-install-dialog button{background:var(--gold);border-color:var(--gold);box-shadow:none;color:#17130b;border-radius:26px}
+@media(max-width:1290px){
+  .nf-primary{gap:18px}
+  .nf-sign span{max-width:7em}
+}
 @media(max-width:1160px){
   .nf-tools{gap:14px}
   .nf-primary{gap:17px}
@@ -168,3 +174,6 @@ body:not(.in-session) #main .account-panel>a{color:var(--gold)}
  body:not(.in-session) #main .pilot-hero h1{font-size:clamp(34px,8.5vw,45px);max-width:100%}
 }
 body.high-contrast:not(.in-session) #main .pilot-hero::before{display:none}
+@media(max-width:390px){
+  #app .ft-nav a{font-size:10px}
+}

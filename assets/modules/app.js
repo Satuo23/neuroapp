@@ -1,3 +1,4 @@
+import {multiplayer, connectMultiplayer, duelNames} from "./multiplayer.js";
 import { homeExtras,eventRow,eventFor,mobileNav,trophyCount,trophyShelf } from "./frontier.js";
 import { fleet,loadout } from "./fleet.js";
 import { hangarView,connectHangar,shortLink,missionCard,photoFinish } from "./hangar.js";
@@ -41,6 +42,7 @@ const navGroups = [
     "Workspace",
     [
       ["home", "Cognitive Lab", "gamepad"],
+      ["multiplayer","Multiplayer","players"],
       ["heist","Mind Heist","cube"],
       ["sunfall","Sunfall","sun"],
       ["mine","MINE!","star"],
@@ -92,13 +94,13 @@ export function toast(msg) {
   toast.timer = setTimeout(() => el.classList.remove("show"), 2800);
 }
 const destinations = [
-  ["home","Cognitive Lab"], ["universe","Universe"], ["programme","Programme"], ["analytics","Performance"]
+  ["home","Cognitive Lab"], ["multiplayer","Multiplayer"], ["universe","Universe"], ["programme","Programme"], ["analytics","Performance"]
 ];
 const signature = '<img class="nf-mark" width="35" height="36" alt="" src="./assets/arcade/mark.svg">';
 function shell(content, title, active = route) {
-  const current = active.startsWith("lab/") ? "home" : active;
+  const current = active==="home" && route==="multiplayer" ? "multiplayer" : active.startsWith("lab/") ? "home" : active;
   const primary = destinations.map(([path,name]) =>
-    `<a href="#/${path}" ${current===path?'aria-current="page"':""}>${name}</a>`
+    `<a href="#/${path}" ${current===path?'aria-current="page"':""}>${path==="multiplayer"?icon("players",17):""}${name}</a>`
   ).join("");
   const menu = (cls,label) => `<button class="${cls}" data-action="menu" aria-label="Explore NeuroForge" aria-haspopup="dialog">${label}</button>`;
   root.innerHTML = `<a class="skiplink" href="#main">Skip to content</a>
@@ -115,7 +117,7 @@ function shell(content, title, active = route) {
         </div>
       </header>
       <main id="main" tabindex="-1">${content}</main>
-    </div>`+(["home","hangar","profile","universe","programme","analytics"].includes(active)?mobileNav(active):"");
+    </div>`+(["home","hangar","profile","universe","programme","analytics"].includes(active)?mobileNav(current):"");
   globalThis.NeuroforgeInstall?.sync();
   document.body.classList.toggle("workspace-home", active === "home");
   document.title = title + " · NEUROFORGE";
@@ -195,6 +197,12 @@ document.addEventListener("keydown",e=>{
   input.focus({preventScroll:true});
   input.closest(".arc-library").scrollIntoView({block:"start"});
 });
+function showMultiplayer() {
+  const stage = root.querySelector(".mp-stage");
+  if (!stage) return;
+  stage.scrollIntoView({block:"start"});
+  stage.querySelector("h2").focus({preventScroll:true});
+}
 function dashboard() {
   const workspace = globalThis.NeuroforgeWorkspace;
   const context = { read, write, games, labs, plan: activePlan(), all:history(), progress, icon, esc, art: NFassets };
@@ -203,8 +211,11 @@ function dashboard() {
   context.finish = styleFor(settings.finish,player.level).id;
   context.mastery = player.gamesPlayed;
   homeExtras(context,player,fleet(player));
+  context.duels=multiplayer();
   shell(workspace.render(context), "Cognitive Lab", "home");
   workspace.connect(root, context);
+  connectMultiplayer(root);
+  if(route==="multiplayer") showMultiplayer();
 }
 function profile(part) {
   const player=career(history());
@@ -930,7 +941,6 @@ function membership(part) {
 }
 let stopEvent, eventCSS;
 const duelStyles=new Map();
-const duelNames={heist:"Mind Heist",rift:"Rift Duel",skyspell:"Skyspell",mine:"MINE!",sunfall:"Sunfall"};
 async function duel(page,part){
   const title=duelNames[page];
   const controller=new AbortController();
@@ -994,7 +1004,7 @@ function render() {
   }
   route = next;
   const [page, part] = route.split("/");
-  if (page === "home") dashboard();
+  if (page === "home" || page === "multiplayer") dashboard();
   else if(page==="masquerade")location.replace("#/mine");
   else if(Object.hasOwn(duelNames,page))duel(page,part);
   else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
@@ -1311,6 +1321,12 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 document.addEventListener("click", async (e) => {
+  if (route==="multiplayer" && e.target.closest('a[href="#/multiplayer"]') &&
+      !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    showMultiplayer();
+    return;
+  }
   if (e.target.closest(".skiplink")) {
     e.preventDefault();
     document.querySelector("main")?.focus();

@@ -1,4 +1,6 @@
 const paths = {
+  players:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 6 0 0 1 14 0m-.7-15.4a3.5 3.5 0 0 1 0 6.8m2 3A6 6 0 0 1 22 20"/>',
+  ticket:'<path d="M4 5h16a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6V7a2 2 0 0 1 2-2zm10 0v2m0 4v2m0 4v2"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
   bookmark: '<path d="M6 4h12v17l-6-4-6 4z"/>',

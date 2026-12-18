@@ -19,8 +19,8 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
 .arc-spot[data-poster="29"]::before{background-position:right center;left:28%;mask-image:linear-gradient(90deg,transparent,#000 28%)}
 .arc-spot[data-poster="16"]::before{filter:none;background-position:51% 50%}
 .arc-spot[data-poster="16"]::after{background:linear-gradient(0deg,var(--ink),transparent 23%),linear-gradient(90deg,#070a0fb8,transparent 53%)}
-.arc-feature-tag,.arc-hero-actions>span,.arc-hero-actions,.daily-actions,.duel-promo,.arc-search,.feature-picker,.daily-head{display:flex;align-items:center;gap:8px}
-.arc-feature-tag,.duel-promo small{color:var(--gold);font:550 11px/1.3 var(--sans);letter-spacing:.19em;text-transform:uppercase}
+.arc-feature-tag,.arc-hero-actions>span,.arc-hero-actions,.daily-actions,.arc-search,.feature-picker,.daily-head{display:flex;align-items:center;gap:8px}
+.arc-feature-tag{color:var(--gold);font:550 11px/1.3 var(--sans);letter-spacing:.19em;text-transform:uppercase}
 .arc-feature-tag .icon{fill:currentColor}
 .arc-feature-tag::after{content:"";width:48px;height:1px;background:linear-gradient(90deg,#edce97af,transparent);margin-left:4px}
 #main .arc-spot-content h2{
@@ -82,21 +82,6 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
 .studio-home .ft-line .on{background:var(--gold);box-shadow:none}
 #main .studio-home :is(.ft-personal a,.ft-poster):hover{border-color:#dfc898}
 .studio-home .ft-personal :is(img,.fx-sprite){filter:saturate(.5)}
-.duel-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
-.duel-promo{min-width:0;position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--rule);background:var(--surface);isolation:isolate;padding:26px clamp(17px,2vw,36px);min-height:clamp(215px,20vw,350px);align-items:end;justify-content:space-between;color:white}
-.duel-promo img,.duel-promo::after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
-.duel-promo img{object-fit:cover;object-position:center 41%;filter:saturate(.6) brightness(.9)}
-.duel-promo::after{content:"";background:linear-gradient(0deg,#090c12fa,transparent 80%)}
-.duel-row .mh-promo{grid-column:1/-1;background:#051419}
-.duel-row .mh-promo img{inset:0 0 0 auto;width:min(100%,870px);object-position:68% 42%;filter:saturate(.9);mask-image:linear-gradient(to right,transparent,#000 36%)}
-.duel-row .sf-promo img{object-position:72% 48%;filter:saturate(.86)}
-.duel-row .mn-promo{background:#0b1015}
-.duel-row .mn-promo img{inset:0 0 0 auto;width:min(100%,700px);object-position:60% 36%;filter:saturate(.85);mask-image:linear-gradient(to right,transparent,#000 44%)}
-.duel-promo small{font-size:11px;display:block}
-.duel-promo strong{display:block;font:400 clamp(40px,4vw,67px)/1 var(--nf-display);letter-spacing:-.025em;margin-top:8px}
-.duel-promo>.icon{border-radius:50%;border:1px solid #ffffff45;width:42px;height:42px;padding:11px;background:#0a1019aa}
-.duel-promo:is(:hover,:focus-visible){border-color:var(--gold)}
-.duel-promo:hover img{filter:saturate(.84)}
 #main .studio-home .ft-poster{border-color:var(--rule);border-radius:15px}
 .studio-home .ft-poster::before{filter:saturate(.45)}
 .studio-home .ft-poster:hover::before{filter:saturate(.7)}
@@ -109,7 +94,7 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
 @keyframes caption-in{from{opacity:.24;transform:translateY(8px)}}
 @media(prefers-reduced-motion:no-preference){
  body:not(.reduced-motion) .arc-caption{animation:caption-in .38s ease-out}
- body:not(.reduced-motion) .studio-home :is(button,.arc-play,.duel-promo img,.ft-poster::before){transition:background .22s,color .22s,border-color .22s,filter .3s}
+ body:not(.reduced-motion) .studio-home :is(button,.arc-play,.ft-poster::before){transition:background .22s,color .22s,border-color .22s,filter .3s}
 }
 
 @media(max-width:1170px){
@@ -152,10 +137,6 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
  .studio-home .ft-poster small{font-size:10px}
 
  .daily-actions .plan-edit{display:none}
- .duel-row{gap:12px}
- .duel-promo{padding:16px}
- .duel-promo>.icon{width:30px;height:30px;padding:6px}
- .duel-promo small{font-size:10px;letter-spacing:.09em}
 }
 @media(max-width:670px){
  .studio-feature .arc-spot{min-height:0;display:block;padding:clamp(147px,42vw,255px) var(--gutter) 24px}
@@ -185,8 +166,6 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
  .daily-actions .arc-play .icon{display:none}
  .studio-home .training-streak{font-size:12px}
  #main .studio-home .daily-focus p{font-size:12px}
- .duel-row{grid-template-columns:1fr;margin-top:14px}
- .duel-promo{min-height:170px}
  .arc-footer{font-size:13px;gap:16px}
 }
 @media(max-width:380px){
@@ -206,8 +185,24 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
  .studio-home .arc-play,.daily-ring{border:1px solid LinkText}
 }
 body.high-contrast .studio-home .arc-spot::before,body.high-contrast .studio-home .arc-spot::after{display:none}
-body.high-contrast .studio-home .duel-promo img{visibility:hidden}
 body.high-contrast .studio-home :is(.arc-spot,.daily-focus,.daily-ring){background:black;color:white}
 body.high-contrast .studio-home button[aria-pressed=true]{background:white;color:black}
 body.high-contrast .studio-home .feature-picker [aria-pressed=true]::after{background:black}
 body.high-contrast .studio-home .daily-ring{border:1px solid white}
+
+/* Leave room for the multiplayer covers on shorter screens. */
+@media(min-width:1001px) and (min-aspect-ratio:3/2){
+ .studio-feature .arc-spot{min-height:clamp(304px,calc(100svh - 267px - 14.8vw),32.6vw);padding-block:24px 32px}
+ #main .arc-spot-content h2{font-size:clamp(74px,11svh,118px);margin-block:11px}
+ #main .arc-spot:not([data-poster="16"]) h2{font-size:clamp(60px,9svh,95px)}
+ #main .arc-spot-content p{font-size:clamp(16px,2svh,21px)}
+ .arc-hero-actions{margin-top:21px}
+ .studio-home .daily-focus{padding-block:16px}
+}
+@media(max-width:480px) and (max-height:810px){
+ .studio-feature .arc-spot{padding-block:36vw 16px}
+ #main .arc-spot-content h2{margin-block:6px;font-size:clamp(48px,14vw,66px)}
+ .arc-hero-actions{margin-top:14px}
+ .feature-picker{bottom:17px}
+ .studio-home .daily-focus{padding-block:11px}
+}
