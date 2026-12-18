@@ -358,3 +358,173 @@ body.high-contrast .mh :is(.mh-tile,.mh-case:focus-visible){border-color:white}
  .mh-index{display:none}
 }
 @media(prefers-reduced-motion:reduce){.mh *{animation:none!important;transition:none!important}}
+
+/* The Midnight Collection. Keep the tools and the vault on the floor so
+   changing a target never moves the active instrument under a fingertip. */
+.mh .mh-planning{width:min(95vw,720px);padding:24px 32px;max-height:96svh;overflow:auto}
+.mh-dialog.mh-planning,.mh .mh-box.mh-planning{margin-top:2svh;gap:9px}
+.mh-planning>.mh-glyph,.mh-planning>small:first-of-type{display:none}
+.mh .mh-planning h2{font-size:clamp(34px,4vw,48px);margin:5px 0 10px}
+.mh-kit-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.mh .mh-kit-list button{
+ display:flex;flex-direction:column;justify-content:start;border:1px solid #ceac754d;
+ background:radial-gradient(ellipse at 50% 0,#10445466,transparent 70%),#041215;
+ gap:6px;padding:12px 8px 14px;border-radius:11px}
+.mh-kit-list button svg{height:43px;color:var(--metal);filter:drop-shadow(0 2px 10px #fbb55e55)}
+.mh-kit-list button b{font-size:15px;color:var(--cream)}
+.mh-kit-list button span{font-size:13px;line-height:1.3;font-weight:440;text-wrap:balance;color:var(--soft)}
+.mh-kit-list button[aria-pressed=true]{border-color:#d9b070;background:radial-gradient(ellipse at top,#7c5734a1,#301c0d36),#101816;box-shadow:inset 0 0 0 3px #090d10,inset 0 0 0 4px #cab07154}
+.mh-kit-list button[aria-pressed=true]::after{content:"✓";position:absolute;top:7px;right:8px;background:var(--metal);color:var(--ink);width:18px;line-height:18px;border-radius:50%;font-size:12px}
+.mh-kit-list button:hover{border-color:var(--metal)}
+.mh-kit .mh-kithint{font-size:13px;color:var(--metal);margin:12px 0;text-align:center;text-wrap:balance}
+.mh .mh-planning .mh-levels{grid-template-columns:repeat(3,1fr);margin:11px 0 0}
+.mh .mh-planning .mh-levels button{padding:11px 5px;flex-direction:column;gap:3px;background:#163338}
+.mh .mh-planning .mh-levels button:hover{background:#225056}
+.mh .mh-planning .mh-levels button span{margin:0;font-size:12px}
+.mh-tools{grid-template-columns:1fr 1fr .86fr;gap:5px}
+.mh-tools button.mh-power{font-size:12px;gap:5px;line-height:1.12}
+.mh-power svg{width:21px;max-width:25%;color:var(--metal)}
+.mh .mh-kbd{font-size:10px}
+.mh-power:disabled{opacity:.56}
+.mh-gate .mh-stone{width:34px;filter:drop-shadow(0 0 8px #b593fa)}
+.mh-lock-name .mh-stone{width:15%;max-width:55px}
+.mh-ledger .mh-stone,.mh-contract .mh-stone{width:42px}
+.mh .mh-gate{position:absolute;z-index:4;top:7.6%;left:50%;translate:-50% -50%;min-height:0;
+ height:12%;border:1px solid #c4a261;color:var(--metal);font-size:clamp(11px,2.1cqw,18px);border-radius:44px;
+ padding:2px clamp(11px,3.5cqw,30px);white-space:nowrap;gap:7px;background:linear-gradient(#15292c,#071016);box-shadow:0 2px 14px #0008}
+.mh .mh-gate:disabled{opacity:1}
+.mh .mh-gate.mh-open{background:linear-gradient(120deg,#190e36,#42267a 60%,#281648);border-color:#fff2c1;color:#fff2cf;
+ box-shadow:inset 0 0 0 3px #2a1148,inset 0 0 0 4px #a487d1,0 0 25px #9a73ffa6}
+.mh-open .mh-stone{animation:mh-jewel 1.9s ease-in-out alternate infinite}
+@keyframes mh-jewel{to{filter:drop-shadow(0 0 8px #f4e9ff) brightness(1.5)}}
+.mh .mh-event{top:auto;bottom:1%;max-width:90%;z-index:9}
+.mh-case.mh-intel .mh-tag{border-color:var(--red);box-shadow:0 0 12px #f15a44b0}
+.mh-intel .mh-tag::before{content:"◆";font-size:.8em;color:var(--red)}
+.mh-case.mh-copy .mh-relic{display:block;opacity:.65;filter:grayscale(1)}
+.mh-actor{z-index:2}
+.mh-midnight{--glint:#dfceff}
+main.mh-midnight{background:radial-gradient(ellipse at 38% 28%,#2e2251,#0a0917 75%)}
+.mh-midnight .mh-console{background:radial-gradient(ellipse at 46% 0,#272544,#0c101d 69%)}
+.mh-midnight .mh-scene::before{position:absolute;content:"";inset:0;background:linear-gradient(#2616447d,#331d6155,transparent);pointer-events:none}
+.mh-vault{position:absolute;inset:0;background:linear-gradient(0deg,#030516d6 1%,transparent 29%),url(vault.webp) center/100% 100%;isolation:isolate;
+ z-index:6;overflow:hidden;animation:mh-descend .55s cubic-bezier(.2,.63,.2,1) both}
+.mh-inside .mh-gate,.mh-inside .mh-actor{visibility:hidden}
+.mh-vault canvas{position:absolute;top:33.6%;left:50%;width:46.2%;translate:-50% -50%;pointer-events:none;animation:mh-rise .85s ease-out both}
+.mh-vault-title{position:absolute;left:50%;top:74%;translate:-50% -50%;width:max-content;text-align:center;
+ display:grid;justify-items:center;gap:.45cqw;padding:2.5cqw 7cqw;text-shadow:0 3px 4px #000,0 0 13px #000}
+.mh-vault-title::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse,#040112e6 30%,#070212ba 57%,transparent 72%);scale:1.3}
+.mh-vault-title small{letter-spacing:.28em;font-size:clamp(9px,1.7cqw,15px);color:var(--metal)}
+.mh-vault-title strong{font:400 8.1cqw/1.05 var(--nf-display);letter-spacing:-.02em}
+.mh-vault-title>span{font:610 3cqw/1.2 var(--sans);color:#fff0b0}
+.mh .mh-vault>.mh-glass{position:absolute;left:2%;bottom:2.5%;min-height:40px;border-radius:30px;padding:5px 13px;font-size:clamp(12px,2cqw,17px)}
+.mh-seals{display:flex;gap:2cqw;margin-top:1.25cqw}
+.mh-seals i{width:1.85cqw;height:1.85cqw;rotate:45deg;border:1.5px solid #ffe7b2;background:#15132a;box-shadow:0 1px 10px #270f08}
+.mh-seals .mh-broken{background:var(--mint);border-color:#deffff;box-shadow:0 0 12px #63f9ffbb}
+@keyframes mh-descend{from{clip-path:circle(0 at 50% 0)}to{clip-path:circle(140% at 50% 0)}}
+@keyframes mh-rise{from{transform:translateY(63%);opacity:0}}
+.mh-lock:has(.mh-instrument){width:100%;gap:clamp(6px,1.5svh,20px)}
+.mh-lock:has(.mh-instrument) .mh-lock-name h2{font-size:clamp(22px,1.92vw,34px)}
+.mh-instrument{position:relative;width:min(98%,calc(100svh - 425px),390px);aspect-ratio:1;container-type:inline-size;color:var(--metal);touch-action:manipulation;user-select:none}
+.mh-instrument svg{display:block;width:100%;height:100%;overflow:visible}
+.mh-instrument button.mh-piece{position:relative;padding:0;min-height:0;border:0;margin:0;touch-action:manipulation}
+.mh-instrument button.mh-piece:active{transform:none}
+.mh-instrument .mh-piece b{color:#f3e4c5;font-weight:570;font-size:clamp(10px,4.4cqw,15px)}
+.mh-rotor{transform-origin:150px 150px;transition:transform .22s cubic-bezier(.19,.7,.35,1.15)}
+.mh-cog .mh-rotor,.mh-i-crystal .mh-rotor{transform-origin:50% 50%;transform-box:view-box}
+.mh-aligned .mh-star,.mh-aligned .mh-hand{fill:var(--mint);filter:drop-shadow(0 0 6px #60faff)}
+.mh-i-crystal{filter:drop-shadow(0 0 19px #6757ed36)}
+.mh-i-crystal svg{pointer-events:none}
+.mh .mh-i-crystal button.mh-band{position:absolute;inset:4%;border-radius:50%;aspect-ratio:1}
+.mh .mh-i-crystal button:nth-of-type(2){inset:17%}
+.mh .mh-i-crystal button:nth-of-type(3){inset:30%}
+.mh-i-crystal .mh-band b{position:absolute;top:50%;right:0;translate:-2% -50%;width:11cqw;height:11cqw;background:#031217eb;display:grid;place-items:center;border-radius:100%;border:1px solid #fbe7aa91}
+.mh-i-crystal .mh-aligned b{border-color:var(--mint);color:var(--mint)}
+.mh-i-crystal .mh-band:hover b{background:#3f5475}
+.mh-i-crystal .mh-clear-star b{right:auto;left:0}
+.mh-i-clock{background:radial-gradient(ellipse,#293531,transparent 68%)}
+.mh .mh-instrument button.mh-cog{position:absolute;width:49%;aspect-ratio:1;border-radius:50%}
+.mh-cog svg{filter:drop-shadow(0 5px 5px #000a)}
+.mh-cog:first-child{left:0;top:0}
+.mh-cog:nth-child(2){left:25.5%;top:38%}
+.mh-cog:last-child{right:0;top:0}
+.mh-cog i{position:absolute;top:5%;width:0;height:0;z-index:1;border:2.2cqw solid transparent;border-top-color:white}
+.mh-cog b{position:absolute;top:67%;border:1px solid #c5a05f;display:grid;place-items:center;border-radius:50%;background:#051418;width:8cqw;height:8cqw}
+.mh-cog.mh-aligned b{background:#71ffe3;color:var(--ink)}
+.mh-cog.mh-aligned svg{filter:drop-shadow(0 0 8px #56efdcab)}
+.mh-mirror-grid{position:absolute;inset:9.46%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.mh-i-mirror{background:radial-gradient(#0f3840,#060f1d 79%);border:1px solid var(--rule);border-radius:15px}
+.mh-i-mirror>svg{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;filter:drop-shadow(0 0 4px #4efbf5)}
+.mh-i-mirror .mh-empty,.mh .mh-i-mirror button.mh-piece{border:1px solid #efca7936;border-radius:6px}
+.mh .mh-i-mirror button.mh-piece{background:#17404994}
+.mh-i-mirror .mh-empty::before{content:"";display:block;width:5%;height:5%;background:#ffe6a54a;border-radius:50%;margin:47.5%}
+.mh-mirror i{height:11%;width:91%;background:linear-gradient(#fff4ac,#9c6449 42%,#fff5df 50%,#8ea7fb 92%);border:1px solid #fff3c7;border-radius:12px;box-shadow:0 0 8px #b07aef99;transition:transform .18s ease-out}
+.mh-mirror.mh-lit i{box-shadow:0 0 12px #81fbf6}
+.mh-mirror b,.mh-print b{position:absolute;top:3px;left:4px}
+.mh-i-threads{touch-action:none}
+.mh .mh-instrument button.mh-bead{position:absolute;width:22.5%;aspect-ratio:1;border-radius:50%;translate:-50% -50%;cursor:grab;touch-action:none}
+.mh-bead::before{content:"";position:absolute;inset:11%;border:2px solid #ffe0a1;border-radius:50%;box-shadow:0 0 0 2px #593513,0 0 0 3px #dca55c,0 4px 13px #01050bde}
+.mh-bead b{position:relative;display:grid;place-items:center;isolation:isolate;width:72%;aspect-ratio:1;text-shadow:0 1px 4px #000}
+.mh-bead b::before{content:"";position:absolute;inset:0;z-index:-1;filter:hue-rotate(var(--hue));border-radius:50%;background:radial-gradient(circle at 30% 20%,white 2%,#8ffdfa 9%,#00969e 25%,#09232b 60%,#47ffeb 84%)}
+.mh-bead[aria-pressed=true]::before{outline:2px solid white;outline-offset:4px;box-shadow:0 0 19px #fff}
+.mh-i-palace{display:grid;gap:2%;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
+.mh-i-palace[data-count="6"]{grid-template-rows:repeat(3,1fr)}
+.mh .mh-i-palace button.mh-print{border:3px ridge #ffe3a0;overflow:hidden;background:#10162a;min-width:0;opacity:1}
+.mh-print img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;box-shadow:inset 0 0 0 3px #faac67}
+.mh-print b{padding:2px 5px;border-radius:3px;background:#010c16cc}
+.mh-i-palace[data-phase=veil] img{visibility:hidden}
+.mh-i-palace[data-phase=pick] .mh-print:hover{outline:2px solid var(--mint)}
+.mh-i-palace[data-phase=pick] + .mh-replay span{color:var(--mint)}
+.mh-still .mh-open .mh-stone{animation:none}
+@media(max-width:1050px),(max-height:730px){
+ .mh-lock:has(.mh-instrument){gap:6px}
+ .mh-instrument{width:min(100%,calc(100svh - 358px),320px)}
+ .mh-tools button{font-size:12px}
+ .mh-tools button.mh-power{flex-direction:column;font-size:11px;gap:2px;padding:2px}
+}
+@media(max-width:820px) and (orientation:portrait),(max-width:680px){
+ .mh-instrument{width:clamp(150px,calc(100svh - min(77.6vw,42.4svh,428px) - 336px),345px)}
+ .mh-lock:has(.mh-instrument){gap:4px}
+ .mh .mh-kit-list{grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
+ .mh .mh-planning{padding:18px 14px;width:min(95vw,540px)}
+ .mh .mh-planning h2{font-size:30px;margin-bottom:10px}
+ .mh .mh-kit-list button{padding:9px 5px;gap:4px}
+ .mh .mh-kit-list button b{font-size:13px}
+ .mh .mh-kit-list button svg{height:31px}
+ .mh .mh-kit-list button span{font-size:12px}
+ .mh .mh-gate{min-height:37px}
+ .mh .mh-gate .mh-stone{width:24px}
+ .mh .mh-kit .mh-kithint{margin:7px 0}
+ .mh .mh-event{padding:5px 8px}
+ .mh .mh-vault>.mh-glass{min-height:34px;bottom:2%;padding:4px 9px}
+}
+@media(max-width:680px) and (max-height:740px){
+ .mh-instrument{width:clamp(149px,calc(60svh - 231px),213px)}
+ .mh-lock:has(.mh-instrument){gap:2px}
+ .mh .mh-gate{min-height:33px}
+ .mh-lock:has(.mh-instrument) .mh-lock-name h2{font-size:19px}
+}
+@media(max-width:680px) and (max-height:651px){
+ .mh-lock:has(.mh-instrument) .mh-lock-name h2{font-size:17px}
+ .mh-instrument{width:159px}
+ .mh .mh-gate{min-height:29px}
+}
+@media(min-width:681px) and (max-height:525px){
+ .mh-instrument{width:clamp(145px,calc(100svh - 206px),220px)}
+ .mh-lock:has(.mh-instrument){gap:2px}
+ .mh-lock:has(.mh-instrument) .mh-lock-name h2{font-size:18px}
+}
+body.high-contrast .mh .mh-piece{outline:1px solid #fff7}
+body.high-contrast .mh .mh-gate,body.high-contrast .mh .mh-power{border-color:white}
+@media(prefers-reduced-motion:reduce){.mh .mh-open .mh-stone{animation:none}}
+
+.mh .mh-teeth{transform-origin:50% 50%;transform-box:view-box;transition:transform .24s ease-out}
+.mh .mh-instrument .mh-bead{transition:none}
+.mh .mh-gate{overflow:hidden}
+.mh-gate .mh-timepiece{width:clamp(20px,4cqw,32px)}
+.mh-gate:not(.mh-open) .mh-stone,.mh-gate.mh-open .mh-timepiece{display:none}
+.mh-revealing::after,.mh-revealing::before{content:"";position:absolute;inset:0 50% 0 0;border-right:2px solid #ffce8a;box-shadow:0 0 18px #ffe299;background:repeating-linear-gradient(120deg,#2c2127,#664530 11px,#d8ad72 13px,#403137 15px);animation:mh-slide .62s ease-out both;pointer-events:none;z-index:2}
+.mh-revealing::after{inset:0 0 0 50%;animation-name:mh-slide-right}
+@keyframes mh-slide{from{translate:0}to{translate:-110%}}
+@keyframes mh-slide-right{from{translate:0}to{translate:110%}}
+.mh-still .mh-revealing::before,.mh-still .mh-revealing::after{display:none}
+@media(prefers-reduced-motion:reduce){.mh-revealing::before,.mh-revealing::after{display:none}}

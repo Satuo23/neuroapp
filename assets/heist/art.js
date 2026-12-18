@@ -1,3 +1,5 @@
+import {instrument,instrumentName} from "./instruments.js";
+import {stone,gate,powerButtons} from "./midnight.js";
 import {icon} from "../modules/icons.js";
 import {cells,pieces,BONUS} from "./rules.js";
 
@@ -23,7 +25,7 @@ export const portrait=(rival=false)=>`<svg viewBox="0 0 48 48" class="mh-face" a
   <path fill="currentColor" d="M13 24 23 27Q21 32 13 24M35 24 25 27Q27 32 35 24"/>
   <path stroke="currentColor" fill="none" d="M7 32Q24 -15 41 32M13 40 8 37M35 40 40 37"/>
 </svg>`;
-export const art=n=>`<img src="./assets/heist/${n}.webp" alt="" draggable="false">`;
+export const art=n=>n===9?stone:`<img src="./assets/heist/${n}.webp" alt="" draggable="false">`;
 export const btn=(name,label,cls="",aria="")=>`<button type="button" data-mh="${name}" class="${cls}" ${aria?'aria-label="'+aria+'"':""}>${label}</button>`;
 const types={track:"network",echo:"waves",sigil:"focus"};
 const labels={track:"circuit",echo:"memory",sigil:"symbols"};
@@ -32,7 +34,7 @@ export function safe(c,n,star){
   return btn("go-"+n,`<span class="mh-cone"></span><span class="mh-base"></span>
     <span class="mh-relic">${art(c.art)}</span>
     <span class="mh-tag">${star?"<b>★</b>":""}<strong>${value}</strong><span>${c.kinds.map(k=>icon("lock",11)).join("")}</span></span>
-    <span class="mh-index">${n+1}</span>`,"mh-case"+(star?" mh-wanted":""),`${n+1} · ${pieces[c.art]}, ${value} credits${star?", private bonus included":""}, ${c.kinds.map(k=>labels[k]).join(", ")}`);
+    <span class="mh-index">${n+1}</span>`,"mh-case"+(star?" mh-wanted":""),`${n+1} · ${pieces[c.art]}, ${value} credits${star?", private bonus included":""}, ${c.kinds.map(k=>labels[k]||instrumentName(k)).join(", ")}`);
 }
 export function floor(s,name){
   return `<div class="mh-match">
@@ -41,7 +43,8 @@ export function floor(s,name){
       <div class="mh-clock"><strong>3:00</strong><small>Time left</small></div>
     </div>
     <div class="mh-scene">
-      <div class="mh-cases">${s.cases.map((c,n)=>safe(c,n,s.marks.includes(n))).join("")}</div>
+      ${gate()}
+      <div class="mh-cases">${s.cases.slice(0,9).map((c,n)=>safe(c,n,s.marks.includes(n))).join("")}</div>
       <div class="mh-actor">${portrait()}<small>You</small></div><div class="mh-actor">${portrait(true)}<small>${name}</small></div>
       <div class="mh-actor mh-ghost" hidden>${portrait()}<small>Decoy</small></div>
       <div class="mh-event" role="status" hidden></div>
@@ -49,7 +52,7 @@ export function floor(s,name){
     <section class="mh-console">
       <div class="mh-content"></div>
       <div class="mh-tools">
-        ${btn("decoy",icon("layers")+"<span>Decoy ×2</span>","mh-glass")}
+        ${powerButtons(s.kit)}
         ${btn("escape",icon("up")+"Escape","mh-gold")}
       </div>
     </section>
@@ -64,19 +67,20 @@ export function dossier(s,side){
     <div class="mh-contract">${display.map(c=>`<span class="${!escaped&&c.owner>=0?"mh-gone":""}">${art(c.art)}${!escaped&&c.owner>=0?icon(c.owner===side?"check":"close",18):""}</span>`).join("")}</div>
     <h2>${escaped?"You’re out.":away?"Last chance":stolen.length?"Pick your next prize":"Choose a treasure"}</h2>
     <p>${escaped?"Your haul is safe. Your rival is still inside.":away?"Leave before the clock hits zero or lose half your haul.":"Tap a treasure and solve its locks first. Starred prices include your private <b>+"+BONUS+"</b> bonus."}</p>
-    ${escaped?"":`<div class="mh-hint">${icon("clock",16)} Escape in time to keep it all.</div><div class="mh-kbd">1 – 9 &nbsp; Select &nbsp; · &nbsp; D &nbsp; Decoy &nbsp; · &nbsp; E &nbsp; Escape</div>`}
+    ${escaped?"":`<div class="mh-hint">${icon("clock",16)} Escape in time to keep it all.</div><div class="mh-kbd">1–9 Select · 0 Vault · Q / W Abilities · E Exit</div>`}
   </div>`;
 }
 export function lockPanel(s){
   const n=s.target,c=s.cases[n],lock=s.puzzle;
   return `<div class="mh-lock" data-kind="${lock.kind}">
-    <div class="mh-lock-name">${art(c.art)}<div><small>Lock ${s.keys[n]+1} / ${c.tier} &nbsp; · &nbsp; ${labels[lock.kind]}</small><h2>${pieces[c.art]}</h2></div>${btn("back",icon("close"),"mh-round","Back to gallery")}</div>
+    <div class="mh-lock-name">${art(c.art)}<div><small>${instrumentName(lock.kind)?"Lock "+(s.keys[n]+1)+" / "+c.tier+" · "+pieces[c.art]:"Lock "+(s.keys[n]+1)+" / "+c.tier+" · "+labels[lock.kind]}</small><h2>${instrumentName(lock.kind)||pieces[c.art]}</h2></div>${btn("back",icon("close"),"mh-round","Back to gallery")}</div>
+    ${instrumentName(lock.kind)?instrument(lock):`
     <p class="mh-task" aria-live="polite"></p>
     <div class="mh-cue"></div>
     <div class="mh-grid">
       ${cells.map(k=>btn("key-"+k,`<span></span><i>${k+1}</i>`,"mh-tile","Tile "+(k+1))).join("")}
     </div>
-    <div class="mh-replay">${lock.kind==="echo"?btn("replay",icon("repeat",15)+" Replay","mh-text"):`<span>${icon(types[lock.kind],16)} ${lock.kind==="track"?"Each tap turns a tile 90°":"Follow the symbols from left to right"}</span>`}</div>
+    <div class="mh-replay">${lock.kind==="echo"?btn("replay",icon("repeat",15)+" Replay","mh-text"):`<span>${icon(types[lock.kind],16)} ${lock.kind==="track"?"Each tap turns a tile 90°":"Follow the symbols from left to right"}</span>`}</div>`}
   </div>`;
 }
 export function trace(mask){

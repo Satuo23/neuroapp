@@ -108,7 +108,7 @@ export function createArena({clock=Date.now,capacity=300,rules=rift}={}){
       p.emote=now;r.signals[i]={index:d.index,at:now};changed=true;
     }
     if(r.away<0){
-      if(d.action==="ready"&&d.match===r.state.match&&r.seats.length===2)changed=ready(r.state,i,now);
+      if(d.action==="ready"&&d.match===r.state.match&&r.seats.length===2)changed=ready(r.state,i,now,d);
       if(rules===rift&&d.action==="keys"&&typeof d.keys==="string"&&d.keys.length<=1+Math.floor((now-r.state.opened)/35))
         changed=play(r.state,i,d.turn,d.keys,now);
       if(rules.command&&d.action==="move"&&d.match===r.state.match&&rules.command(r.state,i,d)){

@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "597bab7f72afa6ae",
+  "version": "1f0a4f5cc81d11d4",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -127,10 +127,14 @@ self.offlineFiles = {
     "assets/heist/card.webp",
     "assets/heist/duel.js",
     "assets/heist/hall.webp",
+    "assets/heist/instruments.js",
     "assets/heist/launch.js",
+    "assets/heist/locks.js",
+    "assets/heist/midnight.js",
     "assets/heist/poster.webp",
     "assets/heist/rival.js",
     "assets/heist/rules.js",
+    "assets/heist/vault.webp",
     "assets/holo-field.svg",
     "assets/holo-mesh.svg",
     "assets/launch.js",

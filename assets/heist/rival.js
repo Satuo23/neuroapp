@@ -1,9 +1,10 @@
-import {command,cells,view,flow,turn,BONUS} from "./rules.js";
+import {wheelPlan,threadPlan,mirrorPlan} from "./locks.js";
+import {command,view,flow,turn,BONUS,VAULT} from "./rules.js";
 
 // The solo thief plans from the same view as a visitor. It can remember
 // flashes but can't inspect the other player's real position or objectives.
 export function rival(level){
-  let next=2200,seen,recall=[],bluff=11500,wrongAt=-1;
+  let next=2200,seen,recall=[],bluff=11500,wrongAt=-1,plan=[],planId=-1,photos;
   const pace=[1.44,1,.65][level];
   return s=>{
     if(s.phase!=="play"||s.t<next||s.paused)return;
@@ -13,27 +14,48 @@ export function rival(level){
     const delay=(ms)=>{next=s.t+ms*pace*(.78+Math.random()*.44);};
     if(p.score&&(time<2100||(!them.exit&&s.t>65000&&p.score-them.score>=600&&Math.random()<.28)||
       (them.exit&&p.score>them.score))){act("exit");return;}
-    const available=cells.filter(n=>s.cases[n].owner<0);
+    const available=me.cases.flatMap((c,n)=>c.owner<0?[n]:[]);
+    const has=k=>me.kit.includes(k)&&!me.used.includes(k);
+    const use=k=>act("power",me.kit.indexOf(k));
+    if(!them.exit){
+      if(has("inside")){use("inside");delay(460);return;}
+      if(has("monocle")&&s.t>14000){use("monocle");delay(540);return;}
+      if(has("blackout")&&!me.fake&&s.t>9000&&me.target<0){use("blackout");delay(500);return;}
+      if(has("counterfeit")&&me.target>=0&&me.target!==VAULT){use("counterfeit");delay(350);return;}
+    }
     if(me.target<0){
       let best=-1,id;
       for(const n of available){
-        const c=s.cases[n],near=them.trail?.n===n;
+        const c=me.cases[n],near=them.trail?.n===n;
         const value=(c.value+(me.marks.includes(n)?BONUS:0))/(c.tier-me.keys[n]);
-        const priority=value+Math.random()*180-(near?175:0)-(time<12000?100*c.tier:0);
+        const priority=value+Math.random()*180+(me.intel?.includes(n)?90:0)-(near?175:0)-(time<12000?100*c.tier:0);
         if(priority>best||id===undefined){id=n;best=priority;}
       }
       act("go",id);delay(1400);return;
     }
-    if(s.t>bluff&&me.decoys&&available.length>1&&!them.exit){
+    if(s.t>bluff&&has("phantom")&&me.dark<=s.t&&!me.fake&&available.length>1&&!them.exit){
       const options=available.filter(n=>n!==me.target);
       act("fake",options.includes(them.trail?.n)?them.trail.n:options[Math.floor(Math.random()*options.length)]);
       bluff=s.t+23000;delay(460);return;
     }
     const lock=me.puzzle;
+    if(has("master")&&me.target!==VAULT&&me.cases[me.target].tier>1){
+      use("master");delay(1050);return;
+    }
+    if(lock.kind==="palace"&&lock.stage==="study")photos=lock.grid;
     if(lock.kind==="echo"&&lock.pattern){seen=me.epoch;recall=lock.pattern;}
     if(s.t<me.wait){next=Math.min(me.wait+340,s.t+235);return;}
     let n;
-    if(lock.kind==="track"){
+    if(lock.kind==="palace"){
+      n=photos?lock.grid.findIndex((x,j)=>x!==photos[j]):0;photos=null;
+      if(n<0)n=0;
+    }else if(["crystal","clock","mirror","threads"].includes(lock.kind)){
+      if(planId!==me.epoch){
+        planId=me.epoch;
+        plan=lock.kind==="mirror"?mirrorPlan(lock.grid):lock.kind==="threads"?threadPlan(lock.grid):wheelPlan(lock);
+      }
+      n=plan.shift();
+    }else if(lock.kind==="track"){
       const {lit}=flow(lock.grid);
       // Look for a shortest sequence of turns with a connected inlet.
       // A three-by-three board has only a handful of simple paths.
@@ -42,11 +64,12 @@ export function rival(level){
     }else if(lock.kind==="sigil")n=lock.grid.indexOf(lock.pattern[lock.index]);
     else if(seen===me.epoch)n=recall[lock.index];
     else{act("replay");delay(600);return;}
-    if(lock.kind!=="track"&&wrongAt!==me.target&&Math.random()<[.09,.046,.016][level]){
-      wrongAt=me.target;n=(n+1)%9;
+    if(["sigil","echo","palace"].includes(lock.kind)&&wrongAt!==me.target&&Math.random()<[.09,.046,.016][level]){
+      wrongAt=me.target;n=(n+1)%lock.grid.length;
     }
     act("key",n);
-    delay(s.players[1].target<0?2350:s.players[1].epoch!==me.epoch?1340:lock.kind==="track"?800:lock.kind==="echo"?610:870);
+    const after=view(s,1);
+    delay(after.target<0?2350:after.epoch!==me.epoch?1340:lock.kind==="track"?800:lock.kind==="echo"?610:720);
   };
 }
 

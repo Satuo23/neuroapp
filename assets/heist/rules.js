@@ -1,21 +1,17 @@
+import {midnightKinds,specialStep,specialLock,shuffle} from "./locks.js";
+export const powers=["phantom","counterfeit","monocle","blackout","inside","master"];
+export const starter=["phantom","master"];
+export const VAULT=9;
+export const VALUE=1200;
 // One clock and one ruleset for private rooms, matchmaking and solo play.
 // Times stored in the match are elapsed milliseconds, including all animations.
 export const DURATION=180000;
 export const EXIT=15000;
 export const BONUS=150;
 export const BEAT=550;
-export const pieces=["Crimson Star","Bastet","Midnight Egg","Jade Dragon","Royal Amethyst","Eclipse Watch","Sun Scarab","Apollo","Glass Rose"];
+export const pieces=["Crimson Star","Bastet","Midnight Egg","Jade Dragon","Royal Amethyst","Eclipse Watch","Sun Scarab","Apollo","Glass Rose","Black Diamond"];
 export const cells=Array.from({length:9},(_,i)=>i);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function mix(a){
-  const b=a.slice();
-  for(let i=b.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [b[i],b[j]]=[b[j],b[i]];
-  }
-  return b;
-}
-
 // Track ends are bit masks in clockwise order N E S W. Never rely on a
 // particular solution: any complete route from the inlet to outlet counts.
 export const turn=m=>(m<<1&15)|(m>>3);
@@ -47,17 +43,20 @@ function track(tier){
     plan[n]=into|out;
   });
   const grid=plan.slice();
-  for(const n of mix(path).slice(0,tier*2+1)){
+  for(const n of shuffle(path).slice(0,tier*2+1)){
     grid[n]=pick([turn(plan[n]),turn(turn(turn(plan[n])))]);
   }
   if(flow(grid).open)grid[0]=turn(grid[0]);
   return {kind:"track",grid};
 }
 function lockOf(kind,tier){
-  const pattern=mix(cells).slice(0,tier+(kind==="echo"?2:3));
-  return {kind,pattern,grid:mix(cells),index:0};
+  if(midnightKinds.includes(kind))return specialLock(kind,tier);
+  if(kind==="track")return track(tier);
+  const pattern=shuffle(cells).slice(0,tier+(kind==="echo"?2:3));
+  return {kind,pattern,grid:shuffle(cells),index:0};
 }
 export function solveStep(lock,n){
+  if(midnightKinds.includes(lock.kind))return specialStep(lock,n);
   if(lock.kind==="track"){
     lock.grid[n]=turn(lock.grid[n]);
     return flow(lock.grid).open?"open":"hit";
@@ -68,28 +67,40 @@ export function solveStep(lock,n){
 }
 
 export function match(){return {phase:"lobby",match:0,ready:[false,false]};}
-export function ready(s,i,now){
+export function ready(s,i,now,{kit=starter}={}){
+  if(!Array.isArray(kit)||kit.length!==2||kit[0]===kit[1]||!kit.every(k=>powers.includes(k)))return false;
   if(s.phase==="play"||s.ready[i])return false;
+  (s.kits??=[])[i]=kit.slice();
   s.ready[i]=true;
   if(!s.ready.every(Boolean))return true;
-  const order=mix(cells),art=mix(cells),kinds=mix(["echo","sigil","track"]);
+  const order=shuffle(cells),art=shuffle(cells);
+  const classics=["echo","sigil","track"];
+  const first=[...shuffle(classics),...shuffle([...midnightKinds,"sigil"])];
   const cases=order.map((id,n)=>{
-    const tier=1+Math.floor(id/3),first=kinds[id%3];
-    return {art:art[n],tier,value:tier*200,owner:-1,kinds:[first,...mix(kinds.filter(x=>x!==first))].slice(0,tier)};
+    const tier=1+Math.floor(id/3),kind=first[id];
+    const next=shuffle([...midnightKinds,...classics].filter(k=>k!==kind));
+    return {art:art[n],tier,value:tier*200,owner:-1,kinds:[kind,...next.slice(0,tier-1)]};
   });
-  const contracts=[1,2,3].map(tier=>mix(cells.filter(n=>cases[n].tier===tier)));
-  // A contested circuit must cost the same number of turns for either
-  // thief. Keep separate grids so one player cannot rotate the other's.
-  const tracks=cases.map(c=>c.kinds.includes("track")?track(c.tier):null);
+  const contracts=[1,2,3].map(tier=>shuffle(cells.filter(n=>cases[n].tier===tier)));
+  // Independent copies ensure the same difficulty without shared inputs.
+  const layouts=cases.map(c=>c.kinds.map(kind=>lockOf(kind,c.tier)));
   const players=[0,1].map(side=>({
     target:-1,trail:null,exit:false,score:0,secured:0,ack:0,epoch:0,bad:0,
-    keys:cells.map(()=>0),marks:contracts.map(c=>c[side]),decoys:2,fake:null,
-    puzzles:cases.map((c,n)=>c.kinds.map(kind=>kind==="track"
-      ?{kind,grid:tracks[n].grid.slice()}:lockOf(kind,c.tier)))
+    keys:cells.map(()=>0),marks:contracts.map(c=>c[side]),fake:null,
+    kit:s.kits[side],used:[],dark:0,armed:false,replica:-1,fooled:false,
+    puzzles:structuredClone(layouts)
   }));
+  delete s.kits;
   Object.assign(s,{phase:"play",match:s.match+1,ready:[false,false],t:-1800,at:now,
-    last:-1800,paused:false,cases,players,until:DURATION,reason:""});
+    last:-1800,paused:false,cases,players,until:DURATION,reason:"",midnight:null});
   return true;
+}
+function openVault(s){
+  const kinds=["crystal",pick(["clock","threads","palace"]),"mirror"];
+  const locks=kinds.map(k=>lockOf(k,3));
+  s.cases.push({art:VAULT,tier:3,value:VALUE,kinds,owner:-1});
+  for(const p of s.players){p.keys.push(0);p.puzzles.push(structuredClone(locks));}
+  s.midnight=s.t;
 }
 export function pause(s){s.paused=true;}
 export function resume(s,now){s.paused=false;s.at=now;}
@@ -115,7 +126,7 @@ export function position(trail,t){
   if(!trail)return [1,3];
   const a=Math.max(0,Math.min(1,(t-trail.start)/trail.ms));
   const k=a*a*(3-2*a);
-  const x=trail.n<0?1:trail.n%3,y=trail.n<0?3:Math.floor(trail.n/3);
+  const x=trail.n<0||trail.n===VAULT?1:trail.n%3,y=trail.n<0?3:trail.n===VAULT?-.78:Math.floor(trail.n/3);
   return [trail.x+(x-trail.x)*k,trail.y+(y-trail.y)*k];
 }
 export function travel(trail,n,t){
@@ -128,6 +139,8 @@ function setup(s,p){
   const lock=current(p);
   p.show=s.t+450;
   p.wait=s.t;
+  if(lock?.kind==="threads")lock.index=-1;
+  if(lock?.kind==="palace")p.wait=p.show+(lock.grid.length===4?2400:3200)+450;
   if(lock?.kind==="echo"){
     lock.index=0;
     p.wait=p.show+BEAT*lock.pattern.length;
@@ -160,60 +173,104 @@ function input(s,i,d){
     return true;
   }
   if(d.op==="back"){
-    p.target=-1;setup(s,p);return true;
+    p.target=-1;p.trail=travel(p.trail,-1,s.t);setup(s,p);return true;
   }
-  if(!valid(n))return false;
-  if(d.op==="fake"&&p.decoys&&!p.fake&&s.cases[n].owner<0&&p.target!==n){
-    p.decoys--;
-    p.fake={trail:travel(p.trail,n,s.t),until:s.t+9000};
-    return true;
+  if(d.op==="power"||d.op==="fake"){
+    const id=d.op==="fake"?"phantom":p.kit[n];
+    if(!Number.isInteger(n)||!p.kit.includes(id)||p.used.includes(id))return false;
+    if(id==="phantom"){
+      if(d.op!=="fake"||!available(s,p,other,n)||p.target===n||other.exit||p.dark>s.t)return false;
+      p.fake={trail:travel(p.trail,n,s.t),until:s.t+9000};
+    }
+    if(id==="master"){
+      if(!current(p)||p.target===VAULT||p.epoch!==d.epoch)return false;
+      openLock(s,i);
+    }
+    if(id==="blackout"){
+      if(p.fake||other.exit)return false;
+      p.dark=s.t+8000;
+    }
+    if(id==="counterfeit"){
+      if(other.exit||!s.cases.slice(0,9).some(c=>c.owner<0))return false;
+      p.armed=true;
+    }
+    if(id==="monocle"&&other.replica>=0){
+      if(p.target===other.replica){p.target=-1;setup(s,p);}
+      other.replica=-1;
+    }
+    p.used.push(id);return true;
   }
-  if(d.op==="go"&&s.cases[n].owner<0&&n!==p.target){
+  if(d.op==="go"&&available(s,p,other,n)&&n!==p.target){
     p.trail=travel(p.trail,n,s.t);p.target=n;setup(s,p);
     return true;
   }
   const lock=current(p);
-  if(!lock||d.epoch!==p.epoch||p.wait>s.t)return false;
+  if(!valid(n)||!lock||d.epoch!==p.epoch||p.wait>s.t)return false;
   if(d.op==="replay"&&lock.kind==="echo"){setup(s,p);return true;}
   if(d.op!=="key")return false;
   const result=solveStep(lock,n);
+  if(result==="invalid")return false;
   if(result==="miss"){
+    if(lock.kind==="palace")p.puzzles[p.target][p.keys[p.target]]=specialLock("palace",s.cases[p.target].tier);
     p.bad++;setup(s,p);p.wait=Math.max(s.t+420,p.wait);
   }
-  if(result==="open"){
-    const k=p.target,c=s.cases[k];
-    if(++p.keys[k]===c.tier){
-      c.owner=i;
-      p.score+=c.value+(p.marks.includes(k)?BONUS:0);
-      p.target=-1;
-      if(other.target===k){other.target=-1;setup(s,other);}
-      if(s.cases.every(a=>a.owner>=0))finish(s,"empty");
-    }
-    setup(s,p);
-  }
+  if(result==="open")openLock(s,i);
   return true;
 }
-// Produce a fresh, seat-specific projection. The decoy replaces the entire
-// public trail. Solutions, private contracts and unvisited locks stay here.
+function available(s,p,other,n){
+  return Number.isInteger(n)&&n>=0&&n<s.cases.length&&
+    (s.cases[n].owner<0||other.replica===n&&!p.used.includes("monocle"));
+}
+function value(c,p,k){return c.value+(p.marks.includes(k)?BONUS:0);}
+function openLock(s,i){
+  const p=s.players[i],other=s.players[1-i],k=p.target,c=s.cases[k];
+  if(other.replica===k){
+    // A copy costs at most one lock. Its real owner was settled earlier.
+    other.replica=-1;p.fooled=true;p.target=-1;setup(s,p);return;
+  }
+  if(++p.keys[k]===c.tier){
+    c.owner=i;p.score+=value(c,p,k);p.target=-1;
+    if(p.armed&&k!==VAULT){
+      p.armed=false;
+      if(!other.used.includes("monocle"))p.replica=k;
+    }
+    if(other.target===k&&p.replica!==k){other.target=-1;setup(s,other);}
+    if(s.midnight===null&&s.cases.filter(a=>a.owner>=0).length===3)openVault(s);
+    if(s.cases.every(a=>a.owner>=0))finish(s,"empty");
+  }
+  setup(s,p);
+}
+
+// A seat sees only its active lock and the trail its rival is projecting.
 export function view(s,i){
   if(s.phase==="lobby")return {phase:s.phase,match:s.match,ready:s.ready};
-  const {phase,match,ready,t,until,cases,reason}=s;
-  const p=s.players[i],lock=current(p);
+  const {phase,match,ready,t,until,cases,reason,midnight}=s;
+  const p=s.players[i],lock=current(p),other=s.players[1-i];
+  const scanned=p.used.includes("monocle"),done=phase==="end";
+  const masked=done||scanned?-1:other.replica;
   const players=s.players.map((a,j)=>{
-    const trail=j===i?a.trail:a.fake?.trail||a.trail;
-    const pub={score:a.score,secured:a.secured,exit:a.exit,trail};
-    if(phase==="end")Object.assign(pub,{marks:a.marks,bad:a.bad});
+    const concealed=i!==j&&!done&&a.dark>t&&!a.exit;
+    const trail=concealed?null:j===i||scanned||done?a.trail:a.fake?.trail||a.trail;
+    const hidden=j!==i&&masked>=0?value(cases[masked],a,masked):0;
+    const pub={score:a.score-hidden,secured:a.secured,exit:a.exit,trail,concealed};
+    if(done)Object.assign(pub,{marks:a.marks,bad:a.bad,kit:a.kit,used:a.used,fooled:a.fooled});
     return pub;
   });
   let puzzle;
   if(lock){
     puzzle={kind:lock.kind,grid:lock.grid.slice(),index:lock.index};
-    if(lock.kind!=="track"){
+    if(lock.pattern){
       puzzle.count=lock.pattern.length;
       if(lock.kind!=="echo"||t<p.wait)puzzle.pattern=lock.pattern.slice();
     }
+    if(lock.kind==="palace"){
+      puzzle.stage=t<p.wait-450?"study":t<p.wait?"veil":"pick";
+      if(puzzle.stage==="veil")puzzle.grid.fill(-1);
+      if(puzzle.stage==="pick")puzzle.grid[lock.changed]=lock.replacement;
+    }
   }
-  return {phase,match,ready,t,until,cases:cases.map(c=>({...c})),reason,players,puzzle,target:p.target,
-    marks:p.marks,keys:p.keys.slice(),ack:p.ack,epoch:p.epoch,wait:p.wait,show:p.show,
-    bad:p.bad,decoys:p.decoys,fake:p.fake};
+  return {phase,match,ready,t,until,midnight,cases:cases.map((c,n)=>n===masked?{...c,owner:-1}:{...c}),
+    reason,players,puzzle,target:p.target,marks:p.marks,keys:p.keys.slice(),ack:p.ack,epoch:p.epoch,wait:p.wait,show:p.show,
+    bad:p.bad,fake:p.fake,kit:p.kit,used:p.used.slice(),dark:p.dark,armed:p.armed,replica:p.replica,fooled:p.fooled,
+    intel:p.used.includes("inside")?other.marks:null,exposed:scanned?other.fake:null};
 }
