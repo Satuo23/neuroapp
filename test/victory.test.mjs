@@ -36,7 +36,7 @@ test("skill recommendations follow the run, keeping trail and daily goals",()=>{
  assert.deepEqual(ids(),[4,19,29]);
  const f=run(4);f.trials[2]={target:false,correct:false};
  assert.equal(nextGames(f,career([f]),[1]).picks[0].id,3);
- assert.ok(nextGames(s,c,[16,18]).picks.some(p=>p.tag==="Wind down"));
+ assert.ok(nextGames(s,c,[16,18]).picks.some(p=>p.id===40 && p.tag==="Change of pace" && p.reason.includes("The Return")));
 });
 test("only genuine personal bests celebrate and assessments and incomplete runs keep their own flow",()=>{
  const s=run(16);
