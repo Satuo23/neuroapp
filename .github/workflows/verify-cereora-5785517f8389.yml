@@ -1,0 +1,59 @@
+name: Verify Living Planet release 5785517f8389
+on:
+  push:
+    branches: ['qa/live-5785517f8389']
+permissions: {}
+jobs:
+  compare:
+    name: Compare deployed revision with GitHub
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify public deployment status and Living Planet asset checksums
+        shell: python
+        run: |
+          import hashlib, http.client, json, re, sys
+          expected = "5785517f8389"
+          digests = {
+            "/assets/modules/app.js": "fab55a72e7b1af6c3cc5eebc71b48eb93dbce3439f8f2a78a2d6e2e8671cd8dd",
+            "/assets/planet/award.css": "0cebef924c1eb727e5f223b691807892e38d422867c405d34a8730900c2f4f30",
+            "/assets/planet/award.js": "9bc6737a49aa3142c64ef4467a5bdfce2c7bec55aa85e74ffc893fa3013fb212",
+            "/assets/planet/cities.js": "5a7c20ce7edaeeeebd80b3c3f4b9f21074592fbcac629801278cab2b053f9251",
+            "/assets/planet/model.js": "39e61d972425930b65bac9bb200a506a4b0d7d14d0c066a4fc6af1a74346fc66",
+            "/assets/planet/relief.webp": "1965de8be98c137c4bed8cd722b8cb50c0c129428ff2d6adad9ace2f3f419407",
+            "/assets/planet/scene.js": "95dd9bb96aabf86a2d497575abf5c0a33052978b16f3ebaa14a260efba08d8b2",
+            "/assets/planet/sky.webp": "90f709ce084f3abc073876f6ccf421a24e7ac312567445e7ae6352d80f4d02fb",
+            "/assets/planet/software.js": "0ac9fbab66b76058bac9db6aa5ad7681f3269aa342add90ae65feeef7c9d91d2",
+            "/assets/planet/space.js": "3dcb2972d34ca6b272f7fe56d8bcf894fa9fba949bcba7edf4663a41f5adc65e",
+            "/assets/planet/surface.js": "fcb4948970b586c5390d2a9897a3ea8160b3655f8c86357ffd2ef9b2d17d3b74",
+            "/assets/planet/terrain.webp": "312f1f874b037ff1fbc1065d24a38439cbbba866e5a60dc5bb7a9b5c01c3768d",
+            "/assets/planet/view.css": "707d1528f2304c4fa72c50a69e994e339b78b4ab1b219ebfb124a5584436139d",
+            "/assets/planet/view.js": "fa2ca432f6226f3c42b2861a75578d03b72c1064052fae533042dadbbc4b4aeb",
+            "/assets/planet/weather.webp": "e986ccab56e21c3c40a3ffa85e182003549e31a85be18295694bafb54f0aba45",
+            "/offline-files.js": "735342dc4414696f2c9f78dec9dc87e987f40da78977dd6c1b24bd37110ea2e6",
+            "/assets/hangar/three.js": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6",
+            "/assets/hangar/ship.js": "ff537222772b76c9af37e0af32b959a034a0371bfbaa5c359e505b1572c0c20d",
+            "/assets/modules/universe.js": "44e0feddcc7de2bd5d2f4928fe0d63316128952a41287ace502038d6b9d56153"
+          }
+          def get(path):
+              c = http.client.HTTPSConnection("cereora.com", timeout=18)
+              try:
+                  c.request("GET", path, headers={"User-Agent":"Cereora-Release-Check/1.0 (+https://github.com/Satuo23/neuroapp)","Cache-Control":"no-cache"})
+                  r = c.getresponse()
+                  if r.status != 200:
+                      sys.exit(path + " HTTP " + str(r.status))
+                  return r.read(1500000)
+              except (http.client.HTTPException, OSError) as e:
+                  sys.exit(path + " " + type(e).__name__)
+              finally:
+                  c.close()
+          status = json.loads(get("/cereora-runtime/status"))
+          revision = status.get("release","")
+          print("Cereora live revision", revision if re.fullmatch("[a-f0-9]{12}",revision) else "unavailable")
+          if status.get("app") != "Cereora" or status.get("mode") != "live" or revision != expected:
+              sys.exit("Deployed revision does not match " + expected)
+          for path, digest in digests.items():
+              if hashlib.sha256(get(path)).hexdigest() != digest:
+                  sys.exit("Content mismatch " + path)
+              print("Verified",path)
+          print("Deployment and",len(digests),"Living Planet release files verified.")
