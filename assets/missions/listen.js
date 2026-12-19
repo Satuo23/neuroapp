@@ -132,11 +132,13 @@ export function board(s,t){
 
 // Each low call leads its paired bell by half a beat. Two harmonics start
 // together, so neither the volume nor the pan encodes the count.
+const callLength=.135;
+const doubleGap=period=>Math.min(.245,period*.217);
 function playVoice(source,count,start,period){
   const hz=source?880:220, pan=source ? .7 : -.7;
-  const len=Math.min(.135,period*.135);
+  const len=callLength;
   for(let i=0;i<count;i++){
-    const at=start+i*Math.min(.245,period*.217);
+    const at=start+i*doubleGap(period);
     tone(hz,len,pan,source?"sine":"triangle",at,source ? .39 : .51);
     tone(hz*2,len*.65,pan,"sine",at,source ? .09 : .115);
   }
@@ -180,10 +182,15 @@ export function setup(v,t){
     stage.classList.add('au-sounding');
     now.textContent="Get ready · "+names[beats[0].cue];
     const lead=440;
+    // The last possible bell starts half a beat plus one double-call gap
+    // after the horn. Allow its full 50 ms release plus 20 ms clearance
+    // before changing the lit tower, even at the fastest setting. Use the
+    // same lead for singles and doubles so the display gives no count away.
+    const nextCueLead=Math.min(135,period/2-1000*(doubleGap(period/1000)+callLength)-70);
     beats.forEach((beat,i)=>{
       const onset=(lead+i*period)/1000;
       beat.calls.forEach((count,source)=>playVoice(source,count,onset+source*period/2000,period/1000));
-      v.later(lead+i*period-135,()=>{
+      v.later(lead+i*period-(i===0?135:nextCueLead),()=>{
         if(!active())return;
         stage.dataset.cue=String(beat.cue);
         if(i>0)parts[i-1].classList.remove('au-on');

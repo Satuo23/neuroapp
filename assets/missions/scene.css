@@ -17,7 +17,9 @@
 #main .ms-launch .entry-play button.primary{background:var(--ms-lamp);color:#0c1525;border-color:transparent}
 .ms-tags:not([hidden]){display:flex;flex-wrap:wrap;gap:6px 14px;font:550 14px/1.5 var(--sans)}
 .ms-tags b{font:600 .85em/1 var(--mono);color:var(--ms-lamp);margin-right:5px}
-#main .ms-play{isolation:isolate;display:grid;grid-template-rows:minmax(0,1fr) auto;height:calc(100dvh - var(--game-head) - env(safe-area-inset-top));min-height:300px;
+/* The game bar already takes 51px in landscape. Let the board shrink so
+   feedback and Next stay reachable on a 320px-high viewport. */
+#main .ms-play{isolation:isolate;display:grid;grid-template-rows:minmax(0,1fr) auto;height:calc(100vh - var(--game-head));height:calc(100dvh - var(--game-head) - env(safe-area-inset-top));
   background:radial-gradient(ellipse at 50% 40%,var(--ms-night),var(--ms-ink) 75%);color:#f6f9ff;text-align:center;position:relative;touch-action:manipulation}
 .ms-scroll{display:flex;flex-direction:column;align-items:center;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,2.5vh,32px) 0 12px;min-height:0}
 .ms-heading{flex:none;padding:0 14px;width:min(100%,980px)}
@@ -37,6 +39,7 @@
 #main .ms-play .trialmessage:empty,.ms-result:empty{display:none}
 #main .ms-play .trialmessage{font-size:15px;color:#ffdc9f;height:auto;min-height:0;margin:8px 10px 0}
 .ms-result{width:min(1020px,94%);margin:auto;display:flex;gap:20px;align-items:center;justify-content:space-between;padding:16px 0;text-align:left}
+.ms-result>div{min-width:0;overflow-wrap:anywhere}
 .ms-result strong{display:block;color:#8bffc5;font:660 17px/1.28 var(--sans)}
 [data-result="miss"] .ms-result strong{color:#ffcdaf}
 #main .ms-result p{font:470 16px/1.36 var(--sans);color:#f2f6ff;margin:4px 0 0}

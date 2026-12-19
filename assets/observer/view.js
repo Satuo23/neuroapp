@@ -119,7 +119,9 @@ function pond(area,b){
   let width,height,dx,dy,tall;
   function size(){
     ({width,height}=water.getBoundingClientRect());
-    tall=height>width*1.08;
+    // A new prompt can change the pond height when answers appear. Scale
+    // the school to fit, but keep the same axes for this swim and its replay.
+    if(width && height)tall ??= height>width*1.08;
     dx=width/((tall?2:b.n/2)+.45);
     dy=height/((tall?b.n/2:2)+.45);
     const diameter=Math.max(44,Math.min(126,Math.min(dx,dy)*.61));

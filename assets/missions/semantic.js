@@ -18,16 +18,16 @@ const entries = {
  Capillary:["Red blood cells pass single file from an arteriole towards a venule.","Tiny blood vessel","871"],
  Neuron:["A cell sends an electrical impulse along its axon to a synapse.","Nerve cell","908"],
  Mitochondrion:["Inside a cell, folded inner membranes support aerobic ATP production.","Aerobic energy production","346"],
- Ribosome:["A cell reads the code in messenger RNA and assembles an amino acid chain.","Protein assembly","265"],
+ Ribosome:["A cell reads the code in messenger RNA and assembles an amino acid chain.","Protein assembly","245"],
  Photosynthesis:["A leaf uses light to build sugars from carbon dioxide and water.","Light drives sugar synthesis","276"],
  Antibody:["An immune protein binds a particular antigen on a foreign particle.","Specific antigen binding","693"],
- Enzyme:["A protein speeds up a chemical reaction without being consumed.","Biological catalyst","532"],
- Osmosis:["Water crosses a selective membrane towards a more concentrated solution.","Water crosses a membrane","804"],
+ Enzyme:["A protein speeds up a chemical reaction without being consumed.","Biological catalyst","542"],
+ Osmosis:["Water crosses a selective membrane towards a more concentrated solution.","Water diffuses across a selective membrane","804"],
  Alveolus:["An air sac at the tip of a tiny airway exchanges gases with blood.","Gas exchange in a lung sac","071"],
  Myelin:["A fatty sheath lets signals travel rapidly along a nerve fibre.","Axon insulation","150"],
 
  Violin:["A player rests a four-stringed instrument under the chin and draws a bow.","Bowed string instrument","512"],
- Metronome:["A pianist sets a device to click exactly 96 times per minute.","Regular beat clicks","738"],
+ Metronome:["A pianist sets a device to click exactly 96 times per minute.","Device that marks a steady pulse","738"],
  Chord:["A pianist strikes C, E and G together as one harmony.","Notes sounding together","849"],
  Crescendo:["The orchestra grows steadily louder while keeping the same beat.","Increasing loudness","751"],
  Octave:["A melody repeats with each frequency doubled, keeping the same note names.","Two-to-one pitch interval","825"],
@@ -59,12 +59,12 @@ const entries = {
  Etymology:["A historian traces the English word school back through Latin to Greek.","Word history","769"],
  Idiom:["The established phrase “spill the beans” means to reveal a secret.","Fixed nonliteral expression","462"],
 
- Habituation:["A constant ticking sound draws less and less response with repeated exposure.","Diminishing response to repetition","375"],
+ Habituation:["A constant ticking sound draws less and less response with repeated exposure.","Weaker response to a repeated neutral cue","178"],
  Rumination:["Someone keeps replaying one upsetting exchange without reaching a solution.","Repetitive negative thought","298"],
  Metacognition:["A learner checks which parts of their own reasoning they understand.","Monitoring one’s thinking","189"],
- Extinction:["A learned response fades after a cue repeatedly stops predicting its reward.","Learned response fades after reward stops","067"],
+ Extinction:["A learned response fades after a cue repeatedly stops predicting its reward.","Learned response fades after reward stops","567"],
  Empathy:["A friend recognises and shares another person’s sadness.","Understanding others’ feelings","291"],
- Priming:["After seeing bread, a reader recognises butter more quickly.","Exposure affects a later response","806"],
+ Priming:["After seeing bread, a reader recognises butter more quickly.","A prior cue shapes later recognition","806"],
  Reinforcement:["A reward after a particular action makes that action more frequent.","Consequence increases behaviour","357"],
  Inhibition:["A player stops a nearly automatic button press when the signal changes.","Suppressing an impulse","035"],
  Recall:["A student retrieves a name from memory without a list of options.","Retrieving stored information","512"],
@@ -85,7 +85,7 @@ const entries = {
  Encryption:["A message is transformed into ciphertext to keep its content private.","Confidential data encoding","475"],
  Algorithm:["A recipe for sorting a list sets out each comparison and swap in order.","Stepwise problem solving","075"],
  Cache:["Recently used images are kept nearby to avoid fetching them again.","Fast reuse of stored data","509"],
- Firewall:["A network boundary applies a policy to allow or block traffic.","Traffic filtering","971"],
+ Firewall:["A network boundary applies a policy to allow or block traffic.","Network traffic filtering by policy","971"],
  Database:["A library stores structured records and queries them by author or year.","Organised records","327"],
  Pixel:["A single tiny square changes colour in a digital picture.","Individual picture element","835"],
  Protocol:["Two devices follow an agreed format and sequence for exchanging messages.","Communication conventions","924"],
@@ -115,13 +115,13 @@ const entries = {
  Teleology:["An explanation appeals to the end or purpose something serves.","Explanation by purpose","128"],
 
  Pollination:["A bee carries pollen from an anther to a flower’s stigma.","Transfer of pollen","289"],
- Predator:["An animal hunts and consumes another animal.","Organism hunting prey","728"],
+ Predator:["An animal hunts and consumes another animal.","Organism hunting prey","928"],
  Symbiosis:["Two different species live in an intimate, long-lasting association.","Close interspecies association","170"],
  Succession:["A bare lava field slowly develops from pioneer lichens to a woodland community.","Community change over time","468"],
  Biodiversity:["Researchers compare the variety of organisms living on two islands.","Variety of life","357"],
  Habitat:["A coastal marsh provides the place where a particular bird lives.","Living environment","794"],
  Composting:["Fallen leaves and food scraps decay into a soil amendment in a managed pile.","Managed organic decomposition","302"],
- Niche:["A species feeds at night on one type of insect and competes with two other species. What is its role?","Ecological role","512"],
+ Niche:["A species feeds at night on one type of insect and competes with two other species. What is its role?","A species’ role in an ecosystem","512"],
  Migration:["A bird population regularly travels between breeding and wintering grounds.","Seasonal journey","570"],
  Watershed:["All the streams in one area drain to the same outlet.","Shared drainage area","538"],
 
@@ -168,7 +168,7 @@ function plan(rng,practice){
 const modes=[
   ['Name the discovery','Which term fits the scene? Choose its star.','Identify'],
   ['Complete the link','Which meaning belongs with the central term?','Connect'],
-  ['Find the broken link','Two pairs are correct. Tap the mismatched pair to repair it.','Repair']
+  ['Find the broken link','Two definitions are correct. Tap the term with the wrong definition.','Repair']
 ];
 export function trial(c,rng=Math.random){
   const planForRun = c.memory.atlas ??= plan(rng,c.practice);
@@ -187,7 +187,7 @@ export function trial(c,rng=Math.random){
     term+' → '+meaning+'. '+scene;
   const question=kind===2?prompt+' · '+choices.join(' / '):prompt+' · '+text;
   return {prompt,hint,condition:domain,target:term,manualContinue:true,question,
-    recap:kind===2?explanation:question,ruleType,choices,answer:nodes.indexOf(id),
+    recap:kind===2?prompt+' · '+explanation:question,ruleType,choices,answer:nodes.indexOf(id),
     explanation,text,options,sector:domains.indexOf(domain),kind};
 }
 
@@ -239,7 +239,7 @@ export function board(s,t){
   const track=domains.map((domain,i)=>'<i class="'+(lit.has(domain)?'lit ':'')+(t.sector===i?'now':'')+'"></i>').join('');
   return '<div class="atlas-sky atlas-task-'+t.kind+'" style="--at-tint:'+(t.sector*27%120-50)+'deg">'+
     '<div class="atlas-field"></div><div class="atlas-coordinates"><span>'+t.condition+'</span>'+
-    (s.practice?'<span>'+t.ruleType+'</span>':'<div class="atlas-track" aria-label="'+lit.size+' of 12 constellations lit">'+track+'</div><span class="atlas-count">'+lit.size+' / 12 lit</span>')+'</div>'+
+    (s.practice?'<span>'+t.ruleType+'</span>':'<div class="atlas-track" role="img" aria-label="'+lit.size+' of 12 constellations lit">'+track+'</div><span class="atlas-count">'+lit.size+' / 12 lit</span>')+'</div>'+
     '<div class="atlas-map"><div class="atlas-source"><div class="atlas-icon">'+symbol(t.sector)+'</div><div class="atlas-text">'+t.text+'</div></div>'+
     lanes+'<div class="atlas-targets">'+t.options.map(node).join('')+'</div></div></div>';
 }
@@ -260,7 +260,9 @@ export function feedback(area,t,rec,s){
     const current=area.querySelector('.atlas-track .now');
     if(current){
       current.classList.add('lit');
-      area.querySelector('.atlas-count').textContent=area.querySelectorAll('.atlas-track .lit').length+' / 12 lit';
+      const n=area.querySelectorAll('.atlas-track .lit').length;
+      area.querySelector('.atlas-count').textContent=n+' / 12 lit';
+      area.querySelector('.atlas-track').setAttribute('aria-label',n+' of 12 constellations lit');
     }
   }
   const correct=map.querySelector('[data-choice="'+t.answer+'"]');

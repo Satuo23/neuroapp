@@ -146,6 +146,10 @@ globalThis.NeuroforgeWorkspace = (() => {
       </footer>
       </div>`;
   }
+  function matchesGame(game,lab,words) {
+    const text=[game.name,game.edition,game.ability,lab.name,...game.modes].join(" ").toLowerCase();
+    return words.every(w=>text.includes(w));
+  }
   function connect(root,{canPlay,mastery,games,activeGames=games,labs,icon,esc,art,read,write,all,progress}) {
     const $ = selector=>root.querySelector(selector);
     progress.celebrate(root);
@@ -228,18 +232,18 @@ globalThis.NeuroforgeWorkspace = (() => {
     };
     function update(focusIndex) {
       const words=input.value.trim().toLowerCase().split(/\s+/);
-      const matches=ordered.filter(g=>(lab===-1 || (lab===5 ? saved.has(g.id) : g.lab===lab)) && words.every(w=>(g.name+" "+g.ability+" "+labs[g.lab].name).toLowerCase().includes(w)));
+      const matches=ordered.filter(g=>(lab===-1 || (lab===5 ? saved.has(g.id) : g.lab===lab)) && matchesGame(g,labs[g.lab],words));
       grid.innerHTML=matches.slice(0,limit).map(g=>{
         return `<article data-tier="${mastery.get(g.id)?.tier||0}" class="arc-game card-type-${g.lab}">
-        <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}"><div class="arc-cover"><img class="ft-cover" alt="" src="./assets/sleeves/${g.id}.webp" loading="lazy" decoding="async">${engraving(mastery.get(g.id)?.tier)}</div>
-        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${g.minutes} min</span></div><h3>${esc(g.name)}</h3><p>${esc(g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${canPlay(g.id)?icon("play",18):"Pro"}</span></a>
+        <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}${g.edition?" · "+esc(g.edition):""}"><div class="arc-cover"><img class="ft-cover" alt="" src="./assets/sleeves/${g.id}.webp" loading="lazy" decoding="async">${engraving(mastery.get(g.id)?.tier)}</div>
+        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${g.minutes} min</span></div><h3>${esc(g.name)}</h3><p>${esc(g.edition || g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${canPlay(g.id)?icon("play",18):"Pro"}</span></a>
         <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.how)}</p><a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}">${icon("play",13)} Play</a></div>
         <button class="card-flip" type="button" data-flip aria-expanded="false" title="Game details" aria-label="Show details for ${esc(g.name)}">${icon("info",17)}</button>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`;}).join("");
       $("[data-more]").hidden=matches.length<=limit;
       $(".arc-empty").hidden=!!matches.length;
       $(".arc-empty p").textContent=lab===5 && !saved.size ? "Bookmark a game to add it to your saved collection." : "Try another search or category.";
-      $("[data-arc-status]").textContent=`${matches.length} games · showing ${Math.min(matches.length,limit)}`;
+      $("[data-arc-status]").textContent=`${matches.length} ${matches.length===1?"game":"games"} · showing ${Math.min(matches.length,limit)}`;
       if(Number.isInteger(focusIndex)) grid.children[focusIndex]?.querySelector("a")?.focus();
     }
     function selectLab(n) {
@@ -290,5 +294,5 @@ globalThis.NeuroforgeWorkspace = (() => {
     $("[data-more]").onclick=()=>{const start=limit;limit+=batch;update(start);};
     feature(slide);update();
   }
-  return {render,connect,cover,cardArt,cardPalette};
+  return {render,connect,cover,cardArt,cardPalette,matchesGame};
 })();

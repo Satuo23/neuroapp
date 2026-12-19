@@ -71,9 +71,9 @@ test('Aurora schedules both registers in mono, gates input until the last beat a
  }
  globalThis.window={AudioContext:MockAudio};
  const rng=source();
- for(let index=0;index<3;index++){
+ for(let level=1;level<=7;level++)for(let index=0;index<3;index++){
   notes.length=0;
-  const task=trial({index,memory:{},level:6},rng),{beats,period}=task.score;
+  const task=trial({index,memory:{},level},rng),{beats,period}=task.score;
   let ready=0;
   const abort=new AbortController(), queue=[];
   const fake=()=>({classList:{add:noop,remove:noop},dataset:{},querySelector:()=>({})});
@@ -95,6 +95,12 @@ test('Aurora schedules both registers in mono, gates input until the last beat a
    const begin=.44+i*period/1000;
    const roots=[220,880].map(hz=>notes.filter(n=>n.frequency.value===hz&&n.at>=begin-.001&&n.at<begin+period/1000-.001).length);
    assert.deepEqual(roots,beats[i].calls);
+   // Even the final bell in a double must finish before the tower changes.
+   // The visual cue must also arrive early enough to follow the next beat.
+   const cueAt=queue[i].when;
+   assert.ok(cueAt<=begin*1000-70);
+   for(const note of notes.filter(n=>n.at<begin-.001))
+     assert.ok(note.end*1000<=cueAt,"A previous sound overlaps the next cue at level "+level);
    queue[i].fn();assert.equal(stage.dataset.cue,String(beats[i].cue));
    assert.equal(ready,0);assert.ok(buttons.every(b=>b.disabled));
   }

@@ -165,3 +165,49 @@ test("practice and scored rounds resume without rerolling choices, perspective o
     });
   }
 });
+
+test("rapid rotations, reset, dragging and reduced motion use consistent scout bearings",async t=>{
+  let reduced=false,frame=0;
+  const frames=new Map();
+  const controller=new AbortController();
+  globalThis.matchMedia=()=>({matches:reduced});
+  globalThis.NeuroforgeAccounts={user:null};
+  globalThis.document=new EventTarget();
+  globalThis.requestAnimationFrame=fn=>{frames.set(++frame,fn);return frame};
+  globalThis.cancelAnimationFrame=id=>frames.delete(id);
+  t.after(()=>{
+    controller.abort();
+    for(const name of ["matchMedia","NeuroforgeAccounts","document","requestAnimationFrame","cancelAnimationFrame"])delete globalThis[name];
+  });
+  const {connect}=await import("../assets/parallax/view.js");
+  const trial=parallaxTrial({index:1,memory:{}},random(82432));
+  let angle;
+  const dial={setAttribute(_,value){angle=Number(value.slice(7,-1))}};
+  const map=Object.assign(new EventTarget(),{
+    querySelector:key=>key===".px-dial"?dial:{},querySelectorAll:()=>[],
+    getBoundingClientRect:()=>({width:300}),hasPointerCapture:()=>true
+  });
+  const right={dataset:{turn:"1"}},reset={};
+  const area={querySelector:key=>key===".px-map"?map:key==="[data-reset]"?reset:{},querySelectorAll:()=>[right]};
+  const settle=()=>{
+    for(const paint of frames.values())paint(performance.now()+600);
+    frames.clear();
+  };
+  connect({signal:controller.signal,area,alive:()=>true,ready(){}},trial);
+  const initial=angle;
+  right.onclick();right.onclick();
+  settle();
+  assert.equal(angle,initial+90);
+  reset.onclick();settle();
+  assert.equal(angle,initial);
+  right.onclick();
+  for(const [type,x] of [["pointerdown",15],["pointermove",35],["pointerup",35]]){
+    const event=Object.assign(new Event(type),{pointerId:33,isPrimary:true,button:0,clientX:x});
+    (type==="pointerup"?document:map).dispatchEvent(event);
+  }
+  assert.equal(angle,initial+20);
+  reduced=true;
+  right.onclick();
+  assert.equal(angle,initial+65);
+  assert.equal(frames.size,0);
+});

@@ -442,7 +442,7 @@ export function buildTrial(c) {
       const phase = practice ? 0 : n,
         standard = mode.startsWith("Standard"),
         len = practice ? 6 : (standard ? [300, 300, 120] : [35, 35, 20])[phase],
-        names = c.memory.scapes || ["Rain", "Clock ticking", "Birds"],
+        names = c.memory.scapes ??= ["Rain", "Clock ticking", "Birds"],
         instructions = [
           "Attend to one sound while the others continue.",
           "Move your attention to the highlighted sound.",
@@ -460,7 +460,7 @@ export function buildTrial(c) {
           choices: ["One tone", "Two tones"],
           condition: ["Selective", "Switching", "Divided"][phase],
           setup(v) {
-            const mixed = [0.7, 0.7, 0.7],
+            const mixed = c.memory.mixLevels ??= [0.7, 0.7, 0.7],
               stops = [];
             const mixer = () => {
               stopAudio();
@@ -494,7 +494,7 @@ export function buildTrial(c) {
                       (i + 1) +
                       ' level" data-level="' +
                       i +
-                      '" type="range" min="0" max="100" value="70"></label>',
+                      '" type="range" min="0" max="100" value="' + Math.round(100*mixed[i]) + '"></label>',
                   )
                   .join("") +
                 '</div><div class="countread"></div></div>',
@@ -503,7 +503,6 @@ export function buildTrial(c) {
               (el) =>
                 (el.onchange = () => {
                   names[Number(el.dataset.scape)] = el.value;
-                  c.memory.scapes = names;
                   mixer();
                 }),
             );

@@ -160,3 +160,43 @@ test("practice covers every cue and resuming either mode preserves the swim and 
     }
   }
 });
+
+test("a height change as controls reflow cannot transpose koi between slots", async t => {
+  globalThis.NeuroforgeAccounts={user:null};
+  globalThis.matchMedia=()=>({matches:false});
+  const {connect}=await import("../assets/observer/view.js");
+  const controller=new AbortController();
+  globalThis.window=new EventTarget();
+  globalThis.cancelAnimationFrame=()=>{};
+  t.after(()=>{
+    controller.abort();
+    delete globalThis.window;
+    delete globalThis.cancelAnimationFrame;
+    delete globalThis.NeuroforgeAccounts;
+    delete globalThis.matchMedia;
+  });
+  let height=392;
+  const width=360;
+  const trial=observerTrial({index:8,memory:{}},seeded(6413));
+  const nodes=trial.board.slots.map(()=>({style:{},querySelector:()=>({style:{}})}));
+  const water={
+    querySelectorAll:()=>nodes,
+    getBoundingClientRect:()=>({width,height}),
+    style:{setProperty(){}}
+  };
+  const area={
+    classList:{contains:()=>false},
+    querySelector:key=>key===".so-water"?water:{querySelector:()=>({focus(){}})}
+  };
+  const positions=()=>nodes.map(({style})=>{
+    const [,x,y]=style.transform.match(/translate3d\(([^p]+)px,([^p]+)px/);
+    return [x/width,y/height];
+  });
+  connect({area,signal:controller.signal},trial);
+  const before=positions();
+  assert.equal(new Set(before.map(([x])=>x)).size,2);
+  height=365;
+  window.dispatchEvent(new Event("resize"));
+  positions().forEach((position,i)=>assert.ok(samePoint(position,before[i]),
+    "the same fish must stay in each relative position when prompt height changes"));
+});

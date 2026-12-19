@@ -70,6 +70,8 @@
   position:absolute;content:"";inset:5%;border:1px dashed #f2d6ab80;border-radius:50%;
   animation:atlas-turn 55s linear infinite;
 }
+.ms-still .atlas-icon::after {animation:none}
+@media(prefers-reduced-motion:reduce){.atlas-icon::after{animation:none}}
 .atlas-icon .atlas-sign {width:78%}
 .atlas-text {
   font:640 clamp(20px,min(2.7vw,3.25vh),31px)/1.28 var(--sans);
@@ -99,7 +101,7 @@
   padding:30px 12px 18px;border-radius:22px;touch-action:manipulation;text-align:center;
   box-shadow:inset 0 3px 14px #a7cdff15,0 6px 14px #000b3069;
 }
-#main .atlas-sky .atlas-good {background:linear-gradient(#14505aeb,#092736e8)}
+#main .atlas-sky button.atlas-node.atlas-good {background:linear-gradient(#14505aeb,#092736e8)}
 #main .atlas-sky .atlas-node.ms-miss {background:linear-gradient(#572949e6,#280f2aec)}
 .atlas-term {display:grid;min-width:0;gap:5px;text-wrap:balance}
 .atlas-term b {display:block;font:655 clamp(17px,2vw,24px)/1.18 var(--sans);letter-spacing:-.015em}

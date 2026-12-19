@@ -1,7 +1,7 @@
 globalThis.NeuroforgeProgress = (() => {
   const dayKey=(date)=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
   const sessionDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(s.localDay) ? s.localDay : dayKey(new Date(s.date));
-  const eligible=s=>s.completed!==false && !s.assessment && s.trials.length>0;
+  const eligible=s=>s.completed!==false && !s.assessment && !s.practice && s.trials.length>0;
   const ordered=list=>list.filter(eligible).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
   function median(times){
     if(!times.length)return null;
@@ -15,8 +15,11 @@ globalThis.NeuroforgeProgress = (() => {
     const count=s.game===31 && s.variant==="On Air" ? {words:hits.length} : {};
     return {...count,accuracy:100*hits.length/scored.length,ms:median(hits.map(t=>t.rt).filter(Number.isFinite))};
   }
+  // The saved preference is global, but only colour tasks actually show letter cues.
+  const letterCues=s=>!!s.colourCues && ((s.game===1 && s.mode!=="Auditory Stroop") || [6,25].includes(s.game) ||
+    (s.game===24 && ["Letter and colour","Shape and colour"].includes(s.mode)));
   // Replaying a fixed course must not reset or replace the adaptive personal record.
-  const same=(a,b)=>!a.ghostId && !b.ghostId && a.game===b.game && a.mode===b.mode && (a.variant||"")===(b.variant||"");
+  const same=(a,b)=>!a.ghostId && !b.ghostId && a.game===b.game && a.mode===b.mode && (a.variant||"")===(b.variant||"") && letterCues(a)===letterCues(b);
   function compare(a,b){
     if(a.words!=null && b.words!=null)return a.words-b.words;
     if(a.accuracy!==b.accuracy)return a.accuracy-b.accuracy;
@@ -173,8 +176,9 @@ globalThis.NeuroforgeProgress = (() => {
     // Keep those entries in history without replacing the new game's best or chart.
     const runs=ordered(all.filter(s=>s.game===game.id && !s.ghostId &&
       (game.id!==28 || s.mode==="Parallax")));
-    // Preserve the guided minutes chart until a scored pond run is complete.
-    const latest=(game.id===40 && runs.findLast(s=>s.mode==="The Return")) || runs.at(-1);
+    // A guided exercise or later sync from an older device must not hide a new record.
+    const edition=game.edition;
+    const latest=(edition && runs.findLast(s=>s.mode===edition || s.variant===edition)) || runs.at(-1);
     if(!latest)return "";
     const group=runs.filter(s=>same(s,latest)),sc=score(latest);
     const showTime=game.lab===1 && group.some(s=>Number.isFinite(score(s)?.ms));
@@ -186,26 +190,38 @@ globalThis.NeuroforgeProgress = (() => {
     return '<div class="card-trend">'+trophy+'<small>'+(bestScore?'Best '+label(bestScore):group.length+' practice sessions')+'</small>'+spark(pts,sc?.words!=null?"Accepted words per minute":showTime?"Median correct response time in milliseconds":sc?"Session accuracy trend":"Practice minutes trend",false,!!sc&&sc.words==null&&!showTime)+'</div>';
   }
   function abilities(all,games,labs){
-    const runs=ordered(all);
-    return '<section class="panel article"><h2>Ability trends</h2><p>Up to 30 training days per ability. Speed tracks median correct response time, scored exercises track accuracy and guided practice tracks minutes.</p><div class="ability-trends">'+labs.map((lab,i)=>{
+    const runs=ordered(all).filter(s=>!s.ghostId);
+    return '<section class="panel article"><h2>Ability trends</h2><p>Last 30 training days for each measure. Results combine games and levels within each ability. Compare the same game and settings for a closer look. Ghost races are excluded.</p><div class="ability-trends">'+labs.map((lab,i)=>{
       const byDay=new Map();
       for(const s of runs.filter(s=>games[s.game-1].lab===i)){
         const day=sessionDay(s),data=byDay.get(day)||{n:0,hits:0,minutes:0,times:[]};
-        for(const t of s.trials)if(typeof t.correct==="boolean"){
+        const scored=s.trials.filter(t=>typeof t.correct==="boolean");
+        if(!scored.length || (s.game===11 && s.mode!=="Aurora Sound"))data.minutes+=s.seconds/60;
+        for(const t of scored){
           data.n++;
           if(t.correct){
             data.hits++;
             if(i===1 && Number.isFinite(t.rt))data.times.push(t.rt);
           }
         }
-        data.minutes+=s.seconds/60;byDay.set(day,data);
+        byDay.set(day,data);
       }
-      const timed=i===1, accuracy=!timed && [...byDay.values()].some(d=>d.n);
-      const days=[...byDay].sort(([a],[b])=>a.localeCompare(b)).filter(([,d])=>timed?d.times.length:!accuracy||d.n).slice(-30);
-      const pts=days.map(([day,d])=>({x:Date.parse(day),y:timed?median(d.times):accuracy?100*d.hits/d.n:d.minutes}));
-      const unit=timed?" ms":accuracy?"%":" min", metric=timed?"median response time":accuracy?"accuracy":"practice time";
-      const endpoints=days.length?days[0][0]+" → "+days.at(-1)[0]+" · "+Math.round(pts.at(-1).y)+unit+" "+metric:timed&&byDay.size?"No correct timed responses":"No completed sessions";
-      return `<div class="ability-trend" style="--category:${lab.color}"><strong>${lab.name}</strong>${spark(pts,lab.name+" "+metric,true,accuracy)}<small>${endpoints}</small></div>`;
+      const days=[...byDay].sort(([a],[b])=>a.localeCompare(b));
+      function chart(rows,measure,unit,metric){
+        const shown=rows.slice(-30);
+        const pts=shown.map(([day,d])=>({x:Date.parse(day),y:measure(d)}));
+        const endpoints=shown.length?shown[0][0]+" → "+shown.at(-1)[0]+" · "+Math.round(pts.at(-1).y)+unit+" "+metric:
+          byDay.size?"No correct timed responses":"No completed sessions";
+        return spark(pts,lab.name+" "+metric,true,unit==="%")+"<small>"+endpoints+"</small>";
+      }
+      const practice=days.filter(([,d])=>d.minutes>0);
+      let charts="";
+      if(!practice.length || days.some(([,d])=>d.n)){
+        charts=i===1 ? chart(days.filter(([,d])=>d.times.length),d=>median(d.times)," ms","median response time")
+          :chart(days.filter(([,d])=>d.n),d=>100*d.hits/d.n,"%","accuracy");
+      }
+      if(practice.length)charts+="<small>Guided practice</small>"+chart(practice,d=>d.minutes," min","practice time");
+      return `<div class="ability-trend" style="--category:${lab.color}"><strong>${lab.name}</strong>${charts}</div>`;
     }).join("")+'</div></section>';
   }
   function programme(all,plan,games,icon,home=false){
@@ -243,5 +259,5 @@ globalThis.NeuroforgeProgress = (() => {
     try{if(sessionStorage.getItem(key)===dayKey(new Date()))return;sessionStorage.setItem(key,dayKey(new Date()));}catch{}
     el.classList.add("celebrate");
   }
-  return {recordStatus,chain,runReview,card,best,personalRecord,abilities,grade,programme,celebrate,dayKey,sessionDay};
+  return {letterCues,recordStatus,chain,runReview,card,best,personalRecord,abilities,grade,programme,celebrate,dayKey,sessionDay};
 })();

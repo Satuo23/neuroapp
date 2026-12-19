@@ -104,7 +104,17 @@ body.in-session #main:has(.vf-live) {transform:none;animation:none;position:stat
   display:grid; place-items:center; overflow:auto;
 }
 .vf-curtain h2 {font:400 54px/1 var(--nf-display);color:var(--light);margin:18px 0}
-.vf-curtain button {margin:22px 4px 0}
+.vf-live:has(.vf-curtain:not([hidden])) {overflow:hidden}
+.vf-curtain .vf-panel {margin:auto}
+.vf-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
+.vf-actions button[hidden] {display:none}
+.vf-actions #vf-exit {color:var(--muted);border-color:transparent;background:transparent}
+@media(max-width:480px){
+  .vf-curtain .vf-panel {padding:22px 18px}
+  .vf-actions button {width:100%}
+}
+.vf-compact .vf-curtain h2 {font-size:34px;margin:8px 0}
+.vf-compact .vf-actions {margin-top:12px;gap:8px}
 @media(max-width:850px) {
   .vf-live {background:linear-gradient(transparent 32%,#07161cf5 82%),var(--scene) 90% top / auto max(54%,350px) no-repeat #07161c}
   .vf-stage {padding:20px 18px max(env(safe-area-inset-bottom),30px)}

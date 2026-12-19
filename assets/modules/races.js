@@ -48,14 +48,15 @@ export const totalFor = (id, mode) =>
 // Only fixed-length, scored exercises have a comparable finish line.
 // Rule Architect changes the rule in response to the player, even at the same level.
 export const supportsRace = id => Number.isInteger(id) && !!games[id-1] && ![9,11,25,28,31,35,37,39,40].includes(id);
-const usesColour = id => [1,6,24].includes(id);
+const usesColour = (id,mode) => id===6 || (id===1 && mode!=="Auditory Stroop") ||
+  (id===24 && ["Letter and colour","Shape and colour"].includes(mode));
 
 export function raceOptions(source, colours) {
   if (!source || !supportsRace(source.game) || source.completed !== true || source.assessment || source.practice || !Number.isFinite(Date.parse(source.date)) ||
       !/^[\w-]{1,80}$/.test(source.id) || typeof source.id !== "string") return null;
   const {game,mode,variant="",trials} = source;
   if (!games[game-1].modes.includes(mode) || !Array.isArray(trials) || trials.length !== totalFor(game,mode)) return null;
-  if (usesColour(game) && colours !== undefined && !!source.colourCues !== colours) return null;
+  if (usesColour(game,mode) && colours !== undefined && !!source.colourCues !== colours) return null;
   if (!trials.every(t => t && Number.isInteger(t.level) && t.level>=1 && t.level<=7 &&
       typeof t.correct==="boolean" && (t.rt==null || (Number.isFinite(t.rt) && t.rt>=0)) &&
       (t.windowSeconds==null || (Number.isInteger(t.windowSeconds) && t.windowSeconds>0 && t.windowSeconds<=300)))) return null;

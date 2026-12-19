@@ -113,13 +113,19 @@ test("Recall supports repeated letters, typing, tile clicks, undo, clearing and 
   const memory=simulated([{word:"ledger",status:"Review",previous:0}]);
   const task=trial({memory,index:2,practice:true});
   const tiles=task.tiles.map(()=>({})),slots=Array.from(task.word,()=>({}));
-  const undo={},clear={},check={};
+  let focused=false;
+  const undo={},clear={},check={focus:()=>{focused=true}};
   const controls={"[data-undo]":undo,"[data-reset]":clear,'[data-choice="0"]':check};
   const root={querySelectorAll:q=>q==="[data-tile]"?tiles:slots,querySelector:q=>controls[q]};
   let ready=false,choice=-1;
   setup({area:{querySelector:()=>root},signal:ctl.signal,alive:()=>true,ready:()=>{ready=true},choose:i=>{choice=i}},task);
   assert.ok(ready&&check.disabled);
   const key=k=>doc.dispatchEvent(Object.assign(new Event("keydown"),{key:k}));
+  doc.dispatchEvent(Object.assign(new Event("keydown"),{key:"e",isComposing:true}));
+  const handled=Object.assign(new Event("keydown",{cancelable:true}),{key:"e"});
+  handled.preventDefault();
+  doc.dispatchEvent(handled);
+  assert.equal(task.spelling(),"");
   tiles[task.tiles.indexOf("l")].onclick();
   assert.equal(task.spelling(),"l");
   undo.onclick();
@@ -129,6 +135,7 @@ test("Recall supports repeated letters, typing, tile clicks, undo, clearing and 
   clear.onclick();
   Array.from(task.word).forEach(key);
   assert.equal(check.disabled,false);
+  assert.ok(focused);
   assert.ok(tiles.every(el=>el.disabled));
   key("Enter");
   assert.equal(choice,0);
@@ -138,4 +145,44 @@ test("Recall supports repeated letters, typing, tile clicks, undo, clearing and 
   ctl.abort();
   key("r");
   assert.equal(task.spelling(),"ledge");
+});
+
+test("Recall restores repeated letters on resume and forgets the draft when marked",()=>{
+  const memory=simulated([{word:"ledger",status:"Review",previous:0}]);
+  const c={memory,index:2,practice:true};
+  const initial=trial(c,seeded(2));
+  assert.equal(initial.resumeDraft,true);
+  spell(initial,"ledge");
+  const resumed=structuredClone(c);
+  const restore=()=>trial(resumed,()=>assert.fail("reshuffled letters"));
+  const next=restore();
+  assert.equal(next.spelling(),"ledge");
+  assert.deepEqual(next.picked,initial.picked);
+  assert.equal(new Set(next.picked).size,5);
+  assert.equal(next.advance(0),false);
+  spell(next,"r");
+  assert.ok(next.advance(0)&&next.check(0));
+  next.onAnswer(true);
+  assert.equal(restore().spelling(),"");
+  assert.equal(restore().choices[0],"Check word");
+  assert.equal(initial.spelling(),"ledge");
+});
+
+test("Lantern Archive explains skips and never offers silent pronunciation controls",async t=>{
+  const {settings}=await import("../assets/modules/data.js");
+  const {volume,voice}=settings;
+  t.after(()=>Object.assign(settings,{volume,voice}));
+  const memory=simulated(Array.from({length:5},()=>({word:"ledger",status:"Review",previous:0})));
+  const recall=trial({memory,index:10});
+  assert.match(recall.hint,/Skipping counts as a miss/);
+  assert.ok(recall.advance(1));
+  assert.equal(recall.check(1),false);
+  assert.match(board({trials:[]},recall),/Skip &amp; reveal/);
+  const match=trial({memory,index:0});
+  for(const [volume,voice] of [[0,100],[100,0]]){
+    Object.assign(settings,{volume,voice});
+    assert.match(board({trials:[]},match),/data-pronounce disabled/);
+  }
+  Object.assign(settings,{volume:50,voice:100});
+  assert.match(board({trials:[]},match),/aria-label="Pronounce word"/);
 });

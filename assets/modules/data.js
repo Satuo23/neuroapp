@@ -440,9 +440,11 @@ const rows = [
   ["Matrix Atlas", 3, "Inductive pattern reasoning", "Inferring a rule from several examples is central to matrix reasoning, as in Raven’s Progressive Matrices. Here, original grids vary the identity and number of symbols.", "Compare the first two rows. Choose the tile that completes the last row under the same rule.", "matrix"],
   ["Orbital Balance", 3, "Quantitative relational reasoning", "The WAIS-5 includes Figure Weights within fluid reasoning. This original exercise uses equivalence and substitution to work out an unknown mass from balanced loads.", "Every line describes equal masses. Use the known equivalences to express the requested load in units.", "weights"],
 ];
+const editions={11:"Aurora Sound",26:"Sky Ferry",28:"Parallax",30:"Star Atlas",34:"Skyline Studio",39:"Lantern Archive",40:"The Return"};
 export const games = rows.map(
   ([name, lab, ability, science, how, ref, modes], i) => ({
     id: i + 1,
+    edition: editions[i+1] || "",
     name,
     lab,
     ability,
@@ -455,6 +457,22 @@ export const games = rows.map(
   }),
 );
 export const activeGames = games.filter(g => isActiveGame(g.id));
+export function labGames(index,filter) {
+  return activeGames.filter(g=>g.lab===index && (index!==0 || filter==="all" ||
+    (filter==="audio" ? g.audio || g.modes.some(m=>m.startsWith("Auditory")) : !g.audio)));
+}
+export function historyLabel(s) {
+  const game=games[s.game-1];
+  const version=s.variant===game.edition && s.variant ? s.variant : "";
+  const mode=s.game===28 && s.mode!=="Parallax" ? "Reflection" : s.mode==="Standard" ? "" : s.mode;
+  return [game.name,version,mode,s.completed===false?"Partial":null,s.assessment?"Assessment":null].filter(Boolean).join(" · ");
+}
+export const baselineIds=[16,2,24];
+export function baselineStatus(id,sessions) {
+  const done=id ? sessions.filter(s=>s.assessment===id && s.completed!==false && s.trials.length && baselineIds.includes(s.game)) : [];
+  const next=baselineIds.find(game=>!done.some(s=>s.game===game));
+  return {done,next};
+}
 export const domainScience = [
   [
     "Dorsal attention and frontoparietal control networks help orient attention and maintain task goals.",

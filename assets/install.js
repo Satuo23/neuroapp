@@ -2,7 +2,19 @@ globalThis.NeuroforgeInstall = (() => {
   let promptEvent, installed = false;
   const standalone = matchMedia("(display-mode: standalone)");
   const isInstalled = () => installed || standalone.matches || navigator.standalone === true;
+  let updateReady=false;
   function sync() {
+    // Offer the new release on the home screen. A background update must
+    // never reload a game, an open form, or unsaved answers.
+    const home=updateReady && document.querySelector("#main .arc-hub");
+    if (home && !home.querySelector("[data-refresh-release]")) {
+      const refresh=document.createElement("button");
+      refresh.className="btn secondary";
+      refresh.dataset.refreshRelease="";
+      refresh.textContent="New version ready · Refresh Cereora";
+      refresh.onclick=()=>location.reload();
+      home.prepend(refresh);
+    }
     for (const button of document.querySelectorAll("[data-install]")) button.hidden = isInstalled();
   }
   window.addEventListener("beforeinstallprompt", event => {
@@ -52,6 +64,13 @@ globalThis.NeuroforgeInstall = (() => {
     }
   });
   const offlineSupported = "serviceWorker" in navigator && window.isSecureContext && /^https?:$/.test(location.protocol);
+  if (offlineSupported) {
+    let controlled=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{
+      if (controlled && navigator.serviceWorker.controller) {updateReady=true;sync();}
+      controlled=!!navigator.serviceWorker.controller;
+    });
+  }
   const registration = offlineSupported ? new Promise(resolve => {
     const register = () => resolve(navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"}).catch(() => null));
     if (document.readyState === "complete") register();

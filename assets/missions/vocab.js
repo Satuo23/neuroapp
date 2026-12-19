@@ -85,7 +85,7 @@ function makeBoard(item, pass, level, rng) {
   const decoys=shuffle([..."etainoshrdlumcpgybfkwv"].filter(ch=>!word.includes(ch)),rng).slice(0,level>=5?2:1);
   const tiles=shuffle([...word,...decoys],rng);
   if(tiles.join("").includes(word))tiles.reverse();
-  return {choices:["Check word","Show answer"],answer:0,tiles};
+  return {choices:["Check word","Skip & reveal"],answer:0,tiles};
 }
 
 export function trial(c,rng=Math.random){
@@ -104,7 +104,8 @@ export function trial(c,rng=Math.random){
     hint:[
       "Pick the meaning. This word will return in two more challenges.",
       "Use the clue in the sentence to fill the gap.",
-      "Tap letters or type the word. Leave "+(field.tiles?.length-word.length===2?"two spare letters.":"one spare letter."),
+      "Tap letters or type the word. Leave "+(field.tiles?.length-word.length===2?"two spare letters.":"one spare letter.")+
+        (c.practice?"":" Skipping counts as a miss."),
     ][pass],
     explanation:word+" · "+definition+". Turkish · "+translation+"."+(pass===1?" Similar meaning · "+synonym+".":""),
     recap:[word, scenes[word][0].replace("_","___"),definition][pass],
@@ -114,7 +115,10 @@ export function trial(c,rng=Math.random){
     // Keyboard shortcuts in the parent also call advance. Guard against a
     // premature check regardless of which input path initiated the action.
     t.noShortcuts=true;
-    t.picked=[];
+    t.resumeDraft=true;
+    // Keep the exact tile indices across pauses, including repeated letters.
+    t.picked=field.picked??=[];
+    t.onAnswer=()=>{delete field.picked};
     t.spelling=()=>t.picked.map(i=>t.tiles[i]).join("");
     t.advance=i=>{
       if(i===1)return true;
@@ -151,7 +155,9 @@ function lights(s,t){
 }
 export function board(s,t){
   const heading='<div class="va-banner">'+lights(s,t)+'<span>'+t.condition+' · '+(s.practice?'Practice':t.item.status)+'</span></div>';
-  const voice=t.pass===0?'<button class="va-voice" type="button" aria-label="Pronounce word" data-pronounce>'+icon('volume',20)+'</button>':'';
+  const muted=!Number(settings.volume)||!Number(settings.voice);
+  const voice=t.pass===0?'<button class="va-voice" type="button" data-pronounce '+
+    (muted?'disabled aria-label="Pronunciation muted in Settings">Muted':'aria-label="Pronounce word">'+icon('volume',20))+'</button>':'';
   const clue= t.pass===1?esc(t.clue).replace('_','<strong aria-label="blank">_____</strong>'):esc(t.clue);
   const card='<div class="va-clue">'+(t.pass===2?'<small>Meaning</small>':'')+'<div>'+clue+voice+'</div></div>';
   const options=t.pass!==2?'<div class="va-options">'+t.choices.map((label,i)=>
@@ -159,7 +165,7 @@ export function board(s,t){
     '<div class="va-slots" aria-live="polite" aria-label="Your word">'+Array.from(t.word,()=>'<span></span>').join("")+'</div>'+
     '<div class="va-tiles">'+t.tiles.map((ch,i)=>'<button type="button" data-tile="'+i+'">'+ch.toUpperCase()+'</button>').join("")+'</div>'+
     '<div class="va-actions"><button type="button" data-undo disabled>Undo</button><button type="button" data-reset disabled>Clear</button>'+
-    '<button type="button" data-choice="0" disabled>Check</button><button type="button" data-choice="1">Show answer</button></div>';
+    '<button type="button" data-choice="0" disabled>Check</button><button type="button" data-choice="1">'+esc(t.choices[1])+'</button></div>';
   return '<section class="va-stage va-pass'+t.pass+'">'+heading+card+options+'</section>';
 }
 
@@ -183,13 +189,15 @@ export function setup(v,t){
       if(!v.alive() || i<0 || t.picked.length>=t.word.length || t.picked.includes(i))return;
       t.picked.push(i);
       paint();
+      if(!check.disabled)check.focus?.();
       if(settings.effects)tone(340+t.picked.length*24,.095,0,"sine",0,.12*settings.effects/100);
     }
     tiles.forEach((el,i)=>{el.onclick=()=>take(i)});
     undo.onclick=()=>{if(v.alive()){t.picked.pop();paint()}};
     reset.onclick=()=>{if(v.alive()){t.picked.length=0;paint()}};
     document.addEventListener("keydown",e=>{
-      if(!v.alive()||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.repeat||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;
+      if(!v.alive()||e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.repeat||
+         e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;
       if(/^[a-z]$/i.test(e.key)){
         e.preventDefault();
         take(t.tiles.findIndex((ch,i)=>ch===e.key.toLowerCase()&&!t.picked.includes(i)));

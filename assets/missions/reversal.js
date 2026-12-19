@@ -46,14 +46,14 @@ export function trial(c, rng = Math.random) {
     freight[useful ^ 1] + ' docks at ' + directions[route(sunPort, useful ^ 1)] + '.';
   const test = cloud ? 'Cloud crossing · routes unchanged' :
     freight[testLoad] + ' at ' + directions[testPort] + ' · ' + (docked ? 'docked' : 'turned away');
+  const question = test + '. Where does ' + freight[load] + ' dock?';
   return {
     prompt: 'Deliver the ' + freight[load] + ' cargo',
     hint: cloud ? 'The routes are unchanged. Recall the previous delivery or open the log.' :
       'Sun and Moon dock on opposite sides. If a test fails, its cargo must go to the other side.',
     condition: !c.index ? 'Launch' : flipped ? 'Reversal' : 'Hold',
     target: freight[load], ruleType: cloud ? 'Recall' : docked ? 'Docked' : 'Turned away',
-    question: test + '. Where does ' + freight[load] + ' dock?',
-    recap: test + '. ' + explanation,
+    question, recap: question + ' ' + explanation,
     answer, explanation, choices: directions.map(d => d + ' harbour'),
     manualContinue: true, leg, previous: legs[c.index - 1]
   };

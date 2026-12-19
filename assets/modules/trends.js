@@ -9,7 +9,7 @@ export function trendGroups(runs) {
   const map=new Map();
   for(const s of runs) {
     if(s.ghostId || !s.trials.some(t=>typeof t.correct==="boolean")) continue;
-    const key=JSON.stringify([s.game,s.mode,s.variant||"",!!s.colourCues]);
+    const key=JSON.stringify([s.game,s.mode,s.variant||"",globalThis.NeuroforgeProgress.letterCues(s)]);
     const group=map.get(key)||[];
     group.push(s);
     if(group.length>12)group.shift();
@@ -33,12 +33,17 @@ export function trendPoint(s) {
     level:levels.length?(levels.reduce((n,l)=>n+l,0)/levels.length).toFixed(1):null};
 }
 
+function trendLabel(s) {
+  const edition=[30,34].includes(s.game) ? " · "+(s.variant || "Original") : "";
+  return esc(runTitle(s)+edition)+(globalThis.NeuroforgeProgress.letterCues(s)?" · Colour cues":"");
+}
+
 export function comparisonPanel(groups) {
   if(!groups.length)return "";
   return `<section class="pilot-panel run-trend">
     <div class="trend-header">
       <div><div class="pilot-kicker">${icon("activity",15)} Personal progress</div><h2>Track your training</h2></div>
-      <label>Game and mode<select data-trend-mode>${groups.map((runs,i)=>`<option value="${i}">${esc(runTitle(runs[0]))}${runs[0].colourCues?" · Colour cues":""} (${runs.length})</option>`).join("")}</select></label>
+      <label>Game and mode<select data-trend-mode>${groups.map((runs,i)=>`<option value="${i}">${trendLabel(runs[0])} (${runs.length})</option>`).join("")}</select></label>
     </div>
     <div data-trend-body></div>
     <small>Up to 12 completed training runs with these settings. Difficulty can adapt. Ghost races and assessments are separate.</small>

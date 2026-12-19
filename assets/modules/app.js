@@ -19,7 +19,7 @@ import { artFamily, firewallGuide } from "./game-art.js";
 import {
   labs,
   games,
-  activeGames,
+  activeGames, labGames, historyLabel, baselineIds, baselineStatus,
   refs,
   domainScience,
   networkNotes,
@@ -155,22 +155,21 @@ function labCard(l, i) {
     '</span><img src="' + NFassets['lab'+i+'.webp'] + '" alt=""></div><div class="labinfo"><h3>' +
     l.name.replace(" ", "<br>") +
     "</h3><div><span>" +
-    (i === 4 ? "Guided practice" : count(i) + " exercises") +
+    (i === 4 ? "Scored game and guided walks" : count(i) + " exercises") +
     "</span>" +
     icon("arrow", 16) +
     "</div></div></a>"
   );
 }
-function programmeRows(ids, full = false) {
-  const done = todaySessions().map((s) => s.game);
+function programmeRows(ids, full = false, baseline) {
+  const done = (baseline?.done || todaySessions()).map((s) => s.game);
   return ids
     .map((id, i) => {
       const g = games[id - 1],
         l = labs[g.lab];
       return (
-        '<a class="planrow" href="#/exercise/' +
-        id +
-        '"><span class="tileicon" style="--accent:' +
+        (baseline ? '<div class="planrow">' : '<a class="planrow" href="#/exercise/' + id + '">') +
+        '<span class="tileicon" style="--accent:' +
         l.color +
         '">' +
         icon(l.icon, 19) +
@@ -183,8 +182,8 @@ function programmeRows(ids, full = false) {
         ' min</small></div><span class="rowend ' +
         (done.includes(id) ? "completed" : "") +
         '">' +
-        icon(done.includes(id) ? "check" : full ? "arrow" : "chev", 15) +
-        "</span></a>"
+        (done.includes(id) ? icon("check",15) : baseline ? String(i+1) : icon(full ? "arrow" : "chev",15)) +
+        (baseline ? "</span></div>" : "</span></a>")
       );
     })
     .join("");
@@ -265,7 +264,7 @@ function exerciseLink(g) {
   const l = labs[g.lab];
   return (
     '<a class="exerciseitem panel" href="#/exercise/' +
-    g.id +
+    g.id + (filter==="audio" && g.lab===0 && !g.audio ? "/audio" : "") +
     '" style="--accent:' +
     l.color + ";" + stageStyle(g.id) +
     '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '"><div class="exercise-cover"><img loading="lazy" decoding="async" alt="" src="./assets/sleeves/' + g.id + '.webp">' +
@@ -273,7 +272,7 @@ function exerciseLink(g) {
     g.minutes + ' min</span></div><div class="exercise-copy"><h3>' +
     g.name +
     "</h3><p>" +
-    g.ability +
+    (g.edition || g.ability) +
     '</p><div class="ex-foot">' +
     gameType(g.id) +
     icon("arrow", 15) +
@@ -284,7 +283,7 @@ function labPage(id) {
   const i = labs.findIndex((l) => l.id === id);
   if (i < 0) return missing();
   const l = labs[i],
-    gs = activeGames.filter((g) => g.lab === i);
+    gs = labGames(i,filter);
   shell(
     '<div class="lab-banner illustrated-lab" data-art="' + (filter === "audio" && i === 0 ? "sonic" : artFamily(gs[0])) + '" data-lab="' + i + '" style="--lab-art:url(./ultra/lab-' + i + '.svg);--accent:' +
       l.color +
@@ -295,7 +294,7 @@ function labPage(id) {
       "</h1><p>" +
       l.desc +
       '</p></div></div><div class="section-title"><h2>' +
-      (i === 4 ? "Guided practice" : "Exercise library") +
+      (i === 4 ? "Scored game and guided walks" : "Exercise library") +
       '</h2><span class="section-meta">' +
       gs.length +
       " " +
@@ -311,14 +310,7 @@ function labPage(id) {
           '" data-filter="audio">Auditory attention</button></div>'
         : "") +
       '<div class="exercisegrid">' +
-      gs
-        .filter(
-          (g) =>
-            i !== 0 ||
-            filter === "all" ||
-            (filter === "audio" ? g.id >= 11 : g.id < 11),
-        )
-        .map(exerciseLink)
+      gs.map(exerciseLink)
         .join("") +
       "</div>",
     l.name,
@@ -400,12 +392,14 @@ async function loadFlankerView() {
 function trainingOptions(id) {
   const opt = {
     mode: root.querySelector("#mode").value,
+    colourCues: settings.colours,
     topic: root.querySelector("#topic")?.value,
     numberLevel: Number(root.querySelector("#number-level")?.value || 1),
     deadline: Number(root.querySelector("#deadline")?.value || 0),
   };
   return { ...opt, variant: variantFor(id,opt) };
 }
+const inBaseline=id=>!!assessment && route==="exercise/"+id+"/assessment" && baselineStatus(assessment,history()).next===id;
 async function intro(id) {
   const g = games[id - 1];
   if (!g) return missing();
@@ -415,6 +409,7 @@ async function intro(id) {
   }
   if (!canPlay(id)) return membership();
   if (!engine) void loadEngine().catch(() => {});
+  const baseline=inBaseline(id);
   const l = labs[g.lab],
     d = domainScience[g.lab],
     ref = refs[g.ref];
@@ -487,9 +482,10 @@ async function intro(id) {
     try { flight = await loadFlightView(); } catch { /* Default briefing also works offline. */ }
     if (route !== requestedRoute) return;
   }
+  const auditory=route==="exercise/"+id+"/audio" && g.modes.find(mode=>mode.startsWith("Auditory"));
   const opts =
     '<label class="field"' + (g.modes.length === 1 ? " hidden" : "") + '>Training mode<select id="mode">' +
-    g.modes.map((x) => "<option>" + x + "</option>").join("") +
+    g.modes.map((x) => (x===auditory?"<option selected>":"<option>") + x + "</option>").join("") +
     "</select></label>";
   const options=opts +
       (id === 33
@@ -501,7 +497,7 @@ async function intro(id) {
         ? '<label class="field">Number difficulty<select id="number-level"><option value="1">Foundation</option><option value="3">Intermediate</option><option value="6">Advanced</option></select></label><label class="field">Response deadline<select id="deadline"><option value="0">Self-paced</option><option value="8">8 seconds</option><option value="4">4 seconds</option></select></label>'
         : "");
   const config=id===40 ? observer.briefing() : id===28 ? parallax.briefing() : expedition ? expedition.briefing(id) : flight ? flight.briefing() : id===31 ? studio.briefing() :
-    id===4 ? {extra:'<div id="firewall-guide">'+firewallGuide(g.modes[0])+'</div>'} : {};
+    id===4 ? {extra:'<div id="firewall-guide">'+firewallGuide(auditory||g.modes[0])+'</div>'} : {};
   shell(
     gameLaunch(g,l,options,config) +
     '<div class="game-details"><details class="panel article game-science"><summary>About this game</summary><h2>The science</h2><p>' +
@@ -523,8 +519,12 @@ async function intro(id) {
     g.name,
     "lab/" + l.id,
   );
-  if(!assessment && !g.audio)score(g.lab);
-  const hangar = [4,16].includes(id) && !assessment ? fleet(career(history())) : null;
+  if (baseline) {
+    root.querySelector("#mode").disabled=true;
+    root.querySelector(".entry-play").insertAdjacentHTML("beforebegin",'<p class="note">Baseline assessment · Fixed mode and starting level</p>');
+  }
+  if(!baseline && !g.audio && !auditory)score(g.lab);
+  const hangar = [4,16].includes(id) && !baseline ? fleet(career(history())) : null;
   connectPreviews(root);
   if (id === 28) parallax.preview(root);
   if (id === 40) observer.preview(root);
@@ -532,7 +532,7 @@ async function intro(id) {
   if (expedition) expedition.connectBriefing(root,id);
   if (flight) flight.connectBriefing(root, hangar ? loadout(hangar,settings).ship : 0);
   if (hangar) root.querySelector(".game-details").insertAdjacentHTML("beforebegin",shortLink(id,hangar));
-  if(!assessment && eventFor(id))
+  if(!baseline && eventFor(id))
     root.querySelector(".game-details").insertAdjacentHTML("beforebegin",eventRow(eventFor(id),false));
   if(id===32){
     const mode=root.querySelector("#mode");
@@ -543,7 +543,7 @@ async function intro(id) {
   }
   const previous = history().filter(s => s.game === id).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   if (id === 31) studio.bindMode(root, previous.find(s => s.variant === "On Air")?.mode);
-  if (previous.length && !assessment) {
+  if (previous.length && !baseline) {
     const record = document.createElement("div");
     record.className = "entry-record";
     record.setAttribute("role","status");
@@ -655,6 +655,7 @@ function editPlan() {
   );
 }
 function stats(sessions) {
+  const seconds=Math.round(sessions.reduce((sum,s)=>sum+(Number(s.seconds)||0),0));
   const all = sessions.flatMap((s) => s.trials),
     m = metrics(all);
   return (
@@ -669,11 +670,11 @@ function stats(sessions) {
       [
         "activity",
         m.median === null ? "—" : m.median + " ms",
-        "Median response",
+        "Median correct response",
       ],
       [
         "clock",
-        Math.round(sessions.reduce((a, s) => a + s.seconds, 0) / 60) + " min",
+        seconds>0 && seconds<60 ? seconds+" s" : Math.round(seconds/60)+" min",
         "Training time",
       ],
     ]
@@ -782,7 +783,7 @@ function historyPage() {
     lead(
       "SESSION RECORD",
       "Training History",
-      "Review your completed sessions and the measurements behind each result.",
+      "Review completed and partially saved sessions, including the mode you played.",
     ) +
       '<section class="panel article"><div class="panel-heading"><h2>Saved sessions</h2><button class="btn secondary compact" data-action="export" ' +
       (!ss.length ? "disabled" : "") +
@@ -800,14 +801,12 @@ function historyPage() {
                 '">' +
                 icon(labs[games[s.game - 1].lab].icon) +
                 "</span><span><strong>" +
-                games[s.game - 1].name +
-                (s.game===40 ? " · " + esc(s.mode) : "") +
-                (s.game===28 ? s.mode==="Parallax" ? " · Parallax" : " · Reflection" : "") +
+                esc(historyLabel(s)) +
                 "</strong><small>" +
                 new Date(s.date).toLocaleString() +
                 "</small></span><b>" +
                 s.trials.length +
-                " trials</b>" +
+                (s.trials.length===1?" trial":" trials") + "</b>" +
                 icon("chev", 15) +
                 "</button>",
             )
@@ -821,7 +820,7 @@ function historyPage() {
   );
 }
 function assessmentPage() {
-  const ids = [16, 2, 24];
+  const baseline=baselineStatus(assessment,history());
   shell(
     lead(
       "PERSONAL BASELINE",
@@ -829,10 +828,11 @@ function assessmentPage() {
       "Establish a descriptive baseline across reaction time, selective attention and rule switching.",
     ) +
       '<div class="split"><section class="panel article"><h2>Baseline sequence</h2><p>Three standardised runs use fixed starting difficulty. Compare your own results under similar conditions.</p>' +
-      programmeRows(ids, true) +
+      programmeRows(baselineIds, true, baseline) +
       '<button class="btn primary" data-action="assessment">' +
       icon("play", 14) +
-      'Begin assessment</button></section><section class="panel article"><h2>Interpreting your baseline</h2><p>Your report lists accuracy and median correct-response time for each task. Keep your device, input method and listening conditions consistent between runs.</p><p>These browser measurements have no clinical norms. They do not provide a diagnosis or an intelligence score.</p></section></div>',
+      (assessment && baseline.next ? "Resume assessment" : "Begin assessment") +
+      '</button></section><section class="panel article"><h2>Interpreting your baseline</h2><p>Your report lists accuracy and median correct-response time for each task. Keep your device, input method and listening conditions consistent between runs.</p><p>These browser measurements have no clinical norms. They do not provide a diagnosis or an intelligence score.</p></section></div>',
     "Assessment Centre",
   );
 }
@@ -854,7 +854,7 @@ function library() {
 }
 function libraryList() {
   const list = activeGames.filter((g) =>
-    [g.name, g.science, g.ability, refs[g.ref][0], labs[g.lab].name, ...g.modes]
+    [g.name, g.edition, g.science, g.ability, refs[g.ref][0], labs[g.lab].name, ...g.modes]
       .join(" ")
       .toLowerCase()
       .includes(query.toLowerCase()),
@@ -870,7 +870,7 @@ function libraryList() {
           "</span><span><b>" +
           g.ability +
           "</b><small>" +
-          g.name +
+          g.name + (g.edition ? " · "+g.edition : "") +
           "</small></span>" +
           icon("chev", 15) +
           '</summary><div class="detailsbody"><p>' +
@@ -1139,8 +1139,8 @@ async function resultsPage(s) {
       flanker = await loadFlankerView();
       echoResult = flanker.flankerResult(s);
     }
-    const {extraReport} = await import("./reports.js");
-    report = extraReport(games[s.game - 1], s);
+    const [{extraReport},{metricDetails}]=await Promise.all([import("./reports.js"),import("./measurements.js")]);
+    report = metricDetails(games[s.game - 1],s) + extraReport(games[s.game - 1], s);
   } catch {
     report = '<p class="note">The detailed breakdown is unavailable. Reopen this result when connected.</p>';
   }
@@ -1166,14 +1166,8 @@ async function resultsPage(s) {
       ? '<p class="savedreflection">' + esc(t.response) + "</p>"
       : "") +
     "</div>";
-  const assessmentDone =
-    s.assessment &&
-    history().filter(
-      (x) => x.assessment === s.assessment && x.completed !== false,
-    );
-  const nextAssess =
-    assessmentDone &&
-    [16, 2, 24].find((id) => !assessmentDone.some((s) => s.game === id));
+  const baseline=s.assessment && baselineStatus(s.assessment,history());
+  const nextAssess = s.assessment===assessment && baseline?.next;
   const nextPlan = activePlan().find(
     (id) => !todaySessions().some((s) => s.game === id),
   );
@@ -1191,7 +1185,7 @@ async function resultsPage(s) {
       "</p></header>" : "";
   const corrections = s.trials.flatMap((t,i) => t.correct === false && t.expected
     ? [`<li><b>Trial ${i+1} · ${esc(t.recap || t.condition || t.label)}</b>
-      <span>Your response · ${esc(t.choice)}</span><strong>Answer · ${esc(t.expected)}</strong></li>`]
+      <span>Your response · ${esc(t.choice)}</span><strong>${s.game===30 && t.ruleType==="Repair"?"Broken link":"Answer"} · ${esc(t.expected)}</strong></li>`]
     : []);
   const missed = corrections.length ? `<details class="panel article answer-recap">
     <summary>Review missed answers · ${corrections.length}</summary>
@@ -1216,8 +1210,8 @@ async function resultsPage(s) {
       '<div class="row-actions result-actions">' +
       (finale ? "" : nextAssess
         ? link(
-            "exercise/" + nextAssess,
-            "Next assessment " + icon("arrow", 14),
+            "exercise/" + nextAssess + "/assessment",
+            (s.completed===false ? "Retry assessment " : "Next assessment ") + icon("arrow", 14),
             "primary",
           )
         : nextPlan
@@ -1237,13 +1231,12 @@ async function resultsPage(s) {
       (accounts.user ? '<p class="note" role="status" data-sync-status>'+esc(accounts.status)+'</p>' : "") +
       stats([s]) +
       '<section class="panel article"><h2>Session measurements</h2>' +
-      metricDetails(g, s, m) +
       report +
-      renderChart(s.trials) +
-      '<p class="note">Correct response times across this session. Practice responses are excluded.</p></section>' +
-      (assessmentDone && !nextAssess
+      (m.n ? renderChart(s.trials) + '<p class="note">Correct response times across this session. Practice responses are excluded.</p>' : "") +
+      '</section>' +
+      (baseline && !baseline.next
         ? '<section class="panel article"><h2>Baseline report</h2>' +
-          assessmentDone
+          baseline.done
             .map(
               (s) =>
                 "<p>" +
@@ -1259,7 +1252,7 @@ async function resultsPage(s) {
         : "") +
       '<section class="panel article"><details><summary>Trial record · ' +
       s.trials.length +
-      " responses</summary>" +
+      (s.trials.length===1?" response":" responses") + "</summary>" +
       s.trials.map(getRow).join("") +
       '</details></section>' + (finale ? '</details>' : ''),
     g.name,
@@ -1270,92 +1263,6 @@ async function resultsPage(s) {
   if (echoResult) flanker.connectReplay(root, s);
   progress.celebrate(root);
 }
-function metricDetails(g, s, m) {
-  let rows = [
-    ["Scored responses", m.n],
-    ["Time in session", Math.round(s.seconds) + " s"],
-  ];
-  if (m.sd !== null) rows.push(["Response variability (SD)", m.sd + " ms"]);
-  const ts = s.trials;
-  const avg = (a) =>
-    a.length ? a.reduce((v, t) => v + t.rt, 0) / a.length : null;
-  const group = (key) => [...new Set(ts.map((t) => t[key]).filter(Boolean))];
-  ["condition", "ruleType", "location", "size", "question"].forEach((key) =>
-    group(key).forEach((k) => {
-      const list = ts.filter((t) => t[key] === k),
-        met = metrics(list);
-      rows.push([
-        k,
-        (met.accuracy === null ? "" : met.accuracy + "%") +
-          (met.median === null ? "" : " · " + met.median + " ms"),
-      ]);
-    }),
-  );
-  [
-    ["condition", "Incongruent", "Congruent", "Interference cost"],
-    ["ruleType", "Switch", "Repeat", "Switch cost"],
-    ["condition", "Combined", "Visual only", "Dual-task RT cost"],
-    ["condition", "Resumption", "Ongoing", "Resumption cost"],
-    ["ruleType", "Repeat", "Single rule", "Mixing cost"],
-  ].forEach(([key, a, b, title]) => {
-    const x = avg(ts.filter((t) => t[key] === a && t.correct && t.rt != null)),
-      y = avg(ts.filter((t) => t[key] === b && t.correct && t.rt != null));
-    if (x !== null && y !== null) rows.push([title, Math.round(x - y) + " ms"]);
-  });
-  if (ts.some((t) => t.target !== undefined)) {
-    const a = ts.filter((t) => t.target),
-      b = ts.filter((t) => t.target === false);
-    const hits = a.filter((t) => t.correct).length,
-      fa = b.filter((t) => !t.correct).length;
-    rows.push(
-      ["Hits / misses", hits + " / " + (a.length - hits)],
-      ["False alarms", fa],
-    );
-    if (a.length && b.length) {
-      const z = (p) => {
-        const sign = p < 0.5 ? -1 : 1,
-          t = Math.sqrt(-2 * Math.log(Math.min(p, 1 - p)));
-        return (
-          sign *
-          (t -
-            (2.515517 + 0.802853 * t + 0.010328 * t * t) /
-              (1 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t))
-        );
-      };
-      rows.push([
-        "Sensitivity (corrected d′)",
-        (
-          z((hits + 0.5) / (a.length + 1)) - z((fa + 0.5) / (b.length + 1))
-        ).toFixed(2),
-      ]);
-    }
-  }
-  if (g.id === 5 && ts.some((t) => t.location))
-    rows.push(["View condition", "Fixation unverified"]);
-  if (g.id === 18)
-    rows.push([
-      "Correct substitutions / min",
-      (
-        (ts.filter((t) => t.correct).length * 60) /
-        Math.max(1, s.seconds)
-      ).toFixed(1),
-    ]);
-  if (ts.some((t) => t.readMs))
-    rows.push([
-      "Reading time",
-      (ts.reduce((a, t) => a + (t.readMs || 0), 0) / 1000).toFixed(1) + " s",
-    ]);
-  return (
-    '<div class="measurements">' +
-    rows
-      .map(
-        ([k, v]) =>
-          "<div><small>" + esc(k) + "</small><b>" + esc(v) + "</b></div>",
-      )
-      .join("") +
-    "</div>"
-  );
-}
 function exportCsv() {
   const rows = [
     [
@@ -1365,7 +1272,7 @@ function exportCsv() {
       "trial",
       "condition",
       "correct",
-      "response_ms",
+      "response_ms", "variant", "completed",
     ],
     ...history().flatMap((s) =>
       s.trials.map((t, i) => [
@@ -1375,7 +1282,7 @@ function exportCsv() {
         i + 1,
         t.condition || "",
         t.correct ?? "",
-        t.rt ?? "",
+        t.rt ?? "", s.variant || "", s.completed ?? "",
       ]),
     ),
   ];
@@ -1433,9 +1340,11 @@ document.addEventListener("click", async (e) => {
   }
   if (ac === "export") exportCsv();
   if (ac === "assessment") {
-    assessment = globalThis.crypto.randomUUID?.() || String(Date.now());
-    write("assessment", assessment);
-    location.hash = "/exercise/16";
+    if (!assessment || !baselineStatus(assessment,history()).next) {
+      assessment = globalThis.crypto.randomUUID?.() || String(Date.now());
+      write("assessment", assessment);
+    }
+    location.hash = "/exercise/"+baselineStatus(assessment,history()).next+"/assessment";
   }
   if (a.dataset.filter) {
     filter = a.dataset.filter;
@@ -1477,18 +1386,7 @@ document.addEventListener("click", async (e) => {
       opt.studio = studio;
       if (settings.volume && settings.effects) void unlock();
     }
-    const inAssessment =
-      !reward && !race && assessment &&
-      id ===
-        [16, 2, 24].find(
-          (g) =>
-            !history().some(
-              (s) =>
-                s.assessment === assessment &&
-                s.game === g &&
-                s.completed !== false,
-            ),
-        );
+    const inAssessment = !reward && !race && inBaseline(id);
     if (inAssessment) {
       opt.mode = games[id - 1].modes[0];
       opt.assessment = assessment;

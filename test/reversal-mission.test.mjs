@@ -51,6 +51,10 @@ test('Sky Ferry  · every dispatch can be solved from the displayed evidence',()
         assert.equal(t.condition,'Hold');
         assert.notEqual(legs[index-1].ruleType,'Recall');
       }
+      // The tested cargo can be the opposite of the requested cargo. Keep
+      // both in the review instead of showing an answer without a question.
+      assert.ok(t.recap.includes(t.question));
+      assert.ok(t.recap.includes(t.explanation));
       assert.equal(t.choices.length,2);
       assert.match(t.explanation,new RegExp(t.target+' docks at '+(t.answer?'East':'West')));
       assert.equal(html.match(/data-choice="/g).length,2);

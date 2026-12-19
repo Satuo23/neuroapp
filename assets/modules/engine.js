@@ -58,18 +58,25 @@ export function launch(game, opt, host, onSave, onExit) {
         game: game.id,
         ...(game.id===16 ? {ship:opt.ship,engine:opt.engine} : {}),
         mode: opt.mode,
-        completed:
+        completed: S.studioComplete ?? (
           S.trials.length >= S.total ||
           (game.id === 9 &&
             performance.now() - S.started - S.paused >=
-              parseInt(opt.mode) * 60000),
+              parseInt(opt.mode) * 60000)),
         colourCues: settings.colours,
         assessment: opt.assessment || null,
         seconds: S.duration ?? Math.max(0, (performance.now() - S.started - S.paused) / 1000),
         trials: S.trials,
         level: S.level,
       };
-      if (S.pendingDeck) write("vocabulary",S.pendingDeck);
+      if (S.pendingDeck) {
+        // Only commit the words answered here, leaving newer reviews untouched.
+        const deck=read("vocabulary",{});
+        for (const [word,edit] of Object.entries(S.pendingDeck)) {
+          if ((deck[word]?.due ?? null) === edit.before) deck[word]=edit.value;
+        }
+        write("vocabulary",deck);
+      }
       stopSession();
       onSave(s);
     };
@@ -78,11 +85,12 @@ export function launch(game, opt, host, onSave, onExit) {
     onExit();
   };
   if (game.id === 31) {
-    cancelCurrent = opt.studio.play(host, opt, (trials, seconds) => {
+    cancelCurrent = opt.studio.play(host, opt, (trials, seconds, completed=true) => {
       if (!active()) return;
       S.practice = false;
       S.trials = trials;
       S.duration = seconds;
+      S.studioComplete = completed;
       S.total = 1;
       finish();
     }, exit, game);
@@ -172,12 +180,12 @@ export function launch(game, opt, host, onSave, onExit) {
     attachSoundCheck();
     host.querySelector("[data-session-home]").onclick = (e) => {
       e.preventDefault();
-      if (S.phase === "trial" && !S.practice) { pause(true, true); return; }
+      if ((S.phase === "trial" || S.phase === "feedback") && !S.practice) { pause(true, true); return; }
       if (S.trials.length && !window.confirm("Return home and discard this unfinished session? Choose End session to save recorded responses instead.")) return;
       goHome();
     };
     host.querySelector("[data-session-exit]").onclick = () => {
-      if (S.phase === "trial") pause(true);
+      if (S.phase === "trial" || S.phase === "feedback") pause(true);
       else if (S.trials.length) finish();
       else exit();
     };
@@ -241,7 +249,12 @@ export function launch(game, opt, host, onSave, onExit) {
     S.memory = {};
     S.index = 0;
     if (opt.ghost && !practice) S.memory.ghostSignals = signalSchedule(opt.ghost,shuffle);
-    const last = !practice && !opt.assessment && history().find(s => !s.assessment && !s.ghostId && s.game === game.id && s.mode === opt.mode && (s.variant || "") === (opt.variant || "") && s.trials.some(t=>typeof t.correct==="boolean"));
+    const cue=globalThis.NeuroforgeProgress?.letterCues ?? (()=>false);
+    const withCues=cue({game:game.id,mode:opt.mode,colourCues:settings.colours});
+    const last = !practice && !opt.assessment && history().find(s =>
+      !s.assessment && !s.ghostId && !s.practice && s.completed!==false && s.game === game.id &&
+      s.mode === opt.mode && (s.variant || "") === (opt.variant || "") && cue(s)===withCues &&
+      s.trials.some(t=>typeof t.correct==="boolean"));
     S.streak = Math.max(0,Math.min(2,Number(last?.stairStreak)||0));
     S.level = opt.assessment ? 1 : Math.max(1,Math.min(7,Number(last?.level)||Number(settings.level)||1));
     S.total = practice
@@ -295,6 +308,9 @@ export function launch(game, opt, host, onSave, onExit) {
   }
   function next() {
     if (!active()) return;
+    // A brief automatic feedback timer can expire while the exit menu is open.
+    if (S.phase === "paused") { S.pendingNext=true; return; }
+    if (S.phase !== "feedback") return;
     S.index++;
     if (
       !S.practice &&
@@ -310,9 +326,14 @@ export function launch(game, opt, host, onSave, onExit) {
     } else trial();
   }
   function pause(leaving = false, home = false) {
-    if (!active() || S.phase !== "trial") return;
-    const snapshot = S.beforeMemory;
-    cancelCurrent();
+    if (!active() || !["trial","feedback"].includes(S.phase)) return;
+    // Keep the already scored screen and its handlers. Rebuilding it as a
+    // fresh trial would let the same answer count twice.
+    const review = S.phase==="feedback" ? [...host.children] : null;
+    const draft = !review && S.draftTime;
+    const snapshot = draft ? structuredClone(S.memory) : S.beforeMemory;
+    const elapsed = draft ? draft() : 0;
+    if (!review) cancelCurrent();
     stopAudio();
     S.phase = "paused";
     S.pauseAt = performance.now();
@@ -325,14 +346,18 @@ export function launch(game, opt, host, onSave, onExit) {
       "</h2><p>" +
       (S.trials.length
         ? "You can save " + S.trials.length + " recorded response" + (S.trials.length === 1 ? "" : "s") + " now."
+        : review ? "Resume to review the answer. Practice is not saved."
+        : draft ? "Your work is here. Resume when you are ready."
         : "Resume when you are ready. The current trial will restart.") +
       '</p><div class="row-actions"><button class="btn primary" data-resume>Resume training</button><button class="btn secondary" data-end>' +
       (S.trials.length ? "Save and finish" : "Leave session") +
       ' </button><button class="btn secondary" data-discard-home>Return home without saving</button></div></section>';
     wireExit();
     host.querySelector("[data-discard-home]").onclick = goHome;
-    host.querySelector("[data-session-exit]").onclick = () =>
-      S.trials.length ? finish() : exit();
+    const close=host.querySelector("[data-session-exit]");
+    close.setAttribute("aria-label","Close pause menu");
+    close.title="Close pause menu";
+    close.onclick=()=>host.querySelector("[data-resume]").click();
     host.querySelector("[data-end]").onclick = () => {
       S.trials.length ? finish() : home ? goHome() : exit();
     };
@@ -341,15 +366,23 @@ export function launch(game, opt, host, onSave, onExit) {
       const resume = e.currentTarget;
       resume.disabled = true;
       S.phase = "resuming";
-      if (audioRequired && !(await enableSound())) {
+      if (!review && audioRequired && !(await enableSound())) {
         S.phase = "paused"; resume.disabled = false; return;
       }
+      if (!active()) return;
       S.paused += performance.now() - S.pauseAt;
+      if (review) {
+        S.phase="feedback";
+        host.replaceChildren(...review);
+        if (S.pendingNext) { S.pendingNext=false; next(); }
+        else host.querySelector("[data-next]")?.focus({preventScroll:true});
+        return;
+      }
       S.memory = snapshot;
-      if (active()) trial();
+      trial(elapsed);
     };
   }
-  function trial() {
+  function trial(elapsed=0) {
     if (!active()) return;
     cancelCurrent();
     stopAudio();
@@ -373,7 +406,10 @@ export function launch(game, opt, host, onSave, onExit) {
       total: S.total,
       opt,
     });
+    // Source selections and mixer levels are live controls during guided listening.
+    if (!mission && game.id===11) S.beforeMemory=S.memory;
     if (game.id === 4) S.beforeMemory.firewallWaves = S.memory.firewallWaves;
+    S.draftTime = t.resumeDraft ? () => ready ? performance.now()-t0 : elapsed : null;
     if (mission) S.beforeMemory = structuredClone(S.memory);
     if (pond) S.beforeMemory.pond = structuredClone(S.memory.pond);
     if (game.id === 28) S.beforeMemory.parallax = structuredClone(S.memory.parallax);
@@ -504,7 +540,7 @@ export function launch(game, opt, host, onSave, onExit) {
       ready: () => {
         if (!alive() || ready) return;
         ready = true;
-        t0 = performance.now();
+        t0 = performance.now()-elapsed;
         if (response.hidden) response.hidden = false;
         if (written) written.focus({ preventScroll: true });
         if (t.windowSeconds) {
@@ -583,7 +619,7 @@ export function launch(game, opt, host, onSave, onExit) {
         rec.expected = t.choices[t.answer];
         rec.recap = t.recap || t.word || t.prompt;
       }
-      if (mission && t.check && !ok) { rec.expected=t.word||t.target||t.explanation; rec.recap=t.prompt; }
+      if (mission && t.check && !ok) { rec.expected=t.word||t.target||t.explanation; rec.recap=t.recap||t.prompt; }
       if (pond && t.lure>=0) rec.decoy = i===t.lure;
       if (t.condition === "Combined") {
         rec.visualCorrect = String(rec.choice).startsWith(t.shapeAnswer);
@@ -603,8 +639,9 @@ export function launch(game, opt, host, onSave, onExit) {
       if (!hasAudio && !opt.assessment && ok!==null && game.id!==9) accent(ok?"hit":"miss",0,game.lab);
       t.onText?.(typed);
       if (mission?.schedule && !S.practice && !opt.assessment && !opt.ghost) {
-        const deck=mission.schedule(S.pendingDeck || read("vocabulary",{}),t,rec,S);
-        if (deck) S.pendingDeck=deck;
+        const current=read("vocabulary",{});
+        const updated=mission.schedule(current,t,rec,S);
+        if (updated) (S.pendingDeck??={})[t.word]={before:current[t.word]?.due??null,value:updated[t.word]};
       } else if (!mission && ok === false && t.word && !S.practice) {
         const deck = read("vocabulary", {});
         deck[t.word] = { ...deck[t.word], due: Date.now(), days: 0 };
@@ -646,9 +683,10 @@ export function launch(game, opt, host, onSave, onExit) {
           let selected=false;
           for(const b of buttons)b.onclick=()=>{
             if(selected||!active())return;
+            if (S.phase!=="feedback") return;
             selected=true;t.fork.choose(+b.dataset.lead);next();
           };
-          bindChoiceControls(area,buttons,()=>active()&&!selected,controller.signal);
+          bindChoiceControls(area,buttons,()=>active()&&S.phase==="feedback"&&!selected,controller.signal);
           buttons[0].focus({preventScroll:true});
           return;
         }
@@ -670,8 +708,10 @@ export function launch(game, opt, host, onSave, onExit) {
           "</h2><p>The probe contained " +
           esc(t.choices[t.answer].toLowerCase()) +
           '.</p><label class="field">What did you notice about your attention? (optional)<textarea rows="2" aria-label="Listening observation"></textarea></label><button class="btn primary" data-next>Continue</button></div>';
+        const observation=area.querySelector("textarea");
+        observation.oninput=()=>{rec.response=observation.value.trim()};
         area.querySelector("[data-next]").onclick = () => {
-          rec.response = area.querySelector("textarea").value.trim();
+          rec.response = observation.value.trim();
           next();
         };
         return;

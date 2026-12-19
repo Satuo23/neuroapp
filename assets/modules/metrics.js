@@ -26,16 +26,45 @@ export function metrics(ts) {
         : null,
   };
 }
+// Keep both extremes per horizontal pixel. Long histories otherwise overflow
+// the argument limit of Math.max and generate a multi-megabyte chart.
+function chartSamples(ts, width) {
+  const points=[];
+  let bucket=-1, low, high, first, last;
+  function flush() {
+    if (low===high) points.push(low);
+    else if (low.i<high.i) points.push(low,high);
+    else points.push(high,low);
+  }
+  for (let i=0;i<ts.length;i++) {
+    const {correct,rt}=ts[i];
+    if (correct!==true || !Number.isFinite(rt)) continue;
+    const point={i:i+1,rt};
+    first ??= point;
+    const next=Math.floor(i*width/ts.length);
+    if (next!==bucket) {
+      if (last) flush();
+      bucket=next;
+      low=high=point;
+    } else {
+      if (rt<low.rt) low=point;
+      if (rt>high.rt) high=point;
+    }
+    last=point;
+  }
+  if (last) {
+    flush();
+    if (points[0]!==first) points.unshift(first);
+    if (points.at(-1)!==last) points.push(last);
+  }
+  return points;
+}
 export function renderChart(ts) {
-  const vals = ts
-    .map((t, i) => ({ i: i + 1, rt: t.rt, ok: t.correct }))
-    .filter((t) => t.ok && Number.isFinite(t.rt));
+  const w=740, pad=39, h=141;
+  const vals=chartSamples(ts,w-pad-12);
   if (!vals.length)
     return '<p class="note">No correct timed responses in this selection.</p>';
-  const w = 740,
-    h = 141,
-    pad = 39,
-    max = Math.max(
+  const max = Math.max(
       100,
       Math.ceil(Math.max(...vals.map((v) => v.rt)) / 100) * 100,
     ),
@@ -67,7 +96,7 @@ export function renderChart(ts) {
       )
       .join("") +
     '</g><polygon points="' +
-    pad +
+    x(vals[0].i) +
     "," +
     (h - 22) +
     " " +
@@ -80,7 +109,7 @@ export function renderChart(ts) {
     pts.join(" ") +
     '" fill="none" stroke="#76dfbf" stroke-width="2"/>' +
     vals
-      .filter((_, i) => i % Math.max(1, Math.floor(vals.length / 50)) === 0)
+      .filter((_, i) => i===vals.length-1 || i % Math.max(1, Math.ceil(vals.length / 50)) === 0)
       .map(
         (v) =>
           '<circle cx="' +

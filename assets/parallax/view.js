@@ -6,6 +6,7 @@ import {icon} from "../modules/icons.js";
 import {settings,esc} from "../modules/data.js";
 import {tone} from "../modules/sound.js";
 
+const reducedMotion=()=>settings.motion||matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scenes=["First light","Eclipse","Twin orbit","Event horizon"];
 const pad=n=>String(n).padStart(2,"0");
 const badge=(text,c)=>`<strong style="color:${c}">${esc(text)}</strong>`;
@@ -49,7 +50,7 @@ export function screen(s,t){
     ${glyph(i)}<span>${n}</span><kbd>${i+1}</kbd></button>`).join("");
   const memory=b.kind===2;
   return gameBar(s,{detail:t.condition})+`
-  <section class="px-play${settings.motion?' px-static':''}" data-game="28" data-kind="${b.kind}">
+  <section class="px-play${reducedMotion()?' px-static':''}" data-game="28" data-kind="${b.kind}">
     <header class="px-ask">
       <div>${s.practice?"Training flight":"Orbit "+pad(b.wave+1)+" · "+scenes[b.wave]}</div>
       <h2 id="prompt">${glowing(t.prompt)}</h2><p>${t.hint}</p>
@@ -77,7 +78,7 @@ export function screen(s,t){
 }
 
 function animate(signal,duration,paint){
-  if(settings.motion||!duration){paint(1);return ()=>{};}
+  if(!duration||reducedMotion()){paint(1);return ()=>{};}
   const start=performance.now();
   let frame;
   function tick(now){
@@ -94,16 +95,17 @@ export function connect(v,t){
   const cam=camera(area,b);
   const response=area.querySelector("#responses"), desc=area.querySelector("[data-map-desc]");
   const map=area.querySelector(".px-map");
-  let animation=()=>{},pointer,drag=false;
+  let animation=()=>{},pointer,drag=false,goal;
   const updateDesc=()=>{desc.textContent=cam.alt();};
   updateDesc();
   const turn=(dest,duration=355)=>{
     animation();
+    goal=dest;
     const from=cam.angle(), delta=(dest-from)%360;
     const distance=delta>180?delta-360:delta< -180?delta+360:delta;
     animation=animate(signal,duration,f=>{
       cam.draw(from+distance*f);
-      if(f===1)updateDesc();
+      if(f===1){goal=undefined;updateDesc();}
     });
   };
   t.finishView=index=>{
@@ -118,8 +120,9 @@ export function connect(v,t){
   });
   if(b.kind!==2){
     function rotate(n){
-      if(!v.alive())return;
-      turn(cam.angle()+n*45);
+      if(!v.alive()||pointer)return;
+      // Count each tap from the intended bearing, even mid-animation.
+      turn((goal??cam.angle())+n*45);
       hintSound(295);
     }
     for(const el of area.querySelectorAll("[data-turn]"))el.onclick=()=>rotate(+el.dataset.turn);
@@ -127,12 +130,14 @@ export function connect(v,t){
     listen(document,"keydown",e=>{
       if(!v.alive()||e.altKey||e.ctrlKey||e.metaKey)return;
       if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
-        e.preventDefault();rotate(e.key==="ArrowLeft"?-1:1);
+        e.preventDefault();
+        if(!e.repeat||goal===undefined)rotate(e.key==="ArrowLeft"?-1:1);
       }
     });
     listen(map,"pointerdown",e=>{
       if(!v.alive()||!e.isPrimary||e.button!==0)return;
       animation();
+      goal=undefined;
       drag=false;
       pointer={id:e.pointerId,start:e.clientX,angle:cam.angle()};
     });

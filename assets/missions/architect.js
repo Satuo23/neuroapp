@@ -148,7 +148,10 @@ export function trial(c,rng=Math.random){
   const card=section.cards[index]??=(mode==="Grammar"?grammar(section.deck,slot,rng):mode==="Clarity"?clarify(id,rng):rebuild(id,rng));
   const t={...card,choices:card.choices.slice(),manualContinue:true,condition:mode,recap:card.brief};
   if(card.tiles){
-    t.placed=[];
+    // Store only tile indices, never DOM nodes, handlers or a marked answer.
+    t.resumeDraft=true;
+    t.placed=card.placed??=[];
+    t.onAnswer=()=>{delete card.placed};
     t.validate=()=>t.placed.length===t.tiles.length?"":"Place every tile before checking.";
     t.check=i=>{
       if(t.validate())return false;
@@ -253,12 +256,13 @@ export function setup(v,t,s){
       if(!v.alive()||t.placed.includes(i))return;
       t.placed.push(i);
       render();
-      if(!check.disabled)check.focus({preventScroll:true});
+      if(!check.disabled)check.focus();
     });
     undo.onclick=()=>{if(v.alive()){t.placed.pop();render()}};
     reset.onclick=()=>{if(v.alive()){t.placed.length=0;render()}};
     document.addEventListener("keydown",e=>{
-      if(!v.alive()||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+      if(!v.alive()||e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||
+         e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return;
       const n=Number(e.key)-1;
       if(pieces[n]&&!pieces[n].disabled){e.preventDefault();pieces[n].click()}
       if(e.key==="Backspace"&&!undo.disabled){e.preventDefault();undo.click()}

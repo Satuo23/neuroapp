@@ -96,3 +96,26 @@ test("Each skyline has unique gradient ids and uses locally rendered artwork",()
     for(const [,id] of p.matchAll(/id="([^"]+)"/g)){assert.ok(!defs.has(id));defs.add(id)}
   }
 });
+
+test("Reconstruction resumes placed phrases without revealing or carrying over the answer",()=>{
+  const c={mode:"Reconstruction",index:0,memory:{}};
+  const task=trial(c,rng(42));
+  assert.equal(task.resumeDraft,true);
+  const order=task.tiles.map((_,i)=>i).sort((a,b)=>
+    task.target.toLowerCase().indexOf(task.tiles[a])-task.target.toLowerCase().indexOf(task.tiles[b]));
+  task.placed.push(...order.slice(0,2));
+  const resumed=structuredClone(c);
+  const restore=()=>trial(resumed,()=>assert.fail("reshuffled a draft"));
+  const next=restore();
+  assert.deepEqual(next.placed,order.slice(0,2));
+  assert.equal((board({},next).match(/data-drop=/g)||[]).length,2);
+  assert.ok(next.validate());
+  next.placed.push(...order.slice(2));
+  assert.ok(next.check(0));
+  next.onAnswer(true);
+  assert.deepEqual(restore().placed,[]);
+  assert.deepEqual(restore().choices,["Check sentence"]);
+  assert.deepEqual(task.placed,order.slice(0,2));
+  for(const mode of ["Grammar","Clarity"])
+    assert.ok(!trial({mode,memory:{},index:0}).resumeDraft);
+});

@@ -54,10 +54,14 @@ export function play(host, opt, save, exit, game) {
         </div>
       </div>
     </div>
-    <section class="vf-curtain" hidden>
+    <section class="vf-curtain" role="dialog" aria-modal="true" aria-labelledby="vf-title" aria-describedby="vf-detail" hidden>
       <div class="vf-panel">
-        <div class="vf-kicker">Midnight FM</div><h2></h2><p></p>
-        <button class="vf-gold" id="vf-resume"></button><button id="vf-exit">Leave studio</button>
+        <div class="vf-kicker">Midnight FM</div><h2 id="vf-title"></h2><p id="vf-detail"></p>
+        <div class="vf-actions">
+          <button class="vf-gold" id="vf-resume"></button>
+          <button id="vf-save" hidden>Save and finish</button>
+          <button id="vf-exit">Leave studio</button>
+        </div>
       </div>
     </section>
   </section>`;
@@ -111,8 +115,14 @@ export function play(host, opt, save, exit, game) {
   function interrupt(type) {
     clearInterval(interval);
     status = type;
+    const count = round.trials.length;
+    const canSave = type === "paused" && !practice && count > 0;
+    const pausedDetail = practice ? "Practice is paused. No scores will be saved." :
+      canSave ? "Save " + count + " submitted answer" + (count === 1 ? "" : "s") +
+        " as a partial session. Only completed rounds count towards records." :
+        "Your clock is paused. No answers submitted yet.";
     const [title,detail,button] = {
-      paused:["Off air","Your clock is paused. Leaving will discard this round.","Resume"],
+      paused:["Off air",pausedDetail,"Resume"],
       ready:["You’re ready","Three matches change the prompt. Skip anytime to keep your points and start a new set.","Play for 60 seconds"],
       empty:["Time’s up","No answers submitted. Nothing was saved.","Try again"],
     }[type];
@@ -120,7 +130,13 @@ export function play(host, opt, save, exit, game) {
     $(".vf-curtain h2").textContent = title;
     $(".vf-curtain p").textContent = detail;
     resume.textContent = button;
+    $("#vf-save").hidden = !canSave;
+    $("#vf-exit").textContent = canSave
+      ? (leaveHome ? "Discard and return home" : "Discard session")
+      : (leaveHome ? "Return home" : "Leave studio");
     curtain.hidden = false;
+    live.scrollTop = 0;
+    curtain.scrollTop = 0;
     resume.focus({preventScroll:true});
   }
   function elapsed() { return performance.now() - started; }
@@ -149,7 +165,6 @@ export function play(host, opt, save, exit, game) {
   }
   function run() {
     leaveHome=false;
-    $("#vf-exit").textContent="End session";
     curtain.hidden = true;
     stage.inert = false;
     status = "playing";
@@ -172,18 +187,17 @@ export function play(host, opt, save, exit, game) {
     cue();
     run();
   }
-  function pause() {
+  function pause(home = false) {
+    if (status !== "playing") return;
+    leaveHome = home;
     frozen = elapsed();
     if (tick(frozen)) interrupt("paused");
   }
-  listen($("[data-pause]"),"click",pause);
-  listen($("[data-session-exit]"),"click",pause);
+  listen($("[data-pause]"),"click",()=>pause());
+  listen($("[data-session-exit]"),"click",()=>pause());
   listen($("[data-session-home]"),"click",e=>{
     e.preventDefault();
-    pause();
-    if(status!=="paused")return;
-    $("#vf-exit").textContent="Return home";
-    leaveHome=true;
+    pause(true);
   });
   listen(document,"visibilitychange",()=>{ if (document.hidden && status === "playing") pause(); });
   listen(document,"keydown",e=>{
@@ -192,8 +206,21 @@ export function play(host, opt, save, exit, game) {
       else if (status === "paused") run();
     }
   });
-  listen(resume,"click",()=>status === "paused" ? run() : start(false));
-  listen($("#vf-exit"),"click",()=>{if(leaveHome)location.hash="/home";else exit();});
+  listen(resume,"click",()=>{
+    if (status === "paused") run();
+    else if (status === "ready" || status === "empty") start(false);
+  });
+  listen($("#vf-save"),"click",()=>{
+    if (status !== "paused" || practice || !round.trials.length) return;
+    status = "done";
+    save(round.trials, frozen / 1000, false);
+  });
+  listen($("#vf-exit"),"click",()=>{
+    if (status === "playing" || status === "done") return;
+    status = "done";
+    if (leaveHome) location.hash="/home";
+    else exit();
+  });
   for (const button of [skip,$("form button")]) {
     listen(button,"pointerdown",e=>{ if (document.activeElement === answer) e.preventDefault(); });
   }

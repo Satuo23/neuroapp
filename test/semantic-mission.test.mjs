@@ -100,3 +100,40 @@ test('repair restores the correct meaning after selection, and practice does not
   assert.ok(meaning.textContent&&t.explanation.includes(meaning.textContent));
   assert.notEqual(meaning.textContent,t.options[t.answer][1]);
 });
+
+test('Star Atlas keeps the visible and spoken chart in sync, including repeated domains',()=>{
+  const [t]=play(3,92,true);
+  const markers=new Set(),count={},track={setAttribute(k,v){this[k]=v}};
+  const current={classList:{add(){markers.add(t.condition)}}};
+  const map={dataset:{},querySelector:()=>({classList:{add(){}}})};
+  const area={
+    querySelector:q=>({'.atlas-map':map,'.atlas-track .now':current,'.atlas-track':track,'.atlas-count':count})[q],
+    querySelectorAll:()=>[...markers]
+  };
+  assert.match(board({trials:[]},t),/role="img" aria-label="0 of 12 constellations lit"/);
+  for(let i=0;i<2;i++){
+    feedback(area,t,{correct:true},{practice:false});
+    assert.equal(count.textContent,'1 / 12 lit');
+    assert.equal(track['aria-label'],'1 of 12 constellations lit');
+  }
+});
+
+test('Star Atlas does not mark related properties as broken definitions',()=>{
+  // A ribosome catalyses peptide-bond formation. A predator is an ecological
+  // role. Reduced response to repetition alone cannot distinguish extinction
+  // from habituation. Test every potential foil, including unshown repair links.
+  const overlaps=new Map([
+    ['Ribosome',['Enzyme']],['Enzyme',['Ribosome']],['Predator',['Niche']],
+    ['Habituation',['Priming','Extinction']],['Extinction',['Habituation']]
+  ]);
+  const memory={};
+  trial({index:0,total:120,memory},rngFor(537));
+  for(const {id,nodes,wrong} of memory.atlas){
+    const term=semanticBank[id][0],near=[...nodes,wrong].filter(n=>n!==id);
+    assert.equal(new Set(near).size,3);
+    for(const distractor of near){
+      const other=semanticBank[distractor][0];
+      assert.ok(!overlaps.get(term)?.includes(other),term+' + '+other);
+    }
+  }
+});

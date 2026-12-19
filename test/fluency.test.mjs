@@ -130,3 +130,117 @@ test("records rank by accepted words in the same mode; earlier manual history st
   assert.match(extraReport(game,b),/fox, fox, fox/);
   assert.doesNotMatch(extraReport(game,b),/validated words/);
 });
+
+const {play} = await import("../assets/fluency/studio.js");
+const {launch,stopSession}=await import("../assets/modules/engine.js");
+const {games}=await import("../assets/modules/data.js");
+function studio(t, quick=true) {
+  const nodes = new Map(), saved = [];
+  function get(selector) {
+    if (!nodes.has(selector)) {
+      const el = Object.assign(new EventTarget(), {
+        classList:{toggle(){}}, style:{}, dataset:{}, focus(){}, select(){},
+        click(){this.dispatchEvent(new Event("click"));},
+      });
+      nodes.set(selector,el);
+    }
+    return nodes.get(selector);
+  }
+  const host={querySelector:get, querySelectorAll:()=>[1,2,3].map(get)};
+  const globals=["document","window","location"].map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]);
+  for (const [name] of globals) globalThis[name]=get(name);
+  t.after(()=>{
+    stopSession();
+    for(const [name,before] of globals) {
+      if(before)Object.defineProperty(globalThis,name,before);
+      else delete globalThis[name];
+    }
+  });
+  let now=0, exits=0;
+  t.mock.method(performance,"now",()=>now);
+  t.mock.method(Math,"random",()=>0);
+  window.scrollTo=()=>{};
+  document.body={classList:{add(){},remove(){}}};
+  launch(games[30],{studio:{play},mode:"Radio mix",variant:"On Air",quick},
+    host,session=>saved.push(session),()=>exits++);
+  const answer=get("#vf-answer");
+  return {get,saved,answer,exits:()=>exits,advance:ms=>{now+=ms},
+    submit(value){answer.value=value;get("form").dispatchEvent(new Event("submit"));}};
+}
+
+test("On Air saves only submitted responses and freezes elapsed time, including repeated pauses",t=>{
+  const {get,saved,answer,advance,submit,exits}=studio(t);
+  advance(1200);
+  submit("fox");
+  answer.value="do";
+  get("[data-session-exit]").click();
+  assert.equal(get("#vf-save").hidden,false);
+  assert.equal(get("#vf-exit").textContent,"Discard session");
+  assert.match(get(".vf-curtain p").textContent,/1 submitted answer as a partial/);
+  advance(85000);
+  get("#vf-resume").click();
+  assert.equal(answer.value,"do");
+  advance(800);
+  submit("dog");
+  advance(500);
+  submit("dog");
+  answer.value="new draft";
+  document.hidden=true;
+  document.dispatchEvent(new Event("visibilitychange"));
+  advance(40000);
+  get("[data-pause]").click();
+  get("#vf-save").click();
+  get("#vf-save").click();
+  assert.equal(saved.length,1);
+  const {trials,seconds,completed}=saved[0];
+  assert.equal(seconds,2.5);
+  assert.equal(completed,false);
+  assert.equal(exits(),0);
+  assert.deepEqual(trials.map(r=>[r.response,r.correct,r.rt]),[
+    ["fox",true,1200],["dog",true,800],["dog",false,500]]);
+  assert.equal(P.recordStatus(saved[0],saved),null);
+  assert.match(extraReport({id:31},saved[0]),/fox, dog/);
+});
+
+test("On Air never offers to save practice or empty rounds and still expires at 60 active seconds",t=>{
+  const {get,saved,advance,submit}=studio(t,false);
+  submit("fox");
+  get("[data-pause]").click();
+  assert.equal(get("#vf-save").hidden,true);
+  get("#vf-save").click();
+  get("#vf-resume").click();
+  get(".vf-skip").click();
+  get("[data-session-exit]").click();
+  assert.equal(get("#vf-save").hidden,true);
+  get("#vf-resume").click();
+  advance(duration);
+  get("[data-pause]").click();
+  assert.equal(get("#vf-save").hidden,true);
+  assert.equal(get("#vf-resume").textContent,"Try again");
+  get("#vf-resume").click();
+  advance(2000);
+  submit("dog");
+  get("[data-pause]").click();
+  advance(8000);
+  get("#vf-resume").click();
+  advance(duration-2000);
+  submit("fox");
+  assert.equal(saved.length,1);
+  assert.equal(saved[0].completed,true);
+  assert.equal(saved[0].seconds,60);
+  assert.deepEqual(saved[0].trials.map(r=>r.response),["dog"]);
+});
+
+for (const home of [true,false]) {
+  test("On Air discards without saving and returns to "+(home?"Home":"the studio"),t=>{
+    const {get,saved,submit,exits}=studio(t);
+    submit("fox");
+    get(home?"[data-session-home]":"[data-session-exit]").click();
+    assert.equal(get("#vf-exit").textContent,home?"Discard and return home":"Discard session");
+    get("#vf-exit").click();
+    get("#vf-save").click();
+    assert.equal(saved.length,0);
+    assert.equal(exits(),home?0:1);
+    if(home) assert.equal(location.hash,"/home");
+  });
+}

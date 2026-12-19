@@ -343,7 +343,7 @@ export function extraReport(g, s) {
       "Ratings are your own comparisons with the reference translation.",
     );
   }
-  if (s.colourCues)
+  if (s.colourCues && globalThis.NeuroforgeProgress.letterCues(s))
     html += '<p class="note">Letter cues were enabled for this session.</p>';
   return html;
 }
