@@ -40,7 +40,7 @@ jobs:
           def check(path, expected_hash=None):
               conn = http.client.HTTPSConnection("cereora.com", timeout=12)
               try:
-                  conn.request("GET", path, headers={"Cache-Control": "no-cache"})
+                  conn.request("GET", path, headers={"Cache-Control": "no-cache", "User-Agent": "Cereora-Release-Check/1.0 (+https://github.com/Satuo23/neuroapp)"})
                   response = conn.getresponse()
                   data = response.read(2_000_000)
                   if response.status != 200:
