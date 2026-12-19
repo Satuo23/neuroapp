@@ -328,7 +328,8 @@ function labPage(id) {
 function metricDescription(id) {
   if (id === 31) return "Your record is the number of different accepted words in 60 seconds. Accuracy is the share of submissions accepted. Skipping keeps points and starts a fresh set.";
   if (id === 28) return "Accuracy for sightlines, orientation and remembered landings, plus time to choose a gate. Timing starts when the gates open for answers. Replaying a sequence adds to your decision time.";
-  if ([11, 35, 37, 39, 40].includes(id))
+  if (id === 40) return "The Return records which koi you choose and the time from when the fish stop to your choice. Guided walks have no accuracy score.";
+  if ([11, 35, 37, 39].includes(id))
     return "Completion time, recorded probes and your own reflection or recall rating, where applicable.";
   if ([3, 4, 6, 9].includes(id))
     return "Hits, false alarms, misses, correct-response time and change across trials.";
@@ -370,7 +371,7 @@ function loadGameStyle(file) {
   }));
   return gameStyles.get(file);
 }
-let studio, parallax;
+let studio, parallax, observer;
 async function loadExpedition(id){
   const [view]=await Promise.all([import("../expeditions/view.js"), loadGameStyle("expeditions/view.css"),
     courses[id].attention ? loadGameStyle("expeditions/attention.css") : null]);
@@ -419,7 +420,7 @@ async function intro(id) {
       35: "Reference translations are examples. Several formulations can preserve the same meaning.",
       41: "These generated puzzles have no age norms or validated IQ conversion. Results describe accuracy and time on these puzzles.",
       42: "This exercise has original rules and scoring. Its results cannot be interpreted as a WAIS score or IQ estimate.",
-      40: "This is a reflective practice. Observations have no objective accuracy score.",
+      40: "The score describes your selections in this game. It cannot tell whether your mind wandered or how mindful you are.",
     }[id] ||
     "Practice effects are specific to the task. Everyday transfer is uncertain, and results are descriptive.";
   if (id === 31) {
@@ -441,6 +442,16 @@ async function intro(id) {
       return shell(lead("PERSPECTIVE ENGINE","Parallax unavailable","Reconnect and reopen the game to load the observatory.") + link("home","Browse games"),g.name,"exercise");
     }
     if (route !== requestedRoute) return;
+  }
+  if (id === 40) {
+    const requestedRoute=route;
+    try {
+      [observer]=await Promise.all([import("../observer/view.js"),loadGameStyle("observer/pond.css")]);
+    } catch {
+      if(route!==requestedRoute)return;
+      return shell(lead("STEADY OBSERVER","The pond could not load","Reconnect and try opening the game again.")+link("home","Browse games"),g.name,"exercise");
+    }
+    if(route!==requestedRoute)return;
   }
   let expedition;
   if (courses[id]) {
@@ -467,7 +478,7 @@ async function intro(id) {
       (id === 22
         ? '<label class="field">Number difficulty<select id="number-level"><option value="1">Foundation</option><option value="3">Intermediate</option><option value="6">Advanced</option></select></label><label class="field">Response deadline<select id="deadline"><option value="0">Self-paced</option><option value="8">8 seconds</option><option value="4">4 seconds</option></select></label>'
         : "");
-  const config=id===28 ? parallax.briefing() : expedition ? expedition.briefing(id) : flight ? flight.briefing() : id===31 ? studio.briefing() :
+  const config=id===40 ? observer.briefing() : id===28 ? parallax.briefing() : expedition ? expedition.briefing(id) : flight ? flight.briefing() : id===31 ? studio.briefing() :
     id===4 ? {extra:'<div id="firewall-guide">'+firewallGuide(g.modes[0])+'</div>'} : {};
   shell(
     gameLaunch(g,l,options,config) +
@@ -494,6 +505,7 @@ async function intro(id) {
   const hangar = [4,16].includes(id) && !assessment ? fleet(career(history())) : null;
   connectPreviews(root);
   if (id === 28) parallax.preview(root);
+  if (id === 40) observer.preview(root);
   if (expedition) expedition.connectBriefing(root,id);
   if (flight) flight.connectBriefing(root, hangar ? loadout(hangar,settings).ship : 0);
   if (hangar) root.querySelector(".game-details").insertAdjacentHTML("beforebegin",shortLink(id,hangar));
@@ -766,6 +778,7 @@ function historyPage() {
                 icon(labs[games[s.game - 1].lab].icon) +
                 "</span><span><strong>" +
                 games[s.game - 1].name +
+                (s.game===40 ? " · " + esc(s.mode) : "") +
                 (s.game===28 ? s.mode==="Parallax" ? " · Parallax" : " · Reflection" : "") +
                 "</strong><small>" +
                 new Date(s.date).toLocaleString() +
@@ -1433,6 +1446,10 @@ document.addEventListener("click", async (e) => {
     if (!opt) {toast("This run is unavailable for the current settings.");return;}
     opt.quick = race || a.hasAttribute("data-quick");
     if(id===28) opt.parallax=parallax;
+    if(id===40 && opt.mode==="The Return"){
+      opt.observer=observer;
+      if(settings.volume && settings.effects)void unlock();
+    }
     if (id === 31) {
       opt.studio = studio;
       if (settings.volume && settings.effects) void unlock();

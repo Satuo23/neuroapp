@@ -41,7 +41,7 @@ export const totalFor = (id, mode) =>
     37: 3,
     38: 10,
     39: 5,
-    40: 3,
+    40: mode === 'The Return' ? 16 : 3,
   })[id] || 10;
 
 // Only fixed-length, scored exercises have a comparable finish line.

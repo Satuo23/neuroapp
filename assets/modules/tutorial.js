@@ -150,6 +150,8 @@ export function addTutorialCheck(host, game, mode, signal) {
       "Withhold the response",
       "Press Respond",
     ];
+  if (game.id === 40 && mode === "The Return")
+    example = ["In Return, one koi gets a star and another gets a diamond. Which do you choose when they stop?", "The first koi with the star", "The second koi with the diamond"];
   const [question, correct, other] = example,
     answers = Math.random() < 0.5 ? [correct, other] : [other, correct];
   const block = document.createElement("div");

@@ -11,23 +11,24 @@ export const voyages = {
   41:["#90ffdc","Temple steps","Jade vault","Sun chamber","Keeper of the seals"],
   42:["#ffde8f","Moon dock","Orbital forge","Solar crown","Celestial architect"]
 };
+const gardenWalk=s=>s.game===40 && s.mode!=="The Return";
 export function badgeEarned(s){
-  return !!(voyages[s.game]&&s.completed&&!s.assessment&&s.trials.length&&
-    (s.game===40||s.trials.filter(t=>t.correct).length>=Math.ceil(s.trials.length*.8)));
+  return !!(voyages[s.game]&&s.completed&&!s.assessment&&!s.practice&&s.trials.length&&
+    (gardenWalk(s)||s.trials.filter(t=>t.correct).length>=Math.ceil(s.trials.length*.8)));
 }
 export function voyageShelf(runs){
   const owned=new Set(runs.filter(badgeEarned).map(s=>s.game));
   if(!owned.size)return "";
   return `<details class="od-shelf"><summary>Mission badges · ${owned.size} / 8</summary><div>${Object.entries(voyages).map(([id,v])=>
-    `<a href="#/exercise/${id}" style="${stageStyle(+id)}"><b>${v[4]}</b><span>${owned.has(+id)?"✓ Earned":+id===40?"Finish a walk":"Reach 80% accuracy"}</span></a>`).join("")}</div></details>`;
+    `<a href="#/exercise/${id}" style="${stageStyle(+id)}"><b>${v[4]}</b><span>${owned.has(+id)?"✓ Earned":+id===40?"Score 80% or finish a walk":"Reach 80% accuracy"}</span></a>`).join("")}</div></details>`;
 }
 export function voyageReward(s){
   const path=voyages[s.game];
-  if(!path||!s.completed||s.assessment||!s.trials.length)return "";
+  if(!path||!s.completed||s.assessment||s.practice||!s.trials.length)return "";
   const hits=s.trials.filter(t=>t.correct).length,total=s.trials.length;
   const earned=badgeEarned(s);
   return `<div class="od-award" style="${stageStyle(s.game)}">${icon(earned?"check":"bolt",22)}
-    <div><b>${path[4]}</b><br>${s.game===40?"Garden walk complete":earned?"Mission badge earned · "+hits+"/"+total:"Get "+Math.ceil(total*.8)+" of "+total+" right to earn this badge"}</div></div>`;
+    <div><b>${path[4]}</b><br>${gardenWalk(s)?"Garden walk complete":earned?"Mission badge earned · "+hits+"/"+total:"Get "+Math.ceil(total*.8)+" of "+total+" right to earn this badge"}</div></div>`;
 }
 
 const scenes = [

@@ -1,5 +1,6 @@
 import { esc } from "./data.js";
 import { vocab, glossary } from "./content.js";
+import { metrics } from "./metrics.js";
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const percent = (a) =>
   a.length ? Math.round((100 * a.filter(Boolean).length) / a.length) : null;
@@ -205,6 +206,39 @@ export function extraReport(g, s) {
       }
     }
     html += bars("Perspective taking · correct by task", parts, "%", 100, hint);
+  }
+  if (g.id === 40 && s.mode === "The Return") {
+    const parts = [], lures = [];
+    let hint = "", mostMissed = 0, timing = "";
+    for (const [task, tip] of [
+      ["Hold", "Follow the first marked koi through each crossing."],
+      ["Widen", "Watch the whole pond for two ripples from the same koi."],
+      ["Switch", "When the second koi lights up, follow it to the end."],
+      ["Return", "Keep the first koi as your target even when the second one lights up."],
+    ]) {
+      const rounds = ts.filter(t => t.condition === task && typeof t.correct === "boolean");
+      if (!rounds.length) continue;
+      const hits = rounds.filter(t => t.correct).length;
+      parts.push([`${task} · ${hits}/${rounds.length}`, 100 * hits / rounds.length]);
+      if (rounds.length - hits > mostMissed) {
+        mostMissed = rounds.length - hits;
+        hint = tip;
+      }
+      if (task === "Switch" || task === "Return") {
+        const known = rounds.filter(t => typeof t.decoy === "boolean");
+        const caught = known.filter(t => !t.correct && t.decoy).length;
+        if (known.length) lures.push(`${task} ${caught}/${known.length}`);
+      }
+      if (task === "Return") {
+        const {median} = metrics(rounds);
+        timing = median === null ? "No timed correct Return selections." :
+          `Median correct Return selection · ${median} ms from when the koi stopped.`;
+      }
+    }
+    html += bars("The Return · correct by task", parts, "%", 100, hint);
+    if (timing) html += '<p class="note">' + timing + "</p>";
+    if (lures.length) html += '<p class="note">Lure errors · ' + lures.join(" · ") +
+      ". A lure error means you chose the other marked koi.</p>";
   }
   if ([23, 33].includes(g.id)) {
     const read = ts.reduce((a, t) => a + (t.readMs || 0), 0),

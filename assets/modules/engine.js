@@ -88,6 +88,10 @@ export function launch(game, opt, host, onSave, onExit) {
     }, exit, game);
     return;
   }
+  const pond = game.id===40 && opt.mode==="The Return";
+  const guided = game.id===40 && !pond;
+  const scene = pond ? opt.observer : game.id===28 ? opt.parallax : null;
+  const directions = guided ? "Follow three timed cues by the lake. You can add an optional observation after each cue or leave it blank." : game.how;
   const theme = stageStyle(game.id);
   const titlebar = () => gameBar({game,opt},{screen:S.phase==="paused"?"Paused":S.phase==="ready"?"Ready":"Tutorial"});
   const goHome = () => {
@@ -95,7 +99,7 @@ export function launch(game, opt, host, onSave, onExit) {
     location.hash = "/home";
   };
   const audioRequired = (game.audio && ![26,36].includes(game.id)) || opt.mode.includes("Auditory");
-  const hasAudio = audioRequired || game.id === 26 || game.id === 36 || (game.id === 40 && settings.spoken);
+  const hasAudio = audioRequired || game.id === 26 || game.id === 36 || (guided && settings.spoken);
   function soundStatus(message) {
     const status = host.querySelector("[data-sound-status]");
     if (status) status.textContent = message;
@@ -193,7 +197,7 @@ export function launch(game, opt, host, onSave, onExit) {
       28: "Red walls block a scout’s view. Drag the board until the named scout is at the bottom to see their left and right. When the spark jumps, remember where that scout last saw it while awake. Tap a gate or use keys 1–3.",
       30: "Choose the node most closely related to the central concept. Use the numbered nodes or keys 1–3. A new concept appears after each response review.",
       39: "Write a definition in your own words. Rate recall after comparing the reference definition.",
-    }[game.id] || game.how;
+    }[game.id] || (pond ? "Hold the koi with the star in mind. In Widen, find the koi that ripples twice. Switch to the diamond in Switch. In Return, stay with the first koi. Tap a fish or use its number when they stop." : directions);
   host.innerHTML =
     titlebar() +
     '<section class="sessionpanel panel tutorial">' +
@@ -203,7 +207,7 @@ export function launch(game, opt, host, onSave, onExit) {
     '">' +
     icon(lab.icon, 36) +
     "</span><h2>" +
-    (game.id === 4 ? "How to play Impulse Firewall" : game.ability) +
+    (game.id === 4 ? "How to play Impulse Firewall" : pond ? "The Return" : guided ? esc(opt.mode) : game.ability) +
     "</h2>" +
     (game.id === 4 ? firewallGuide(opt.mode) + '<p>Practise one route and one block before starting the scored waves.</p>' :
       "<p>" + introHelp + "</p>") +
@@ -242,7 +246,7 @@ export function launch(game, opt, host, onSave, onExit) {
     S.streak = Math.max(0,Math.min(2,Number(last?.stairStreak)||0));
     S.level = opt.assessment ? 1 : Math.max(1,Math.min(7,Number(last?.level)||Number(settings.level)||1));
     S.total = practice
-      ? [7, 11, 23, 33, 35, 37, 39, 40].includes(game.id)
+      ? pond ? 4 : [7, 11, 23, 33, 35, 37, 39, 40].includes(game.id)
         ? 1
         : game.id === 27 || game.id === 28
           ? 3
@@ -286,18 +290,18 @@ export function launch(game, opt, host, onSave, onExit) {
       '<div class="tutorialicon">' +
       icon("check", 32) +
       "</div><h2>Ready for training</h2><p>" +
-      game.how +
+      directions +
       '</p><p class="note">' +
       (game.id === 9
         ? opt.mode
         : totalFor(game.id, opt.mode) +
           " " +
-          ([11, 37, 40].includes(game.id) ? "phases" : "trials")) +
+          (guided || [11, 37].includes(game.id) ? "phases" : "trials")) +
       " · " +
       esc(opt.mode) +
-      ' · Scored session</p><button class="btn primary" data-real>' +
+      (guided ? ' · Guided walk' : ' · Scored session') + '</p><button class="btn primary" data-real>' +
       icon("play", 14) +
-      "Start scored session</button></section>";
+      (guided ? "Start guided walk" : "Start scored session") + "</button></section>";
     wireExit();
     host.querySelector("[data-real]").onclick = () => startBlock(false);
   }
@@ -382,6 +386,7 @@ export function launch(game, opt, host, onSave, onExit) {
       opt,
     });
     if (game.id === 4) S.beforeMemory.firewallWaves = S.memory.firewallWaves;
+    if (pond) S.beforeMemory.pond = structuredClone(S.memory.pond);
     if (game.id === 28) S.beforeMemory.parallax = structuredClone(S.memory.parallax);
     if (game.id === 29) S.beforeMemory.reactorOrder = S.memory.reactorOrder;
     if (game.id === 32) S.beforeMemory.editionOrder = S.memory.editionOrder;
@@ -440,9 +445,8 @@ export function launch(game, opt, host, onSave, onExit) {
       <span>${S.practice?"Practice":game.id===40?"Garden walk":game.id===12?hits*350+" m":game.id===41?hits+" seals":game.id===14?hits+" tracks":game.id===20?hits+" scans":game.id===7?hits+" crossings":game.id===42?hits+" orbits":hits+" cells"}</span></div>`:"";
     const scenic = ![2,3,6,16,17,18,19,29,32].includes(game.id);
     const expedition = courses[game.id];
-    const drawStats = () => game.id===28 ? opt.parallax.stats(S) : expedition ? expeditionStats(S) : game.id === 16 ? flightStats(S) : ghostTrial ? ghostHud(S) : roundStats(S, measured);
-    const px = game.id === 28 && opt.parallax;
-    host.innerHTML = px ? px.screen(S,t) : expedition ? expeditionScreen(S,t,drawStats()) : game.id === 16 ? flightScreen(S, t, drawStats()) :
+    const drawStats = () => scene ? scene.stats(S) : expedition ? expeditionStats(S) : game.id === 16 ? flightStats(S) : ghostTrial ? ghostHud(S) : roundStats(S, measured);
+    host.innerHTML = scene ? scene.screen(S,t) : expedition ? expeditionScreen(S,t,drawStats()) : game.id === 16 ? flightScreen(S, t, drawStats()) :
       gameBar(S,game.id===9 && !S.practice ? {time:totalLabel,percent:progress} : {}) +
       '<section class="sessionpanel panel exercise-screen' + (path ? " scenic od-game" : scenic ? " scenic" : "") + '" data-world="'+artFamily(game)+'" data-game="'+game.id+'" style="' + theme + ';--exercise-accent:' + lab.color + '"><div class="arena' + (t.input || [11,23,33,36,40].includes(game.id) ? ' reading-arena' : ' decision-arena') + '">' + journey + '<h2 id="prompt">' +
       (t.focusBadge ? '<span class="' + esc(t.focusBadge.style) + '">' + esc(t.focusBadge.label) + '</span> ' : '') +
@@ -480,7 +484,7 @@ export function launch(game, opt, host, onSave, onExit) {
       "</p>";
     wireExit();
     host.querySelector("[data-pause]").onclick = () => pause();
-    const area = host.querySelector(".arena, .ls-play, .ex-play, .px-play"),
+    const area = host.querySelector(".arena, .ls-play, .ex-play, .px-play, .so-play"),
       msg = area.querySelector(".trialmessage"),
       response = area.querySelector("#responses"),
       written = area.querySelector("textarea");
@@ -527,7 +531,7 @@ export function launch(game, opt, host, onSave, onExit) {
       },
     };
     function choose(i, auto = false) {
-      if (!alive() || !ready || (px && t.replaying)) return;
+      if (!alive() || !ready || (scene && t.replaying)) return;
       if (t.advance && !t.advance(i, view)) return;
       const typed = written?.value.trim() || "";
       if (written && !typed && !t.optional && !auto) {
@@ -590,6 +594,7 @@ export function launch(game, opt, host, onSave, onExit) {
         rec.expected = t.choices[t.answer];
         rec.recap = t.recap || t.word || t.prompt;
       }
+      if (pond && t.lure>=0) rec.decoy = i===t.lure;
       if (t.condition === "Combined") {
         rec.visualCorrect = String(rec.choice).startsWith(t.shapeAnswer);
         rec.audioCorrect = String(rec.choice).endsWith(t.audioAnswer);
@@ -629,8 +634,8 @@ export function launch(game, opt, host, onSave, onExit) {
       S.phase = "feedback";
       const pauseButton = host.querySelector("[data-pause]");
       if (pauseButton) pauseButton.disabled = true;
-      if (px) {
-        px.reveal(area, t, rec, S, next);
+      if (scene) {
+        scene.reveal(area, t, rec, S, next);
         return;
       }
       if (t.reveal) {
@@ -837,7 +842,7 @@ export function launch(game, opt, host, onSave, onExit) {
         if (earlyPress && event.detail > 0) event.stopPropagation();
       }, true);
     }
-    if (!t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
+    if (!pond && !t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
       const buttons = [...response.querySelectorAll("[data-choice]")];
       bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:!!expedition, compass:t.compass});
     }
@@ -879,7 +884,7 @@ export function launch(game, opt, host, onSave, onExit) {
     if (audioRequired) window.addEventListener("nf-audio-interrupted", () => {
       if (alive() && S.phase === "trial") pause();
     }, {signal:controller.signal});
-    if (px) px.connect(view,t);
+    if (scene) scene.connect(view,t);
     else if (t.setup) t.setup(view);
     else view.ready();
   }

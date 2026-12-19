@@ -1,3 +1,4 @@
+import { observerTrial } from "../observer/rules.js";
 import { parallaxTrial } from "../parallax/rules.js";
 import {asteroidField, monitor, soundLog, garden} from "./odyssey.js";
 import { firewallTrial, hunterTrial, quantumTrial } from "../expeditions/trials.js";
@@ -1360,6 +1361,7 @@ export function buildTrial(c) {
           (complex ? " + " + extra : "") + " = " + target + " units."});
     }
     case 40: {
+      if(mode==="The Return")return observerTrial(c);
       const cues = {
           "Meta-awareness": [
             "Rest attention on a sound around you.",

@@ -57,7 +57,7 @@ const prompts=[
   "Reduce a whole idea to a single clear sentence.",
   "Trace an argument and challenge its weakest claim.",
   "Check your recall against the definition.",
-  "Reset with a short guided practice by the lake.",
+  "Follow the koi through the ripples and pick the right fish in The Return.",
   "Find the rule that completes the final row of tiles.",
   "Use what balances on each side to solve for the missing mass."
 ];
@@ -111,7 +111,7 @@ export function nextGames(s,c,plan,today=dayKey()){
     const last=progress===daily.length-1;
     picks.push({id:due,tag:last?"Finish today":"Daily programme",reason:last?"One more game completes your daily programme.":"Keep going with the next game in your programme."});
   }else if(allowed(40)&&!seen.has(40)){
-    picks.push({id:40,tag:"Wind down",reason:"Take two quiet minutes by the lake."});
+    picks.push({id:40,tag:"Change of pace",reason:prompts[40]});
   }else{
     const id=pool.find(id=>allowed(id)&&games[id-1].lab!==games[s.game-1].lab)||pool.find(allowed);
     picks.push({id,tag:"Change of pace",reason:prompts[id]});
@@ -176,6 +176,10 @@ function summary(s,a,record,m){
     const n=P.chain(s.trials).best;
     line=n>1?"Best streak · "+n+" correct in a row.":"You completed "+m.n+(m.n===1?" round.":" rounds.");
   }else line="Practice complete. Your time counts towards your training.";
+  if(s.game===40 && s.mode==="The Return" && !record?.improved){
+    const returns=s.trials.filter(t=>t.condition==="Return" && typeof t.correct==="boolean");
+    if(returns.length)line="You found the original koi in "+returns.filter(t=>t.correct).length+" of "+returns.length+" Return rounds.";
+  }
   if(s.game===16&&m.median!=null){
     score=m.median;unit="ms median";
     const early=s.trials.filter(t=>t.note==="Anticipation").length;

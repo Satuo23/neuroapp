@@ -173,7 +173,8 @@ globalThis.NeuroforgeProgress = (() => {
     // Keep those entries in history without replacing the new game's best or chart.
     const runs=ordered(all.filter(s=>s.game===game.id && !s.ghostId &&
       (game.id!==28 || s.mode==="Parallax")));
-    const latest=runs.at(-1);
+    // Preserve the guided minutes chart until a scored pond run is complete.
+    const latest=(game.id===40 && runs.findLast(s=>s.mode==="The Return")) || runs.at(-1);
     if(!latest)return "";
     const group=runs.filter(s=>same(s,latest)),sc=score(latest);
     const showTime=game.lab===1 && group.some(s=>Number.isFinite(score(s)?.ms));
