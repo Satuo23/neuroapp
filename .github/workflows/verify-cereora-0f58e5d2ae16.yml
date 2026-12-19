@@ -1,0 +1,53 @@
+name: Verify Hangar release 0f58e5d2ae16
+on:
+  push:
+    branches: ['qa/live-0f58e5d2ae16']
+permissions: {}
+jobs:
+  compare:
+    name: Compare deployed revision with GitHub
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify public deployment status and Hangar asset checksums
+        shell: python
+        run: |
+          import hashlib, http.client, json, re, sys
+          expected = "0f58e5d2ae16"
+          digests = {
+            "/assets/hangar/cockpit.js": "8a18219de99b4d297227f0be475c335beb88f4e8c8d3c9cd720818569b69f137",
+            "/assets/hangar/dawn.webp": "43a90d26faa9d3eb253b10f76ad571f89bf89f284d71a73466bcfec0c9372fae",
+            "/assets/hangar/deck.css": "dec88e7eac904aec61919dfd723816f678c8c98e62aa1cf8eff0588b226dcc2b",
+            "/assets/hangar/deck.js": "7354fccee905495fc552359720a11d56e5eb9093d055b26c4f898eb0f1fac1a4",
+            "/assets/hangar/echo.js": "f1ae3792794057daddedfdc7895701e61d89de7bbe8a20c1b123373ab4c39ddc",
+            "/assets/hangar/progression.js": "9db63e0799195be2fda42d39d2ba35f52d542dfbf2a404254913283a726e8640",
+            "/assets/hangar/reactor.js": "92ff1b18708a2480c7f26ff1c5b1f45b7bc44fc5f623c100f0d4e9612c4f5174",
+            "/assets/hangar/scene.js": "8c57a4e071a2992348e664fc2505a1db3ac2b2e4195858ec87635ccedd2779bd",
+            "/assets/hangar/ship.js": "ff537222772b76c9af37e0af32b959a034a0371bfbaa5c359e505b1572c0c20d",
+            "/assets/hangar/software.js": "de2f2c94a5b662ca7a675c46e406383200c30cc6a9a77498e3eba5086bd7a3ea",
+            "/assets/hangar/three.js": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6",
+            "/assets/modules/app.js": "371cf537524142c2ddd165e48d6ccdd893c67683efd6d9adc07905c8d77ac4a9",
+            "/offline-files.js": "fd8b5b8c591bff48125aaad62224cba34ff112e4a23819068f37de08fa984785"
+          }
+          def get(path):
+              c = http.client.HTTPSConnection("cereora.com", timeout=18)
+              try:
+                  c.request("GET", path, headers={"User-Agent":"Cereora-Release-Check/1.0 (+https://github.com/Satuo23/neuroapp)","Cache-Control":"no-cache"})
+                  r = c.getresponse()
+                  if r.status != 200:
+                      sys.exit(path + " HTTP " + str(r.status))
+                  return r.read(1500000)
+              except (http.client.HTTPException, OSError) as e:
+                  sys.exit(path + " " + type(e).__name__)
+              finally:
+                  c.close()
+          status = json.loads(get("/cereora-runtime/status"))
+          revision = status.get("release","")
+          print("Cereora live revision", revision if re.fullmatch("[a-f0-9]{12}",revision) else "unavailable")
+          if status.get("app") != "Cereora" or status.get("mode") != "live" or revision != expected:
+              sys.exit("Deployed revision does not match " + expected)
+          for path, digest in digests.items():
+              if hashlib.sha256(get(path)).hexdigest() != digest:
+                  sys.exit("Content mismatch " + path)
+              print("Verified",path)
+          print("Deployment and",len(digests),"Hangar release files verified.")
