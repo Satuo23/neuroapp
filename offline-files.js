@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "a8d5525543310ccb",
+  "version": "e6de24dc955c7b21",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -147,6 +147,27 @@ self.offlineFiles = {
     "assets/frontier/5.webp",
     "assets/frontier/legend.webp",
     "assets/frontier/small.webp",
+    "assets/hangar/cockpit.css",
+    "assets/hangar/cockpit.js",
+    "assets/hangar/dawn.webp",
+    "assets/hangar/deck.css",
+    "assets/hangar/deck.js",
+    "assets/hangar/echo.css",
+    "assets/hangar/echo.js",
+    "assets/hangar/hull-0.webp",
+    "assets/hangar/hull-1.webp",
+    "assets/hangar/hull-2.webp",
+    "assets/hangar/hull-3.webp",
+    "assets/hangar/hull-4.webp",
+    "assets/hangar/hull-5.webp",
+    "assets/hangar/hull-6.webp",
+    "assets/hangar/progression.js",
+    "assets/hangar/reactor.css",
+    "assets/hangar/reactor.js",
+    "assets/hangar/scene.js",
+    "assets/hangar/ship.js",
+    "assets/hangar/software.js",
+    "assets/hangar/three.js",
     "assets/heist/0.webp",
     "assets/heist/1.webp",
     "assets/heist/10.webp",
@@ -565,6 +586,7 @@ self.offlineFiles = {
     "credits/geist-license.txt",
     "credits/instrument-serif-license.txt",
     "credits/skyspell-words.txt",
-    "credits/spacemono-license.txt"
+    "credits/spacemono-license.txt",
+    "credits/three.txt"
   ]
 };

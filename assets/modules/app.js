@@ -1044,6 +1044,25 @@ function loadEventStyles(){
     document.head.append(link);
   });
 }
+// Keep WebGL, the cockpit and the reactor off the startup path. The original
+// fleet controls still work offline if the pilot has never downloaded the bay.
+async function openHangar(part){
+  const player=career(history()), f=fleet(player);
+  const controller=new AbortController();
+  stopEvent=()=>controller.abort();
+  shell('<p role="status">Opening the Hangar…</p>',"Hangar","hangar");
+  try {
+    const [{showBay}]=await Promise.all([import("../hangar/deck.js"),loadGameStyle("hangar/deck.css")]);
+    if(controller.signal.aborted)return;
+    await showBay({root,part,f,player,signal:controller.signal,loadGameStyle,toast,
+      renderBay:html=>shell(html+eventRow(),"Hangar","hangar")});
+  } catch(error){
+    if(controller.signal.aborted)return;
+    controller.abort();
+    shell('<p role="status">3D Hangar unavailable. Reconnect to load all bays.</p>'+hangarView(f,part)+eventRow(),"Hangar","hangar");
+    connectHangar(root,f,toast);
+  }
+}
 async function playEvent(page){
   const signal=new AbortController();
   stopEvent=()=>signal.abort();
@@ -1088,11 +1107,7 @@ function render() {
     root.querySelector(".sky-wrap>header").insertAdjacentHTML("afterend",shortLink(0,fleet(player)));
     root.querySelector(".sky-wrap").insertAdjacentHTML("beforeend",eventRow());
   }
-  else if (page === "hangar") {
-    const f=fleet(career(history()));
-    shell(hangarView(f,part)+eventRow(),"Hangar","hangar");
-    connectHangar(root,f,toast);
-  }
+  else if (page === "hangar") openHangar(part);
   else if (page === "membership") membership(part);
   else if (page === "profile") profile(part);
   else if (page === "programme") programme();
@@ -1423,6 +1438,7 @@ document.addEventListener("click", async (e) => {
       }
       Object.assign(opt,loadout(f,settings));
     }
+    if (route.split("/")[0] === "hangar") { stopEvent?.(); stopEvent=null; }
     engine.launch(
       games[id - 1],
       opt,

@@ -25,7 +25,7 @@ function shipPanel(f,previewOnly=false){
     <span class="fx-streak"></span><b>${x.name}</b><small>${f.engines[i]?engine===i?"✓ Equipped":"Equip trail":engineGoals[i]}</small></button>`).join("")}</div>
   <p class="fx-info">Two clean launches on each planet earn all three seals. Ship and engine choices leave the timing, difficulty and score unchanged.</p>`;
 }
-function cabinet(f){
+export function cabinet(f){
   const {week,title,rule}=f.contract;
   const won=f.weeks.has(week);
   return `<section class="fx-hero fx-king" style="--hue:#ffda8a">
@@ -46,7 +46,7 @@ function cabinet(f){
   }).join("")}</div>
   <p class="fx-info">Six correct decisions and both locks held stop each boss. Break its special defence in the same wave for an elite crest. The weekly fight runs automatically in both Visual and Auditory modes.</p>`;
 }
-function adventure(f){
+export function adventure(f){
   const current=journey[f.stage];
   return `<section class="fx-hero fx-escape" style="--hue:#a5f6ea">
     <div>${heading(f.laps?"Escape complete · Replay "+f.laps:"Four-game adventure","Escape from Velocity City")}

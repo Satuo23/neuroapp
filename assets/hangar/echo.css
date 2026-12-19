@@ -1,0 +1,152 @@
+.hec-wrap {
+  --hec-mute:#b1c5dc;
+  --hec-line:#31425a;
+  --hec-ink:#85e4ff;
+  container: echo / inline-size;
+  min-width:0;
+  font:500 15px/1.5 var(--sans);
+  color:#f1f7ff;
+}
+.hec-wrap .hec-defs {position:absolute;pointer-events:none}
+.hec-wrap :is(h1,h2,p) {margin:0}
+.hec-head,.hec-replay>div:first-child,.hec-actions {display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hec-head {margin-bottom:20px}
+#main .hec-head h1 {font:680 clamp(30px,3.4vw,42px)/1.1 var(--sans);letter-spacing:-.055em;margin:0}
+#main .hec-wrap p {color:var(--hec-mute);font:480 15px/1.5 var(--sans);margin:6px 0 0}
+.hec-head label,.hec-label,.hec-replay output {
+  color:var(--hec-ink);font:12px/1.45 var(--mono);letter-spacing:.085em;text-transform:uppercase;
+}
+#main .hec-head label {display:block;min-width:0;width:min(100%,345px)}
+#main .hec-head select {
+  width:100%;min-width:0;display:block;margin-top:5px;cursor:pointer;
+  font:560 14px/1.3 var(--sans);letter-spacing:normal;text-transform:none;
+  padding:10px;background:#0c192b;color:#e4f3ff;border-radius:10px;border:1px solid #3b546d;min-height:44px;
+}
+.hec-hero,.hec-replay {
+  position:relative;background:#070e1c;border:1px solid var(--hec-line);border-radius:18px;
+}
+.hec-hero {
+  isolation:isolate;display:grid;grid-template-columns:47% 1fr;min-height:344px;overflow:hidden;
+  background:linear-gradient(105deg,#0a1322,#0b192a 60%,#080e1a);
+}
+.hec-chamber {
+  position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;
+  color:var(--hec-ink);min-height:305px;
+}
+.hec-chamber:before,.hec-chamber:after {
+  content:"";position:absolute;inset:0;z-index:-1;
+}
+.hec-chamber:before {
+  background:linear-gradient(100deg,#060b1930,#090e1950 65%,#0b192a 98%),
+    linear-gradient(to top,#050a18 0%,#04081625 40%),
+    url("../raceway/orbit.webp") 27% 30% / cover;
+  opacity:.49;mask-image:linear-gradient(to right,black 65%,transparent);
+}
+.hec-chamber:after {
+  opacity:.58;
+  background:radial-gradient(closest-side,currentColor,transparent 100%),
+    radial-gradient(#fff8 .8px,transparent 1px) 30% 15% / 21px 21px;
+  mask-image:radial-gradient(ellipse,black 27%,transparent 74%);
+}
+.hec-projection {position:absolute;aspect-ratio:1;height:min(98%,43cqw);max-width:98%;display:grid;place-items:center}
+.hec-rings {
+  position:absolute;inset:0;width:100%;opacity:.76;animation:hec-rotate 65s linear infinite;
+  filter:drop-shadow(0 0 6px currentColor);
+}
+.hec-face {display:block;color:var(--hec-ink);width:100%;height:auto}
+.hec-projection .hec-face {
+  position:relative;width:78%;filter:drop-shadow(0 0 8px color-mix(in srgb,currentColor 45%,transparent)) drop-shadow(0 22px 22px #020718);
+  mask-image:linear-gradient(black 79%,transparent 99%);animation:hec-arrive .35s ease-out;
+}
+.hec-projection:after {
+  content:"";position:absolute;inset:13% 4%;pointer-events:none;
+  background:repeating-linear-gradient(transparent 0 3px,currentColor 3px 4px);
+  opacity:.1;mask-image:radial-gradient(ellipse,black,transparent 74%);
+}
+.hec-projection:before {
+  content:"";position:absolute;height:1px;width:84%;top:44%;z-index:1;
+  color:var(--hec-ink);background:linear-gradient(to right,transparent,currentColor 24%,transparent 45%,transparent 55%,currentColor 76%,transparent);
+  box-shadow:0 0 10px currentColor;opacity:.75;
+}
+@keyframes hec-rotate {to{transform:rotate(360deg)}}
+@keyframes hec-arrive {from{transform:translateY(5px) scale(.95);opacity:.5}}
+.hec-bio {align-self:center;padding:30px clamp(24px,4cqw,60px) 30px 10px;max-width:540px;min-width:0}
+#main .hec-bio h2 {font:670 clamp(43px,5.3cqw,66px)/1.08 var(--sans);color:#fbfcff;letter-spacing:-.06em;margin:6px 0 9px}
+#main .hec-bio p {color:#d4e2f5;max-width:42ch}
+.hec-stats {display:flex;flex-wrap:wrap;gap:10px 26px;margin:18px 0 0}
+.hec-stats b,.hec-stats small {display:block}
+.hec-stats b {font:650 20px/1.2 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hec-stats small {font-size:13px;color:var(--hec-mute)}
+.hec-actions {justify-content:start;margin-top:22px;gap:16px}
+#main .hec-wrap .hec-launch,#main .hec-wrap .pace-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--hec-ink);color:#061221;
+  text-decoration:none;font:700 16px/1.2 var(--sans);letter-spacing:-.012em;
+  width:fit-content;padding:12px 21px;min-height:48px;border:0;border-radius:11px;box-shadow:none;
+  margin:22px 0 0;cursor:pointer;
+}
+#main .hec-wrap .pace-button:hover,#main .hec-wrap .hec-launch:hover {filter:brightness(1.15)}
+#main .hec-actions .pace-button {margin:0}
+#main .hec-wrap .pace-ship {color:#184057;width:37px}
+.hec-actions a {display:inline-flex;align-items:center;gap:4px;color:#d6e5f7;font-size:14px;min-height:44px}
+.hec-cards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+#main .hec-card {
+  position:relative;isolation:isolate;display:flex;align-items:center;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--hec-ink) 13%,#07101d),#09131f 75%);
+  color:#eef5ff;text-align:left;white-space:normal;min-height:90px;
+  padding:11px;gap:8px;border:1px solid var(--hec-line);border-radius:14px;cursor:pointer;overflow:hidden;
+}
+#main .hec-card:is([aria-pressed="true"],:hover) {border-color:var(--hec-ink)}
+#main .hec-card[aria-pressed="true"] {box-shadow:inset 0 0 30px color-mix(in srgb,var(--hec-ink) 15%,transparent)}
+.hec-card[aria-pressed="true"]:after {
+  content:"";position:absolute;height:3px;width:28%;top:0;right:12px;border-radius:2px;
+  background:var(--hec-ink);box-shadow:0 0 12px var(--hec-ink);
+}
+.hec-card .hec-face {width:31%;flex:none;max-width:78px;filter:drop-shadow(0 0 6px color-mix(in srgb,currentColor 30%,transparent))}
+.hec-card b,.hec-card small {display:block}
+.hec-card b {font:650 18px/1.2 var(--sans);letter-spacing:-.028em;color:var(--hec-ink)}
+.hec-card small {color:var(--hec-mute);font:480 13px/1.3 var(--sans);margin-top:3px}
+.hec-score {margin-left:auto;font:13px/1.2 var(--mono)}
+#main .hec-wrap .hec-note {margin:14px 0;font-size:14px}
+.hec-replay {padding:clamp(15px,3cqw,30px)}
+#main .hec-replay h2 {font:640 22px/1.2 var(--sans);margin:0;color:#f2f8ff;letter-spacing:-.032em}
+#main .hec-replay p {font-size:14px;margin:9px 0 18px}
+.hec-lane {
+  display:grid;grid-template-columns:minmax(140px,25%) 1fr auto minmax(100px,auto);
+  gap:12px;align-items:center;margin-top:8px;font:14px/1.3 var(--mono);font-variant-numeric:tabular-nums;
+}
+.hec-lane strong {color:var(--hec-ink);font:600 15px/1.25 var(--sans)}
+.hec-lane span {font:500 13px/1.25 var(--sans);text-align:right;color:var(--hec-mute)}
+.hec-track {height:6px;background:#17273b;border-radius:4px}
+.hec-track i {display:block;height:100%;border-radius:inherit;background:var(--hec-ink);box-shadow:0 0 12px color-mix(in srgb,var(--hec-ink) 45%,transparent)}
+#main .hec-replay input {display:block;width:100%;accent-color:var(--hec-ink);cursor:pointer;margin:14px 0 0;min-height:36px}
+@container echo (max-width:1020px) {
+  .hec-score {display:none}
+}
+@container echo (max-width:745px) {
+  #main .hec-head label {width:100%}
+  .hec-hero {grid-template-columns:1fr;min-height:0}
+  .hec-chamber {min-height:clamp(164px,52cqw,232px)}
+  .hec-chamber:before {background:linear-gradient(to top,#081324,#08132430),url("../raceway/orbit.webp") center 20% / cover;mask-image:linear-gradient(to top,transparent,black 55%)}
+  .hec-projection {height:100%}
+  .hec-bio {padding:8px 20px 22px}
+  #main .hec-bio h2 {font-size:36px}
+  .hec-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #main .hec-card {min-height:70px;padding:8px}
+  .hec-lane {grid-template-columns:1fr auto auto;gap:6px 12px;margin-top:17px}
+  .hec-track {grid-column:1/-1;grid-row:2}
+  .hec-lane span {font-size:12px}
+}
+@container echo (max-width:410px) {
+  .hec-head {gap:12px}
+  .hec-stats {gap:14px}
+  .hec-stats b {font-size:17px}
+  .hec-stats small {font-size:12px}
+  .hec-actions {gap:6px 12px;margin-top:14px}
+  #main .hec-wrap .pace-button {padding:12px;font-size:15px}
+  #main .hec-card {gap:6px;padding:7px}
+  .hec-card b {font-size:16px}
+  .hec-card small {font-size:12px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .hec-wrap * {animation:none!important}
+}

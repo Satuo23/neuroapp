@@ -139,6 +139,16 @@ Open **Hangar** in the navigation or go to `/#/hangar/ships`. Choose a ship and 
 
 **Hangar → Adventure** opens Escape from Velocity City. Complete Lightspeed, Signal Hunter, Impulse Firewall and Rapid Comparison in that order. Other games between chapters are fine. The first escape unlocks Phoenix. Each escape starts a new route. Existing completed runs and ghost races count when eligible, including past victories. Assessments, tutorials and partial sessions do not advance the adventure.
 
+### Hangar 2.0
+
+Drag a spacecraft or focus it and use the arrow keys. Use + and − to zoom and Home to reset. **Inspect systems** highlights each component and previews its next upgrade without changing saved equipment. Each system gains parts at 1, 5 and 15 completed sessions from its group of games. Older sessions count. Tutorials, practice, assessments and incomplete runs do not.
+
+**Neural Reactor** maps those sessions to six systems. Rotate the network, filter by system or choose a dated run to inspect its results. **Echo Fleet** groups eligible ghost races by game and mode. Origin and Recent replay the earliest and latest runs, Prime favours correct answers and Shadow revisits the run with most misses. The fleet uses the existing ghost race rules.
+
+**Bay 07** holds a fragment for each of the 40 active games. Complete a session in each game to unlock Omega and fly **Eclipse Run** from that bay. Your regular Lightspeed ship stays equipped. Both cockpit courses last 36 seconds. Tap or drag to steer, or use the arrow keys. Press P to pause or Escape to leave. Practice flights leave scores and training history unchanged.
+
+The Hangar loads on demand. Saving the offline library includes its assets, the local Three.js module (MIT licence in `credits/three.txt`) and a software renderer for devices without WebGL. Reduced motion disables idle rotation and moving gates.
+
 ## Membership preview
 
 Billing defaults to `preview`. All games and plans are open. Select **Daily programme → Build a session** to choose a focus and length. Review each recommendation before applying the new programme. Open **Membership** to compare the proposed plans. See [Commercial readiness](COMMERCIAL-READINESS.md) for configuration, safeguards, backup and launch checks.
