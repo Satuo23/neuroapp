@@ -1,0 +1,34 @@
+.vx-hero .np-award{
+  display:flex;align-items:center;gap:14px;width:min(100%,438px);padding:9px 14px;
+  margin-top:15px;border-radius:13px;border:1px solid #526680;color:var(--arrival);
+  border-color:color-mix(in srgb,var(--arrival) 32%,#142237);
+  background:radial-gradient(ellipse 30% 160% at 21% 100%,#245fab50,transparent),#040e20da;
+  font:500 13px/1.25 var(--sans);letter-spacing:-.01em
+}
+.vx-hero .np-award:is(:hover,:focus-visible){border-color:currentColor;text-decoration:none}
+.npa-route{width:29%;min-width:72px;display:flex;align-items:center;flex-shrink:0}
+.npa-route>svg{width:29%;height:auto;filter:drop-shadow(-3px 0 5px #5dcaff85)}
+.npa-caption{display:grid;gap:2px;overflow-wrap:anywhere}
+.npa-caption b{font-size:15px;letter-spacing:-.025em;font-weight:650}
+.npa-caption>span{color:#d8e5fa}
+.npa-view{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.npa-orb,.npa-beam,.npa-beam i{position:relative}
+.npa-beam{flex:1;height:2px;margin:0 3px;background:radial-gradient(circle,currentColor .7px,transparent 1px) center/6px 2px repeat-x}
+.npa-beam i{display:block;left:0;top:-2px;width:6px;height:6px;border-radius:50%;background:white;box-shadow:0 0 6px 2px currentColor;opacity:0}
+.npa-beam i:before{content:"";position:absolute;right:3px;top:2px;width:16px;height:2px;background:linear-gradient(90deg,transparent,currentColor)}
+.npa-orb{width:30%;max-width:32px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 31%,#e0fcff,#339add 33%,#122373 64%,#000921);box-shadow:0 0 15px -2px currentColor}
+.npa-orb svg,.npa-orb:before,.npa-orb:after{position:absolute;inset:0;border-radius:inherit;width:100%;height:100%}
+.npa-orb:before{content:"";z-index:1;box-shadow:inset -6px -3px 8px #050e32e0,inset 1px 1px 2px white}
+.npa-orb:after{content:"";box-shadow:0 0 0 1px currentColor;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduced-motion,.high-contrast) .vx-fresh .npa-beam i{animation:npa-send 1.5s .54s ease-in-out both}
+  body:not(.reduced-motion,.high-contrast) .vx-fresh .npa-orb:after{animation:npa-receive .76s 1.85s ease-out both}
+}
+@keyframes npa-send{0%{opacity:0}18%,87%{opacity:1}100%{left:100%;opacity:0}}
+@keyframes npa-receive{0%{opacity:0}12%{opacity:.95}100%{opacity:0;transform:scale(1.65)}}
+@media(max-width:510px){
+  .vx-hero .np-award{gap:10px;padding:8px 10px;margin-top:12px;font-size:12px}
+  .npa-view span{display:none}
+}
+.high-contrast .np-award{background:#000;color:white;border-color:white}
+.high-contrast .npa-caption>span{color:white}

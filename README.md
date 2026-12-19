@@ -116,7 +116,13 @@ The Render Blueprint is historical. Do not provision a fresh copy for the live d
 
 ## Universe and the six campaigns
 
-Select **Universe** on the home screen or visit `/#/universe`. Pick a world, then select an objective to open a game. Completed runs from the existing history illuminate worlds immediately. Finish three objectives and equip that world's trail. Change or remove the trail on the same panel. The arcade and search remain available from Home.
+**Universe** opens the living planet Aurelia at `/#/universe`. Drag or use the arrow keys to rotate, pinch or use + and − to zoom, press Home to reset and Space to pause. Select a region, then tap its beacon to inspect the city. Tour visits all six regions. The lighting control switches between a cycle, daylight and night.
+
+Each of the 40 active games powers one region. Helios grows with attention training, Meridian with speed, Lyra with language, Atlas with memory, Prism with flexibility and Haven with Steady Observer. The in-app guide lists the games for each city. Buildings appear at 1, 3, 7 and 15 sessions. The planet reflects training history and makes no estimate of ability. Tutorials, practice, assessments and unfinished sessions are excluded. Existing completed sessions count automatically.
+
+Select the delivery on a result to visit the city it powered. **Planet history** replays city growth and lets you inspect any session without writing to your history or changing rewards. The ship and earned satellites show your current equipment and missions. The planet loads on demand, includes a software renderer for devices without WebGL and supports the saved offline library.
+
+Choose **Star map** or visit `/#/universe/map` to reach the original six destinations. Existing numbered map links still work. Choose an objective to open a game. Finish three objectives to put a satellite in orbit and unlock that world's trail. Change or remove the trail on the same panel. Choose **My planet** to return to Aurelia.
 
 | Destination | Trail | Mission |
 | --- | --- | --- |

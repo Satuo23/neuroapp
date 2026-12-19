@@ -1044,6 +1044,32 @@ function loadEventStyles(){
     document.head.append(link);
   });
 }
+function starMap(part,offline=false){
+  const player=career(history());
+  shell(universeView(player,part),"Universe","universe");
+  connectUniverse(root,player,toast);
+  score(Number(root.querySelector('[data-orbit][aria-pressed="true"]')?.dataset.orbit)||0);
+  root.querySelector(".sky-wrap>header").insertAdjacentHTML("afterend",shortLink(0,fleet(player)));
+  root.querySelector(".sky-wrap").insertAdjacentHTML("beforeend",eventRow());
+  root.querySelector(".sky-library").outerHTML='<a class="sky-library" href="#/universe">'+icon("orbit",17)+' My planet</a>';
+  if(offline)toast("Reconnect to load the planet. The star map is available.");
+}
+async function openUniverse(part){
+  if(part && part!=="arrival")return starMap(part);
+  const controller=new AbortController(), signal=controller.signal;
+  stopEvent=()=>controller.abort();
+  const arrival=part==="arrival"?route.split("/")[2]:null;
+  shell('<p role="status">Approaching your planet…</p>',"Universe","universe");
+  try{
+    const [mod]=await Promise.all([import("../planet/view.js"),loadGameStyle("planet/view.css")]);
+    if(signal.aborted)return;
+    const player=career(history()), f=fleet(player);
+    mod.openPlanet({root,signal,player,f,arrival,toast,render:html=>shell(html,"Universe","universe")});
+  }catch{
+    if(signal.aborted)return;
+    controller.abort();starMap(undefined,true);
+  }
+}
 // Keep WebGL, the cockpit and the reactor off the startup path. The original
 // fleet controls still work offline if the pilot has never downloaded the bay.
 async function openHangar(part){
@@ -1099,14 +1125,7 @@ function render() {
   else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);
   else if (page === "exercise") intro(Number(part));
-  else if (page === "universe") {
-    const player=career(history());
-    shell(universeView(player,part),"Universe","universe");
-    connectUniverse(root,player,toast);
-    score(Number(root.querySelector('[data-orbit][aria-pressed="true"]')?.dataset.orbit)||0);
-    root.querySelector(".sky-wrap>header").insertAdjacentHTML("afterend",shortLink(0,fleet(player)));
-    root.querySelector(".sky-wrap").insertAdjacentHTML("beforeend",eventRow());
-  }
+  else if (page === "universe") openUniverse(part);
   else if (page === "hangar") openHangar(part);
   else if (page === "membership") membership(part);
   else if (page === "profile") profile(part);
@@ -1273,6 +1292,11 @@ async function resultsPage(s) {
     g.name,
     "history",
   );
+  if(award && !s.tutorial){
+    const hero=root.querySelector(".vx-hero");
+    if(hero) Promise.all([import("../planet/award.js"),loadGameStyle("planet/award.css")])
+      .then(([mod])=>{if(hero.isConnected)mod.showAward(hero,s,player);}).catch(()=>{});
+  }
   connectVictory(root);
   connectReplay(root,s,award?.race);
   if (echoResult) flanker.connectReplay(root, s);
