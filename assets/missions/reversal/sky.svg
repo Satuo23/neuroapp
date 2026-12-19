@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#081539"/><stop offset=".28" stop-color="#286398"/><stop offset=".61" stop-color="#d37b87"/><stop offset=".69" stop-color="#ffc578"/><stop offset=".8" stop-color="#e99472"/><stop offset="1" stop-color="#795792"/></linearGradient>
+  <linearGradient id="cloud" x2="0" y2=".9"><stop stop-color="#fff0aa"/><stop offset=".15" stop-color="#ffaf8a"/><stop offset=".6" stop-color="#995c8b"/><stop offset="1" stop-color="#4c3878"/></linearGradient>
+  <radialGradient id="day"><stop stop-color="#fff8c8"/><stop offset=".15" stop-color="#fff6b7"/><stop offset=".33" stop-color="#ffca79" stop-opacity=".7"/><stop offset="1" stop-color="#ffb574" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gas" cx=".39" cy=".98" r="1"><stop stop-color="#f7a2ba"/><stop offset=".48" stop-color="#734e9b"/><stop offset=".94" stop-color="#264279"/><stop offset="1" stop-color="#6ed8e9"/></radialGradient>
+  <pattern id="sparks" width="203" height="151" patternUnits="userSpaceOnUse"><g fill="#fffdd9"><circle cx="12" cy="66" r="1.3"/><circle cx="88" cy="126" r="2"/><circle cx="157" cy="21" r="1"/><circle cx="130" cy="115" r="1"/><circle cx="61" cy="12" r="1.5"/><path d="M185 47l1 6 6 1-6 1-1 7-1-7-6-1 6-1Z"/></g></pattern>
+  <path id="clouds" d="M0 230V127Q32 69 85 87Q96 54 121 64Q108 8 181 2Q249 11 242 55Q293 37 323 98Q354 93 355 127Q406 123 450 160Q480 128 512 155Q526 121 557 139Q544 102 589 71Q666 44 695 117Q749 99 766 149Q810 119 840 154Q882 108 919 157Q916 113 966 128Q970 69 1018 89Q1030 17 1108 32Q1174 31 1181 107Q1240 87 1279 155V230Z"/>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H1200V540H0Z"/>
+ <path fill="url(#sparks)" d="M0 0H1200V299H0Z"/>
+ <g transform="translate(650 190) rotate(-16)" opacity=".7">
+  <ellipse rx="315" ry="45" fill="none" stroke="#c9faff" stroke-width="1.5"/>
+  <ellipse rx="288" ry="36" fill="none" stroke="#ffecc2" stroke-width="8"/>
+  <circle r="170" fill="url(#gas)" stroke="#ffddbe" stroke-width="2"/>
+  <path d="M-288 0A288 36 0 0 0 288 0" fill="none" stroke="#ffecc2" stroke-width="8"/>
+  <path d="M-315 0A315 45 0 0 0 315 0" fill="none" stroke="#c9faff" stroke-width="2"/>
+ </g>
+ <ellipse cx="590" cy="379" rx="460" ry="280" fill="url(#day)"/>
+ <path d="M0 303L65 206 77 258 135 214 205 289 238 245 305 330 366 281 392 313 432 259 477 355 528 329 583 390 660 330 700 350 795 256 829 308 877 238 925 313 993 241 1036 305 1104 191 1153 252 1200 182V540H0Z" fill="#914675" opacity=".47"/>
+ <path d="M0 372L230 227 290 376 370 313 471 394 588 411 656 380 710 392 812 282 870 315 952 280 1066 384 1194 174 1200 288V540H0Z" fill="#573d78" opacity=".65"/>
+ <g fill="url(#cloud)" stroke="#ffeea6" stroke-width="2">
+  <use href="#clouds" transform="translate(-28 256) scale(1 .75)" opacity=".46"/>
+  <use href="#clouds" transform="translate(-97 300) scale(1.13 .76)"/>
+  <use href="#clouds" transform="translate(1210 359) scale(-1 .75)"/>
+ </g>
+ <use href="#clouds" fill="#422b67" transform="translate(-95 443) scale(1.15 .75)"/>
+ <use href="#clouds" fill="#171d4a" transform="translate(1240 474) scale(-1.1 .7)"/>
+ <g fill="none" stroke="#fff1ce" stroke-width="3" stroke-linecap="round">
+  <path d="M242 67Q255 58 266 71Q277 55 294 60M276 92Q290 83 297 97Q302 83 318 85M819 167Q831 161 841 172Q849 161 863 165"/>
+ </g>
+</svg>

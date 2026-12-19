@@ -1,0 +1,153 @@
+/* Star Atlas. Each subject gets a distinct star pattern and sky tint. */
+.atlas-hero,.atlas-field {
+  background:#111633 url("./semantic/sky.webp") center center/cover;
+}
+.atlas-hero {
+  width:100%;height:100%;display:grid;place-items:center;
+  overflow:hidden;isolation:isolate;position:relative;container-type:size;
+}
+.atlas-hero>div {
+  position:relative;width:78%;width:min(78cqw,103cqh);aspect-ratio:1;
+  display:grid;place-items:center;transform:translateX(7%);
+  background:radial-gradient(closest-side,#32245999,#04133a99 51%,#95d8ff2b 58%,transparent 94%);
+}
+.atlas-hero::before,.atlas-hero::after {
+  content:"";position:absolute;aspect-ratio:1;width:28%;border-radius:50%;right:-7%;bottom:-9%;
+  background:radial-gradient(at 25% 18%,#fffdd7 0%,#dcabd0 6%,#856ea5 15%,#282f65 38%,#0a0f2b 64%);
+  box-shadow:-7px -5px 25px -5px #ffcda9a8,inset 3px 2px 5px #ffe4be;
+}
+.atlas-hero::after{
+  width:7%;right:13%;bottom:74%;transform:rotate(-118deg);
+  filter:hue-rotate(-70deg);
+}
+.atlas-compass {
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  color:#ffe6b5d1;filter:drop-shadow(0 0 5px #ffd89280);
+  animation:atlas-turn 120s linear infinite;
+}
+.atlas-sign {
+  color:#a8dfff;fill:#fff9da;display:block;width:90%;height:auto;
+  filter:drop-shadow(0 0 5px #76bcfe);
+}
+.atlas-hero .atlas-sign {width:48%}
+.atlas-flare {filter:drop-shadow(0 0 3px #ffda62);animation:atlas-light 2.9s ease-in-out infinite alternate}
+.atlas-flare:nth-child(even){animation-delay:-2.3s}
+@keyframes atlas-turn {to{transform:rotate(360deg)}}
+@keyframes atlas-light {from{opacity:.65}to{opacity:1}}
+.atlas-sky {
+  isolation:isolate;position:relative;overflow:hidden;display:grid;
+  width:min(1080px,95%);margin:auto;gap:clamp(14px,3dvh,38px);
+  padding:clamp(14px,2vw,28px) clamp(16px,3vw,46px) clamp(19px,4dvh,49px);
+  border-radius:28px;border:1px solid #89bfff55;
+  box-shadow:0 24px 42px #00042151,inset 0 0 40px #0d193844;text-align:center;
+}
+.atlas-field {position:absolute;inset:0;z-index:-3;filter:hue-rotate(var(--at-tint))}
+.atlas-sky::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(ellipse at 50% 32%,#080e2dd9,transparent 70%),
+    linear-gradient(180deg,#050a2de0,#11042423 28%,#06163a22 61%,#070a2faa);
+}
+.atlas-coordinates {
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  color:#d5eaff;font:650 clamp(11px,1.2vw,14px)/1.25 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+}
+.atlas-coordinates span:first-child{color:#ffe0a0}
+.atlas-track {display:flex;align-items:center;justify-content:space-between;width:clamp(115px,24vw,290px);position:relative}
+.atlas-track::before {content:"";position:absolute;width:100%;height:1px;background:#bdd4ff50}
+.atlas-track i{width:clamp(5px,.65vw,9px);aspect-ratio:1;border-radius:50%;border:1px solid #697fb4;background:#192354;position:relative}
+.atlas-track i.now {outline:1px solid #ffdd8c;outline-offset:2px}
+.atlas-track i.lit {background:#c0ecff;box-shadow:0 0 10px 1px #45c5ff;border-color:white}
+.atlas-source {
+  color:white;display:flex;gap:clamp(16px,2.3vw,32px);align-items:center;justify-content:center;
+  width:min(78%,755px);margin:0 auto;position:relative;text-align:left;
+}
+.atlas-icon {
+  width:clamp(85px,min(12vw,15vh),148px);aspect-ratio:1;display:grid;place-items:center;
+  border:1px solid #73c9ff77;background:radial-gradient(ellipse,#172f68cf,#071840dc 65%,#68b8ff8c);
+  box-shadow:0 0 20px 5px #1282f330;border-radius:50%;position:relative;flex:none;
+}
+.atlas-icon::after {
+  position:absolute;content:"";inset:5%;border:1px dashed #f2d6ab80;border-radius:50%;
+  animation:atlas-turn 55s linear infinite;
+}
+.atlas-icon .atlas-sign {width:78%}
+.atlas-text {
+  font:640 clamp(20px,min(2.7vw,3.25vh),31px)/1.28 var(--sans);
+  letter-spacing:-.023em;text-wrap:balance;text-shadow:0 2px 7px #050a2b,0 0 13px #080d2c;
+}
+.atlas-task-1 .atlas-text {font-size:clamp(27px,4vw,48px);letter-spacing:-.04em}
+.atlas-lanes {
+  display:block;width:100%;height:clamp(54px,11vh,111px);fill:none;
+  stroke:#bde3ff96;stroke-width:1.7;overflow:visible;pointer-events:none;
+}
+.atlas-lanes path {transition:stroke .18s,filter .2s}
+.atlas-map:not([data-lock])[data-trace="0"] [data-lane="0"],
+.atlas-map:not([data-lock])[data-trace="1"] [data-lane="1"],
+.atlas-map:not([data-lock])[data-trace="2"] [data-lane="2"] {
+  stroke:#ffecad;stroke-width:2.8;filter:drop-shadow(0 0 6px #ffdc76);
+}
+.atlas-map[data-lock="0"] [data-lane="0"],
+.atlas-map[data-lock="1"] [data-lane="1"],
+.atlas-map[data-lock="2"] [data-lane="2"] {
+  stroke:#79ffe6;stroke-width:3;filter:drop-shadow(0 0 6px #49ffff);
+}
+.atlas-targets {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#main .atlas-sky button.atlas-node {
+  display:flex;align-items:center;justify-content:center;width:94%;margin:0 auto;
+  min-height:clamp(88px,14vh,144px);position:relative;border:1px solid #8cc4ff80;
+  color:white;background:linear-gradient(180deg,#1e3663e8,#091634ef);
+  padding:30px 12px 18px;border-radius:22px;touch-action:manipulation;text-align:center;
+  box-shadow:inset 0 3px 14px #a7cdff15,0 6px 14px #000b3069;
+}
+#main .atlas-sky .atlas-good {background:linear-gradient(#14505aeb,#092736e8)}
+#main .atlas-sky .atlas-node.ms-miss {background:linear-gradient(#572949e6,#280f2aec)}
+.atlas-term {display:grid;min-width:0;gap:5px;text-wrap:balance}
+.atlas-term b {display:block;font:655 clamp(17px,2vw,24px)/1.18 var(--sans);letter-spacing:-.015em}
+.atlas-meaning {display:block;color:#d4e9ff;font:500 clamp(15px,1.6vw,20px)/1.25 var(--sans)}
+.atlas-tip {
+  display:grid;place-items:center;position:absolute;top:0;left:50%;transform:translate(-50%,-50%);color:#bbe7ff;
+  width:41px;height:41px;border-radius:50%;border:1px solid currentColor;
+  background:radial-gradient(#53baff50,#122c4a 65%),#082948;box-shadow:0 0 14px #37b4ff9c;
+}
+.atlas-tip svg{display:block;fill:currentColor;width:72%;height:72%;filter:drop-shadow(0 0 4px currentColor)}
+.atlas-num {
+  position:absolute;left:12px;top:12px;font:600 14px/1 var(--mono);color:#b7deff;
+}
+.atlas-node.atlas-good .atlas-tip {color:#73ffce}
+.atlas-node.ms-miss .atlas-tip {color:#ffaeab}
+@media(hover:hover){
+  #main .atlas-sky button.atlas-node:enabled:hover {
+    border-color:#ffe4a9;background:linear-gradient(#3a406b,#10254b);
+  }
+  .atlas-node:enabled:hover .atlas-tip{color:#ffecb6;box-shadow:0 0 26px #fbbb4688}
+}
+@media(max-width:700px){
+  .atlas-hero>div {transform:translateY(-4%)}
+  .atlas-sky{width:96%;padding:14px 12px 16px;border-radius:19px;gap:12px}
+  .atlas-coordinates {letter-spacing:.035em;gap:8px;font-size:11px}
+  .atlas-track {width:min(33%,155px)}
+  .atlas-track i{width:4px}
+  .atlas-track i.now{outline-offset:1px}
+  .atlas-icon {width:clamp(48px,14vw,70px)}
+  .atlas-source {gap:12px;justify-content:flex-start;width:100%;padding:0 3px}
+  .atlas-text {font-size:clamp(15px,4vw,20px);line-height:1.23}
+  .atlas-task-1 .atlas-text {font-size:clamp(20px,5.9vw,30px)}
+  .atlas-lanes {display:none}
+  .atlas-targets {display:grid;grid-template-columns:1fr;gap:9px;position:relative;margin:12px 0 0 22px}
+  .atlas-targets::before{content:"";position:absolute;height:100%;width:1px;left:0;bottom:8px;background:#90ceffb0}
+  #main .atlas-sky button.atlas-node {
+    width:100%;min-height:53px;padding:8px 26px 8px 29px;text-align:left;justify-content:flex-start;border-radius:13px;
+  }
+  .atlas-tip {left:0;top:50%;width:34px;height:34px}
+  .atlas-term {gap:3px}
+  .atlas-num {left:auto;right:10px;top:50%;transform:translateY(-50%);font-size:13px}
+  .atlas-term b {font-size:clamp(15px,4.1vw,18px);line-height:1.12}
+  .atlas-meaning{font-size:clamp(14px,3.6vw,17px);line-height:1.17}
+}
+@media(max-height:600px) and (min-width:701px){
+  .atlas-sky{padding:12px 20px 14px;gap:10px}
+  .atlas-icon{width:65px}.atlas-lanes{height:32px}
+  .atlas-text{font-size:17px}.atlas-task-1 .atlas-text{font-size:27px}
+  #main .atlas-sky button.atlas-node {min-height:67px;padding:19px 9px 8px;border-radius:15px}
+  .atlas-tip{width:29px;height:29px}.atlas-term b{font-size:16px}.atlas-meaning{font-size:14px}
+}

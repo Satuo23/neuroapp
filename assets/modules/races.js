@@ -17,7 +17,8 @@ export const topics = [
 export function variantFor(id,opt) {
   const variants = {
     4: "Packet waves", 22: [opt.numberLevel,opt.deadline].join("/"),
-    29: "Fusion chamber", 31: "On Air", 32: "Night Edition", 33: opt.topic
+    29: "Fusion chamber", 31: "On Air", 32: "Night Edition", 33: opt.topic,
+    30: "Star Atlas", 34: "Skyline Studio"
   };
   return variants[id] || "";
 }
@@ -28,11 +29,11 @@ export const totalFor = (id, mode) =>
     4: 24,
     7: 5,
     9: 99999,
-    11: 3,
+    11: mode === "Aurora Sound" ? 12 : 3,
     21: 16,
     23: 5,
     25: 16,
-    26: 12,
+    26: mode === "Sky Ferry" ? 16 : 12,
     27: 12,
     28: 12,
     31: 1,
@@ -40,7 +41,7 @@ export const totalFor = (id, mode) =>
     35: 8,
     37: 3,
     38: 10,
-    39: 5,
+    39: mode === "Lantern Archive" ? 15 : 5,
     40: mode === 'The Return' ? 16 : 3,
   })[id] || 10;
 

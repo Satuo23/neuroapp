@@ -45,6 +45,14 @@ export function extraReport(g, s) {
   const msec = (a) =>
     mean(a.filter((t) => t.correct && Number.isFinite(t.rt)).map((t) => t.rt));
   let html = "";
+  const chapter = {11:"Aurora Sound",26:"Sky Ferry",34:"Skyline Studio",39:"Lantern Archive"}[g.id];
+  if (chapter && (chapter===s.mode || chapter===s.variant)) {
+    const tasks=[...new Set(ts.map(t=>t.condition).filter(Boolean))];
+    html+=bars(chapter+" · accuracy by task",tasks.map(task=>{
+      const attempts=ts.filter(t=>t.condition===task && typeof t.correct==="boolean");
+      return [task+" (n="+attempts.length+")",percent(attempts.map(t=>t.correct))];
+    }),"%",100,"Accuracy on the challenges you answered in this session.");
+  }
   const correctTimes = ts
     .filter((t) => t.correct && Number.isFinite(t.rt))
     .map((t) => t.rt)
@@ -156,7 +164,7 @@ export function extraReport(g, s) {
       revised.length +
       " post-change trials.</p>";
   }
-  if (g.id === 26) {
+  if (g.id === 26 && s.mode !== "Sky Ferry") {
     const rev = ts.filter((t) => t.condition === "After reversal"),
       i = rev.findIndex((t) => t.correct);
     html +=

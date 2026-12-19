@@ -1,0 +1,62 @@
+.va-hero{position:absolute;inset:0;background:#130c26 url("./vocab/archive.svg") center/cover no-repeat}
+.va-hero::before,.va-hero::after{content:"";position:absolute;pointer-events:none}
+.va-hero::before{inset:0;background:radial-gradient(ellipse at 50% 35%,#fff99060,transparent 34%);animation:va-shine 4s ease-in-out infinite alternate}
+.va-hero::after{width:4px;height:4px;border-radius:50%;background:#fff4b0;left:50%;top:50%;box-shadow:-60px 20px 8px 2px #ffec8b,55px 45px 11px 3px #ffd496,80px 15px 2px 1px #ffe984,-40px 30px 3px #fff985,116px 74px 3px #ffb877,-127px 77px 2px #ffbd8a;animation:va-rising 4s ease infinite}
+@keyframes va-shine{to{opacity:.15}}
+@keyframes va-rising{0%{opacity:0;transform:translateY(25%)}25%{opacity:1}100%{transform:translate(12px,-84px);opacity:0}}
+#main .ms-play[data-ms="39"]{background:linear-gradient(180deg,#0c081ffc 1%,#120b27bb 35%,#100922de 94%),url("./vocab/archive.svg") center/cover}
+#main .va-stage{width:min(92%,760px);margin:auto;display:grid;gap:clamp(12px,2.5vh,22px);isolation:isolate}
+.va-banner,.va-lights,.va-actions,.va-tiles,.va-slots{display:flex;align-items:center;justify-content:center}
+.va-banner{gap:20px;font:600 13px/1.15 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#ffe4a8}
+.va-lights{gap:14px;min-height:40px}
+.va-lights i{display:block;width:17px;height:23px;position:relative;background:#382d46;border:1px solid #af7f60;border-radius:38% 38% 41% 41%;box-shadow:inset 0 0 0 2px #19072433}
+.va-lights i::before,.va-lights i::after{content:"";position:absolute;background:#bc8c5a;height:3px;width:10px;left:calc(50% - 5px);top:-3px;border-radius:2px}
+.va-lights i::after{top:auto;bottom:-3px}
+.va-lights b{display:block;width:44%;height:100%;border-inline:1px solid #fcb4687a;border-radius:42%;margin:auto}
+.va-lights i.va-lit{background:#6cffe1;box-shadow:0 0 19px #65ffbc85}
+.va-lights i.va-ember{background:#fd9884;box-shadow:0 0 16px #fd6b5159}
+.va-lights i.va-active{background:#fff7ba;box-shadow:0 0 16px #ffb542a6,inset 0 0 6px #ffb035;transform:scale(1.24);border-color:#ffdf8c}
+.va-clue{position:relative;background:linear-gradient(105deg,#edbc79 0%,#ffe6b8 5%,#fff0ce 44%,#ffdfa3 94%,#f0b971);color:#261533;border:2px solid #ffda9a;border-radius:14px;padding:clamp(21px,3vh,30px) 5%;text-wrap:balance;box-shadow:inset 0 0 0 5px #ffe9bc,inset 0 0 0 6px #a15942ab,0 14px 42px #16071f82;font:600 clamp(22px,3.1vw,32px)/1.28 Georgia,serif}
+.va-clue::before,.va-clue::after{content:"✦";position:absolute;left:calc(50% - 10px);top:-5px;color:#a45d2f;font:500 16px/18px serif;width:20px;background:#ffe5b4;border-radius:50%}
+.va-clue::after{top:auto;bottom:-5px}
+.va-pass0 .va-clue{font-size:clamp(34px,5vw,55px);letter-spacing:-.03em}
+.va-pass0 .va-clue div{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.va-clue small{display:block;font:700 11px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.14em;color:#834529;margin-bottom:5px}
+.va-clue strong{color:#7a3572}
+#main .va-stage button{display:inline-flex;align-items:center;justify-content:center;gap:12px;color:#fff8ed;min-height:48px;border-radius:14px;border:1px solid #c5a7d57a;background:linear-gradient(135deg,#3c2550,#201931);padding:10px 15px;line-height:1.25;font-family:var(--sans);font-size:17px;font-weight:580;box-shadow:inset 0 -3px 0 #1a102c55,0 5px 14px #0f041748;-webkit-tap-highlight-color:transparent}
+#main .va-stage .va-voice{min-height:42px;min-width:42px;border-radius:30px;padding:9px;color:#ffe1a5;font-size:12px}
+.va-options{display:grid;gap:12px}
+#main .va-options button{justify-content:start;text-align:left;min-height:62px;padding:13px 20px;font-size:clamp(17px,1.65vw,21px)}
+.va-options i{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid #ffc58075;color:#ffd599;background:#150b2a69;border-radius:10px 10px 15px 15px;font:630 15px/1 var(--mono)}
+#main .va-options button.va-right{background:linear-gradient(130deg,#164a45,#14403d);color:#e1fff1}
+.va-slots{gap:clamp(2px,.55vw,7px)}
+.va-slots span{width:min(7.05vw,47px);height:clamp(34px,6.3vh,62px);border-bottom:2px solid #ffcd80;border-radius:8px;background:#1c0f2fbe;display:grid;place-items:center;font:700 clamp(17px,4.9vw,30px)/1 var(--sans);color:#ffe3ab}
+.va-slots span.va-wrong{background:#602030;color:#fff2cf;border-color:#ffb598}
+.va-slots span.va-right{background:#18453e;color:#beffe1;border-color:#82f3ca}
+.va-tiles{gap:8px;flex-wrap:wrap;max-width:508px;margin:auto}
+#main .va-tiles button{min-height:52px;width:54px;padding:7px 0;font:650 22px/1 var(--sans);color:#351825;background:linear-gradient(#fff0c0,#f5c681);border-color:#fff7c8;border-radius:11px;box-shadow:inset 0 -4px #d48946,0 5px 8px #1a0b25ab}
+#main .va-tiles button:disabled{opacity:.55;box-shadow:none;color:#baa8bd;background:#271630;border:1px dashed #987b90}
+.va-actions{gap:9px;flex-wrap:wrap}
+#main .va-actions button{font-size:15px}
+#main .va-actions button[data-choice="0"]{background:#ffdf98;color:#27152a;border-color:#ffe5a1}
+#main .va-actions button:disabled{opacity:.52}
+#main .va-actions button[data-choice="1"]{background:#190b23;color:#fee4d2}
+#main .ms-play[data-result] .va-actions,#main .ms-play[data-result] .va-tiles{display:none}
+#main .va-stage button:enabled:active{transform:translateY(2px)}
+@media(hover:hover){#main .va-stage button:enabled:hover{border-color:#ffce70;filter:brightness(1.18);box-shadow:0 0 15px #ffb8564a}}
+@media(max-width:620px),(max-height:680px){
+  #main .va-stage{gap:12px;width:min(94%,650px)}
+  .va-banner{font-size:11px;letter-spacing:.03em;gap:12px}
+  .va-lights{gap:10px;min-height:31px}
+  .va-lights i{width:13px;height:18px}
+  .va-clue{font-size:clamp(18px,4.8vw,22px);padding:17px 15px}
+  .va-pass0 .va-clue{font-size:clamp(26px,7.6vw,35px)}
+  .va-pass0 .va-clue div{gap:9px}
+  .va-options{gap:9px}
+  #main .va-options button{padding:10px;min-height:52px;font-size:16px;gap:9px}
+  .va-tiles{gap:6px;max-width:346px}
+  #main .va-tiles button{width:clamp(42px,11.7vw,44px);min-height:45px;font-size:18px}
+  .va-actions{gap:5px}
+  #main .va-actions button{min-height:44px;padding:6px 9px;font-size:14px;border-radius:11px}
+}
+@media(max-width:355px){#main .va-actions button{font-size:13px;padding:5px 7px}.va-slots span{width:6.85vw}}

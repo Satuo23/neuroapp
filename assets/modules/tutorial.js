@@ -150,6 +150,16 @@ export function addTutorialCheck(host, game, mode, signal) {
       "Withhold the response",
       "Press Respond",
     ];
+  if (game.id === 11 && mode === "Aurora Sound")
+    example = ["On a Both beat, the horn plays twice and the bell once. Does that count?", "No, both must double", "Yes, either can double"];
+  if (game.id === 26)
+    example = ["Sun docked west. Where does Moon go on that route?", "East", "West"];
+  if (game.id === 30)
+    example = ["Which pair contains a broken link?", "Compass · temperature", "Clock · time"];
+  if (game.id === 34)
+    example = ["The ferry docked before the bell rang. Which happened first?", "The ferry docked", "The bell rang"];
+  if (game.id === 39)
+    example = ["The glass broke with one tap. Which word fits?", "Fragile", "Sturdy"];
   if (game.id === 40 && mode === "The Return")
     example = ["In Return, one koi gets a star and another gets a diamond. Which do you choose when they stop?", "The first koi with the star", "The second koi with the diamond"];
   const [question, correct, other] = example,

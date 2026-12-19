@@ -329,7 +329,10 @@ function metricDescription(id) {
   if (id === 31) return "Your record is the number of different accepted words in 60 seconds. Accuracy is the share of submissions accepted. Skipping keeps points and starts a fresh set.";
   if (id === 28) return "Accuracy for sightlines, orientation and remembered landings, plus time to choose a gate. Timing starts when the gates open for answers. Replaying a sequence adds to your decision time.";
   if (id === 40) return "The Return records which koi you choose and the time from when the fish stop to your choice. Guided walks have no accuracy score.";
-  if ([11, 35, 37, 39].includes(id))
+  if (id === 11) return "Aurora Sound scores your counts for each listening cue. Guided sessions score only the tone probes.";
+  if (id === 26) return "Correct routes after a rule change and while a rule stays in place.";
+  if (id === 39) return "Accuracy for matching, using and spelling each word. More difficult words return sooner.";
+  if ([35, 37].includes(id))
     return "Completion time, recorded probes and your own reflection or recall rating, where applicable.";
   if ([3, 4, 6, 9].includes(id))
     return "Hits, false alarms, misses, correct-response time and change across trials.";
@@ -372,6 +375,15 @@ function loadGameStyle(file) {
   return gameStyles.get(file);
 }
 let studio, parallax, observer;
+const missionFiles={11:"listen",26:"reversal",30:"semantic",34:"architect",39:"vocab"};
+async function loadMission(id){
+  const file=missionFiles[id];
+  const [scene,mod]=await Promise.all([
+    import("../missions/scene.js"), import("../missions/"+file+".js"),
+    loadGameStyle("missions/scene.css"),loadGameStyle("missions/"+file+".css")
+  ]);
+  return scene.makeScene(id,mod);
+}
 async function loadExpedition(id){
   const [view]=await Promise.all([import("../expeditions/view.js"), loadGameStyle("expeditions/view.css"),
     courses[id].attention ? loadGameStyle("expeditions/attention.css") : null]);
@@ -411,7 +423,7 @@ async function intro(id) {
       5: "Browsers cannot verify eye fixation. This exercise cannot measure a clinical visual field.",
       9: "Fatigue can change response times. Pause for a break or end a session whenever continuing would be uncomfortable.",
       8: "Only introduced interruptions are observed. Naturally occurring distraction is private.",
-      11: "This original listening exercise draws on Wells’ clinical technique. Sound identification is observable. Your experience of focusing is self-reported.",
+      11: "These scores reflect sound identification in this exercise. Device audio and background noise can affect the result.",
       13: "Headphones, playback hardware and individual hearing affect perceived position.",
       16: "Display refresh, input devices and audio latency affect timing.",
       22: "Prior mathematical knowledge contributes to performance.",
@@ -452,6 +464,16 @@ async function intro(id) {
       return shell(lead("STEADY OBSERVER","The pond could not load","Reconnect and try opening the game again.")+link("home","Browse games"),g.name,"exercise");
     }
     if(route!==requestedRoute)return;
+  }
+  let mission;
+  if (missionFiles[id]) {
+    const requestedRoute=route;
+    try {mission=await loadMission(id)}
+    catch {
+      if (route!==requestedRoute) return;
+      return shell(lead("CEREORA",g.name,"Reconnect and open the game again.")+link("home","Browse games"),g.name,"exercise");
+    }
+    if (route!==requestedRoute) return;
   }
   let expedition;
   if (courses[id]) {
@@ -506,6 +528,7 @@ async function intro(id) {
   connectPreviews(root);
   if (id === 28) parallax.preview(root);
   if (id === 40) observer.preview(root);
+  mission?.preview(root);
   if (expedition) expedition.connectBriefing(root,id);
   if (flight) flight.connectBriefing(root, hangar ? loadout(hangar,settings).ship : 0);
   if (hangar) root.querySelector(".game-details").insertAdjacentHTML("beforebegin",shortLink(id,hangar));
@@ -1471,7 +1494,7 @@ document.addEventListener("click", async (e) => {
       opt.assessment = assessment;
     }
     const checkAccess=accounts.user&&access().mode!=="preview";
-    if (!engine || race || checkAccess || voyages[id] || id === 16 || courses[id]) {
+    if (!engine || race || checkAccess || voyages[id] || id === 16 || courses[id] || missionFiles[id]) {
       const buttons = [...root.querySelectorAll("[data-start],[data-race]")];
       buttons.forEach(button => { button.disabled = true; });
       if ((games[id - 1].audio || opt.mode.includes("Auditory")) && settings.volume) void unlock();
@@ -1482,6 +1505,7 @@ document.addEventListener("click", async (e) => {
           catch(error){toast(error.message);return;}
         }
         await Promise.all([loadEngine(),loadField(id),
+          missionFiles[id] && (id!==11 || opt.mode==="Aurora Sound") ? loadMission(id).then(m=>{opt.mission=m}) : null,
           id === 16 ? loadFlightView() : null,courses[id] ? loadExpedition(id) : null]);
       } catch {
         toast("Game files could not load. Check your connection and try again.");

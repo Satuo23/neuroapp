@@ -1,0 +1,77 @@
+.sf-hero,.sf-board{
+  --sf-sky:url("./reversal/sky.svg");
+  --sf-ship:url("./reversal/ferry.svg");
+  --sf-isle:url("./reversal/harbour.svg");
+  position:relative;isolation:isolate;overflow:hidden;color:#f6fbff
+}
+.sf-hero{width:100%;height:100%;min-height:142px;background:var(--sf-sky) center/cover}
+.sf-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#06132c7a,transparent 32%)}
+.sf-hero .sf-ship{width:57%;position:absolute;left:9%;top:18%;transform:rotate(-7deg)}
+.sf-hero .sf-isle{width:32%;position:absolute;right:0;bottom:3%;transform:scaleX(-1)}
+.sf-ship,.sf-isle{display:block;pointer-events:none;filter:drop-shadow(0 7px 5px #13083177)}
+.sf-ship{aspect-ratio:420/250;background:var(--sf-ship) center/contain no-repeat;animation:sf-sail 4.3s infinite ease-in-out alternate}
+.sf-isle{aspect-ratio:344/380;background:var(--sf-isle) center/contain no-repeat}
+.sf-board{width:min(100%,940px);margin:auto;border:1px solid #99c9e046;border-radius:24px;background:#081532;font-family:var(--sans);box-shadow:0 8px 32px #0b082e80}
+.sf-log,.sf-readout,.sf-readout span,.sf-readout strong,.sf-load,.sf-tag,.sf-key{display:flex;align-items:center;justify-content:center}
+.sf-log{min-height:65px;gap:11px 22px;padding:9px 12px;background:linear-gradient(128deg,#0d2d4e,#121c3c);border-bottom:1px solid #a4eeff51}
+.sf-log small{letter-spacing:.14em;text-transform:uppercase;font:700 13px/1.1 var(--mono);color:#bbdefb}
+.sf-readout,.sf-fog{gap:15px;font:650 clamp(17px,2.4vw,22px)/1.1 var(--sans)}
+.sf-readout strong,.sf-readout span{gap:7px}
+.sf-readout b{font-size:1.2em;color:#b4d5f4}
+.sf-glyph{width:1.6em;height:1.6em;filter:drop-shadow(0 0 8px #ffdb6d6b)}
+.sf-log .sf-ok,.sf-log .sf-no{font-size:.92em;border-radius:14px;padding:.42em .74em;border:1px solid currentColor}
+.sf-log .sf-ok{color:#83ffe3;background:#083944}
+.sf-log .sf-no{color:#ffb2a6;background:#4b1938}
+.sf-stamp{width:1.15em;height:1.15em}
+#main .sf-fog button{font:inherit;padding:8px 13px;border-radius:13px;border:1px solid #a1dfff90;background:#183860;color:#e1f9ff;min-height:44px;cursor:pointer}
+.sf-fog [hidden]{display:none!important}
+.sf-fog span[data-sf-entry]{color:#ffda95}
+.sf-sky{position:relative;isolation:isolate;overflow:hidden;height:clamp(260px,min(45vw,44dvh),425px)}
+.sf-sky::before,.sf-sky::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-2;background:var(--sf-sky) center/cover}
+.sf-season-1 .sf-sky::before{filter:hue-rotate(46deg)}
+.sf-season-2 .sf-sky::before{filter:hue-rotate(-35deg)}
+.sf-season-3 .sf-sky::before{filter:hue-rotate(110deg) saturate(1.38)}
+.sf-sky::after{z-index:-1;background:linear-gradient(180deg,#01112f61,transparent 50%,#140d3730 66%,#030824e6 100%)}
+.sf-cloudy .sf-sky::after{background:linear-gradient(170deg,#2b397590,#dfebff96 58%,#1a224a 100%)}
+.sf-lanes{position:absolute;inset:0;width:100%;height:100%;stroke:#fff2ab;fill:none;filter:drop-shadow(0 0 4px #601823)}
+.sf-lanes path{vector-effect:non-scaling-stroke;stroke-width:2.5px;stroke-dasharray:5 8;animation:sf-lanes 2s infinite linear}
+.sf-ferry{position:absolute;left:50%;top:38%;width:clamp(112px,28%,255px);transform:translate(-50%,-50%);transition:left .86s ease-in-out,top .86s cubic-bezier(.19,-1,.6,1),width .8s;z-index:2;pointer-events:none}
+.sf-ferry .sf-ship{width:100%}
+.sf-load{position:absolute;left:50%;top:63%;gap:7px;transform:translate(-50%,-50%);color:white;z-index:2;background:#071733f7;box-shadow:0 4px 12px #10103860;border-radius:28px;border:1px solid #ffebaa94;padding:5px 16px 5px 9px;font:680 clamp(17px,2.5vw,21px)/1 var(--sans);pointer-events:none}
+#main .sf-sky .sf-port{
+  display:block;position:absolute;top:0;bottom:0;width:38%;padding:0;min-height:0;max-width:none;overflow:visible;
+  background:none;border:0;border-radius:20px;box-shadow:none;opacity:1;cursor:pointer;touch-action:manipulation;color:white;transform:none;filter:none
+}
+.sf-p0{left:0}.sf-p1{right:0}
+.sf-port .sf-isle{position:absolute;width:80%;max-width:260px;top:44%;left:50%;transform:translate(-50%,-50%);transition:filter .22s}
+.sf-p1 .sf-isle{transform:translate(-50%,-50%) scaleX(-1)}
+.sf-tag{width:94%;max-width:225px;min-height:54px;border:1px solid #fff2ba;border-radius:15px;background:linear-gradient(170deg,#fff1bd,#ffb65f);color:#0b1932;gap:9px;padding:4px 7px;font:740 clamp(17px,2.4vw,22px)/1 var(--sans);position:absolute;bottom:5%;left:50%;transform:translateX(-50%);box-shadow:0 4px 0 #894224,0 9px 15px #08103170}
+.sf-key{font:670 14px/1 var(--mono);width:25px;height:25px;border:1px solid #65331960;border-radius:8px}
+#main .sf-sky .sf-port:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+#main .sf-sky .sf-port:disabled{cursor:default}
+.sf-port:enabled:is(:focus-visible,:hover) .sf-tag{background:#fffbd3}
+.sf-port:enabled:is(:focus-visible,:hover) .sf-isle{filter:drop-shadow(0 0 14px #fff7b2)}
+.sf-port:enabled:active .sf-tag{bottom:4%;box-shadow:none}
+.sf-land .sf-tag.sf-ok{background:#86fadd;border-color:white;box-shadow:0 0 16px #20ffae}
+.sf-land .sf-tag.sf-no{background:#ffb7ac;border-color:white;box-shadow:none}
+.sf-land .sf-ferry{top:36%;width:17%}
+.sf-to0 .sf-ferry{left:28%;transform:translate(-50%,-50%) scaleX(-1)}
+.sf-to1 .sf-ferry{left:72%}
+.sf-to0 .sf-lanes path:last-child,.sf-to1 .sf-lanes path:first-child{opacity:.2}
+.sf-land .sf-lanes{stroke:#8efff2}
+@keyframes sf-lanes{to{stroke-dashoffset:-52}}
+@keyframes sf-sail{from{translate:0 -3%}to{translate:0 3%}}
+@media(max-width:620px){
+ .sf-log{flex-direction:column;gap:6px;padding:9px 5px;min-height:76px}.sf-log small{font-size:11px}
+ .sf-readout,.sf-fog{font-size:clamp(15px,4.5vw,20px);gap:clamp(6px,2vw,10px)}
+ .sf-readout span,.sf-readout strong{gap:4px}.sf-log strong{padding:6px 8px}
+ .sf-sky{height:clamp(230px,38dvh,320px)}
+ .sf-tag{min-height:48px;gap:5px}.sf-key{font-size:12px;width:21px;height:21px}
+ .sf-port .sf-isle{width:92%;top:48%}
+ .sf-ferry{top:30%}.sf-load{top:59%;font-size:15px;padding:6px 11px;gap:3px}
+ .sf-land .sf-ferry{top:40%;width:23%}
+ .sf-hero .sf-ship{top:13%;width:48%;left:15%}
+}
+@media(max-height:660px){.sf-sky{height:225px}.sf-ferry{width:clamp(102px,25%,180px);top:32%}.sf-port .sf-isle{max-width:170px;top:39%}.sf-land .sf-ferry{width:min(18%,98px)}.sf-tag{min-height:46px}}
+.sf-still *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.sf-hero *,.sf-board *{animation:none!important;transition:none!important}}

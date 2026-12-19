@@ -28,7 +28,7 @@ const prompts=[
   "Switch from letters back to odd and even numbers.",
   "Hold your focus through a longer watch for X.",
   "Switch between the large letter and the tiny letters inside it.",
-  "Move your attention between sounds in a guided session.",
+  "Count the double calls from the lighthouses as the listening cue changes.",
   "Listen for the small change in pitch between two tones.",
   "Put on headphones and locate the hidden sound.",
   "Compare two beats and listen for a change in rhythm.",
@@ -43,20 +43,20 @@ const prompts=[
   "Read a short passage and find its central idea.",
   "Watch for the rule change before you classify the next item.",
   "Use each hint to work out how the objects are sorted.",
-  "Follow the tones and switch channels when the pitch falls.",
+  "Read the test flight and route cargo when the harbours switch.",
   "Track shapes and tones together in a divided attention test.",
   "See through the scouts’ eyes and find the last spark they saw.",
   "Combine synonyms, opposites and context to evolve the core.",
-  "Connect the closest meanings in a web of words.",
+  "Connect related ideas and repair broken links across twelve constellations.",
   "Go on air for 60 seconds. Find three words per prompt.",
   "Follow a lead and pick the line that proves your theory.",
   "Read a full passage and test what you took away.",
-  "Rebuild a sentence or choose its clearest revision.",
+  "Build a sentence from tiles, fix its grammar or sharpen its meaning.",
   "Try a translation and compare it with a reference.",
   "Listen to a passage and pick out the details.",
   "Reduce a whole idea to a single clear sentence.",
   "Trace an argument and challenge its weakest claim.",
-  "Check your recall against the definition.",
+  "Match the meaning, complete the sentence and spell the word from memory.",
   "Follow the koi through the ripples and pick the right fish in The Return.",
   "Find the rule that completes the final row of tiles.",
   "Use what balances on each side to solve for the missing mass."
@@ -84,7 +84,7 @@ export function nextGames(s,c,plan,today=dayKey()){
   if(due)reserved.add(due);
   const byNovelty=(a,b)=>Number(seen.has(a))-Number(seen.has(b))||
     (c.gamesPlayed.get(a)?.runs||0)-(c.gamesPlayed.get(b)?.runs||0);
-  const pool=activeGames.map(g=>g.id).filter(id=>id!==39).sort(byNovelty);
+  const pool=activeGames.map(g=>g.id).sort(byNovelty);
   const [linked,caption]=skillMatch(s);
   const alternatives=[linked,...pairs[s.game],...pool.filter(i=>games[i-1].lab===games[s.game-1].lab),...pool];
   const skill=caption&&allowed(linked)?linked:alternatives.find(id=>allowed(id)&&!seen.has(id))||alternatives.find(allowed);

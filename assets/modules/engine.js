@@ -12,7 +12,6 @@ import { ghostHud } from "./race-view.js";
 import { buildTrial, shuffle } from "./trials.js";
 import { icon } from "./icons.js";
 import { unlock, stopAudio, tone, prepareVoices, accent } from "./sound.js";
-import { reviewPool } from "./content.js";
 let live = null,
   cancelCurrent = () => {};
 export const sessionActive = () => !!live;
@@ -70,6 +69,7 @@ export function launch(game, opt, host, onSave, onExit) {
         trials: S.trials,
         level: S.level,
       };
+      if (S.pendingDeck) write("vocabulary",S.pendingDeck);
       stopSession();
       onSave(s);
     };
@@ -90,8 +90,9 @@ export function launch(game, opt, host, onSave, onExit) {
   }
   const pond = game.id===40 && opt.mode==="The Return";
   const guided = game.id===40 && !pond;
-  const scene = pond ? opt.observer : game.id===28 ? opt.parallax : null;
-  const directions = guided ? "Follow three timed cues by the lake. You can add an optional observation after each cue or leave it blank." : game.how;
+  const mission = opt.mission;
+  const scene = mission || (pond ? opt.observer : game.id===28 ? opt.parallax : null);
+  const directions = mission ? mission.instructions(game,opt.mode) : game.id===11 ? "Follow the soundscape and count tones after each phase." : guided ? "Follow three timed cues by the lake. You can add an optional observation after each cue or leave it blank." : game.how;
   const theme = stageStyle(game.id);
   const titlebar = () => gameBar({game,opt},{screen:S.phase==="paused"?"Paused":S.phase==="ready"?"Ready":"Tutorial"});
   const goHome = () => {
@@ -181,7 +182,7 @@ export function launch(game, opt, host, onSave, onExit) {
       else exit();
     };
   };
-  const introHelp =
+  const introHelp = mission ? directions :
     {
       1: "A red word can be printed in blue ink. When the cue asks for ink colour, choose Blue.",
       2: opt.mode === "Compass" ? "For ← ← ↑ ← ←, choose Up. Use any arrow key, tap a direction, or swipe in that direction." : "For ← ← → ← ←, choose Right. The middle arrow determines the answer.",
@@ -195,8 +196,6 @@ export function launch(game, opt, host, onSave, onExit) {
       21: "Keep looking at the same location. Choose the two digits in the order they appeared.",
       27: "In combined trials, the correct answer includes both the visual shape and the presence or absence of a tone.",
       28: "Red walls block a scout’s view. Drag the board until the named scout is at the bottom to see their left and right. When the spark jumps, remember where that scout last saw it while awake. Tap a gate or use keys 1–3.",
-      30: "Choose the node most closely related to the central concept. Use the numbered nodes or keys 1–3. A new concept appears after each response review.",
-      39: "Write a definition in your own words. Rate recall after comparing the reference definition.",
     }[game.id] || (pond ? "Hold the koi with the star in mind. In Widen, find the koi that ripples twice. Switch to the diamond in Switch. In Return, stay with the first koi. Tap a fish or use its number when they stop." : directions);
   host.innerHTML =
     titlebar() +
@@ -207,7 +206,7 @@ export function launch(game, opt, host, onSave, onExit) {
     '">' +
     icon(lab.icon, 36) +
     "</span><h2>" +
-    (game.id === 4 ? "How to play Impulse Firewall" : pond ? "The Return" : guided ? esc(opt.mode) : game.ability) +
+    (game.id === 4 ? "How to play Impulse Firewall" : mission ? mission.title : pond ? "The Return" : guided ? esc(opt.mode) : game.ability) +
     "</h2>" +
     (game.id === 4 ? firewallGuide(opt.mode) + '<p>Practise one route and one block before starting the scored waves.</p>' :
       "<p>" + introHelp + "</p>") +
@@ -246,7 +245,7 @@ export function launch(game, opt, host, onSave, onExit) {
     S.streak = Math.max(0,Math.min(2,Number(last?.stairStreak)||0));
     S.level = opt.assessment ? 1 : Math.max(1,Math.min(7,Number(last?.level)||Number(settings.level)||1));
     S.total = practice
-      ? pond ? 4 : [7, 11, 23, 33, 35, 37, 39, 40].includes(game.id)
+      ? mission ? mission.practice : pond ? 4 : [7, 11, 23, 33, 35, 37, 39, 40].includes(game.id)
         ? 1
         : game.id === 27 || game.id === 28
           ? 3
@@ -254,17 +253,6 @@ export function launch(game, opt, host, onSave, onExit) {
       : totalFor(game.id, opt.mode);
     if (hasAudio && !audioRequired && Number(settings.volume) > 0) await unlock();
     if (!active()) return;
-    if (game.id === 39) {
-      S.total = Math.min(S.total, reviewPool(read("vocabulary", {})).length);
-      if (S.total === 0) {
-        host.innerHTML =
-          titlebar() +
-          '<section class="panel tutorial"><h2>Reviews are up to date</h2><p>Your next words become available at their scheduled review time.</p><button class="btn primary" data-back>Return to exercise</button></section>';
-        wireExit();
-        host.querySelector("[data-back]").onclick = exit;
-        return;
-      }
-    }
     if (!practice) {
       S.started = performance.now();
       S.paused = 0;
@@ -296,7 +284,7 @@ export function launch(game, opt, host, onSave, onExit) {
         ? opt.mode
         : totalFor(game.id, opt.mode) +
           " " +
-          (guided || [11, 37].includes(game.id) ? "phases" : "trials")) +
+          (guided || (!mission && [11, 37].includes(game.id)) ? "phases" : "trials")) +
       " · " +
       esc(opt.mode) +
       (guided ? ' · Guided walk' : ' · Scored session') + '</p><button class="btn primary" data-real>' +
@@ -375,7 +363,7 @@ export function launch(game, opt, host, onSave, onExit) {
     const ghostTrial = !S.practice && opt.ghost?.trials[S.index];
     if (ghostTrial) S.level = ghostTrial.level;
     S.beforeMemory = structuredClone(S.memory);
-    const t = buildTrial({
+    const t = (mission ? mission.trial : buildTrial)({
       id: game.id,
       mode: opt.mode,
       index: S.index,
@@ -386,12 +374,13 @@ export function launch(game, opt, host, onSave, onExit) {
       opt,
     });
     if (game.id === 4) S.beforeMemory.firewallWaves = S.memory.firewallWaves;
+    if (mission) S.beforeMemory = structuredClone(S.memory);
     if (pond) S.beforeMemory.pond = structuredClone(S.memory.pond);
     if (game.id === 28) S.beforeMemory.parallax = structuredClone(S.memory.parallax);
     if (game.id === 29) S.beforeMemory.reactorOrder = S.memory.reactorOrder;
     if (game.id === 32) S.beforeMemory.editionOrder = S.memory.editionOrder;
     const pacedGames = [1,8,10,15,23,24,26,27,29,30,33,34,36,38];
-    if (!S.practice && !opt.assessment && S.level>1 && pacedGames.includes(game.id) && !t.input && t.answer !== null && !t.auto) {
+    if (!S.practice && !opt.assessment && S.level>1 && !mission && pacedGames.includes(game.id) && !t.input && t.answer !== null && !t.auto) {
       const words=t.choices.join(" ").split(/\s+/).length;
       t.windowSeconds=ghostTrial?.windowSeconds ?? Math.ceil((9+words*.55)*(1.12-S.level*.085));
       t.auto=t.windowSeconds*1000;
@@ -484,7 +473,7 @@ export function launch(game, opt, host, onSave, onExit) {
       "</p>";
     wireExit();
     host.querySelector("[data-pause]").onclick = () => pause();
-    const area = host.querySelector(".arena, .ls-play, .ex-play, .px-play, .so-play"),
+    const area = host.querySelector(".arena, .ls-play, .ex-play, .px-play, .so-play, .ms-play"),
       msg = area.querySelector(".trialmessage"),
       response = area.querySelector("#responses"),
       written = area.querySelector("textarea");
@@ -552,7 +541,7 @@ export function launch(game, opt, host, onSave, onExit) {
         return;
       }
       const timedOut = i < 0 && (t.expired || t.windowSeconds);
-      const invalid = timedOut ? "" : t.validate?.();
+      const invalid = timedOut ? "" : t.validate?.(i);
       if (invalid) {
         msg.textContent = invalid;
         return;
@@ -594,6 +583,7 @@ export function launch(game, opt, host, onSave, onExit) {
         rec.expected = t.choices[t.answer];
         rec.recap = t.recap || t.word || t.prompt;
       }
+      if (mission && t.check && !ok) { rec.expected=t.word||t.target||t.explanation; rec.recap=t.prompt; }
       if (pond && t.lure>=0) rec.decoy = i===t.lure;
       if (t.condition === "Combined") {
         rec.visualCorrect = String(rec.choice).startsWith(t.shapeAnswer);
@@ -612,7 +602,10 @@ export function launch(game, opt, host, onSave, onExit) {
       t.onAnswer?.(ok, area);
       if (!hasAudio && !opt.assessment && ok!==null && game.id!==9) accent(ok?"hit":"miss",0,game.lab);
       t.onText?.(typed);
-      if (ok === false && t.word && !S.practice) {
+      if (mission?.schedule && !S.practice && !opt.assessment && !opt.ghost) {
+        const deck=mission.schedule(S.pendingDeck || read("vocabulary",{}),t,rec,S);
+        if (deck) S.pendingDeck=deck;
+      } else if (!mission && ok === false && t.word && !S.practice) {
         const deck = read("vocabulary", {});
         deck[t.word] = { ...deck[t.word], due: Date.now(), days: 0 };
         write("vocabulary", deck);
@@ -842,7 +835,7 @@ export function launch(game, opt, host, onSave, onExit) {
         if (earlyPress && event.detail > 0) event.stopPropagation();
       }, true);
     }
-    if (!pond && !t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
+    if ((!mission || game.id===26) && !pond && !t.input && (t.choices.length === 2 || (!t.check && t.choices.length > 2))) {
       const buttons = [...response.querySelectorAll("[data-choice]")];
       bindChoiceControls(area, buttons, () => alive() && ready && !response.hidden, controller.signal, {tapOnRelease:!!expedition, compass:t.compass});
     }
@@ -864,7 +857,8 @@ export function launch(game, opt, host, onSave, onExit) {
           ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)
         )
           return;
-        let i = +e.key - 1;
+        if (t.noShortcuts || (t.keyOffset===0 && !/^[0-9]$/.test(e.key))) return;
+        let i = +e.key - (t.keyOffset ?? 1);
         if (e.key === " " && e.target.closest(".orb")) return;
         if (e.key === " " && t.choices.length === 1) i = 0;
         if (Number.isInteger(i) && i >= 0 && i < t.choices.length) {
@@ -884,7 +878,7 @@ export function launch(game, opt, host, onSave, onExit) {
     if (audioRequired) window.addEventListener("nf-audio-interrupted", () => {
       if (alive() && S.phase === "trial") pause();
     }, {signal:controller.signal});
-    if (scene) scene.connect(view,t);
+    if (scene) scene.connect(view,t,S);
     else if (t.setup) t.setup(view);
     else view.ready();
   }

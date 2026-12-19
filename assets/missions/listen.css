@@ -1,0 +1,171 @@
+/* Twin headlands light up for the requested source, never the actual calls. */
+.au-hero,.au-stage {
+  --au-cold:#8bfff2;
+  --au-warm:#ffda93;
+  --au-ink:#071a30;
+  --au-silver:#ddedff;
+  --au-dim:#9ebed6;
+  --au-sky:#102743;
+  color:var(--au-silver);
+  isolation:isolate;
+}
+.au-hero {
+  width:100%;
+  position:relative;
+  display:grid;
+  align-items:center;
+  min-height:120px;
+  height:100%;
+  overflow:hidden;
+  background:linear-gradient(#081237,#112953 38%,#246287 60%,#031831 81%);
+  border-radius:22px;
+}
+.au-hero::after {
+  position:absolute;content:"";inset:0;pointer-events:none;
+  box-shadow:inset 0 0 42px #08174391;
+}
+.au-coast {
+  display:block;width:100%;height:100%;
+  overflow:hidden;
+}
+.au-hero .au-coast {height:auto;aspect-ratio:2.4/1;max-height:100%}
+.au-aurora {animation:au-drift 13s ease-in-out infinite alternate}
+.au-current {animation:au-shimmer 3s ease-in-out infinite alternate}
+.au-ray {transform-origin:0px 103px;animation:au-rotate 6s ease-in-out infinite alternate}
+.au-tower-1 .au-ray {animation-delay:-3s}
+.au-stage[data-cue="0"] .au-tower-1 .au-glow,
+.au-stage[data-cue="1"] .au-tower-0 .au-glow{opacity:.035}
+.au-sounding .au-ray{animation:none}
+@keyframes au-drift {from{transform:translateX(-26px);opacity:.73}to{transform:translateX(26px);opacity:1}}
+@keyframes au-shimmer {from{transform:translateX(-8px);opacity:.53}to{transform:translateX(8px);opacity:1}}
+@keyframes au-rotate {from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.au-stage {
+  width:min(100%,960px);
+  margin-inline:auto;
+  text-align:center;
+  container-type:inline-size;
+  font-family:var(--sans);
+}
+.au-panorama {
+  position:relative;
+  width:100%;
+  height:clamp(135px,min(36dvh,37cqw),346px);
+  overflow:hidden;
+  border-radius:21px;
+  background:#143356;
+  border:1px solid #86d5ff40;
+  box-shadow:0 10px 28px #02081555;
+}
+#main .au-stage button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:46px;
+  height:auto;
+  padding:8px 15px;
+  border-radius:14px;
+  cursor:pointer;
+  background:var(--au-ink);
+  color:white;
+  border:1px solid #72b4d687;
+  font:640 16px/1.1 var(--sans);
+  box-shadow:none;
+  touch-action:manipulation;
+}
+#main .au-stage button:disabled{cursor:default;opacity:1}
+#main .au-stage button:focus-visible {outline:3px solid #fff;outline-offset:3px}
+#main .au-stage button.au-sample {
+  position:absolute;bottom:6%;left:18%;transform:translateX(-50%);
+  background:#051933ed;
+  min-height:44px;
+  white-space:nowrap;
+  font-size:clamp(12px,2.95cqw,16px);
+  padding:6px clamp(6px,2.2cqw,18px);
+  gap:5px;
+  color:var(--au-cold);
+  border-color:currentColor;
+}
+#main .au-stage button.au-sample[data-sample="1"]{left:82%;color:var(--au-warm)}
+#main .au-stage[data-cue="0"] [data-sample="0"],
+#main .au-stage[data-cue="1"] [data-sample="1"],
+#main .au-stage[data-cue="2"] [data-sample]{box-shadow:0 0 18px -4px currentColor}
+#main .au-stage[data-cue="0"] [data-sample="1"],
+#main .au-stage[data-cue="1"] [data-sample="0"] {border-color:#aad5ff63;color:#ccdcee}
+.au-beats {
+  margin:clamp(8px,1.6dvh,18px) auto;
+  width:min(100%,660px);display:flex;gap:clamp(4px,1cqw,10px);
+}
+.au-beats span {
+  --au-tone:var(--au-cold);
+  flex:1 1 0;display:grid;align-items:center;justify-items:center;
+  gap:3px;background:#0b203adb;color:var(--au-tone);
+  border:1px solid #adcfff38;
+  border-radius:12px;
+  padding:8px 1px;
+  font:600 clamp(12px,3.5cqw,16px)/1.1 var(--sans);
+}
+.au-beats [data-who="1"] {--au-tone:var(--au-warm)}
+.au-beats [data-who="2"] {--au-tone:#e3cbff}
+.au-beats i {font:600 .85em/1.1 var(--mono);color:var(--au-dim);white-space:nowrap}
+.au-beats span.au-on,.au-beats span.au-match {
+  border-color:var(--au-tone);
+  box-shadow:0 0 19px -8px var(--au-tone);
+  background:var(--au-tone);color:#051a36;
+}
+.au-beats .au-on i,.au-beats .au-match i {color:inherit}
+.au-console {
+  display:flex;
+  align-items:center;justify-content:center;flex-direction:column;
+  gap:7px;
+  min-height:81px;
+}
+#main .au-stage button[data-listen] {
+  border-color:#ceffff;
+  min-height:50px;
+  background:linear-gradient(180deg,#c4fff8,#7cf0db);
+  color:#082936;
+  width:min(95%,300px);
+  box-shadow:inset 0 -4px #119d9b52,0 4px 23px #19e9cf21;
+}
+.au-now {font:530 clamp(13px,3.5cqw,16px)/1.3 var(--sans);color:#c4e6fa}
+.au-sounding .au-now{font-size:clamp(19px,5cqw,26px);color:white;font-weight:700}
+.au-answers {display:flex;gap:clamp(3px,.8cqw,9px);width:min(100%,540px);justify-content:center}
+#main .au-stage [hidden]{display:none!important}
+#main .au-stage .au-answers button {
+  flex:1 1 0;
+  padding:0;min-width:0;max-width:80px;
+  min-height:clamp(48px,7dvh,65px);
+  background:linear-gradient(154deg,#1a3c5f,#102843);
+  font:700 clamp(20px,5cqw,26px)/1 var(--sans);
+}
+#main .au-stage.au-reviewed .au-answers{display:none}
+.au-reviewed .au-console{min-height:0}
+.au-reviewed .au-beats i{font-size:clamp(10px,2.82cqw,14px);letter-spacing:-.05em}
+@media(hover:hover) {
+  #main .au-stage button:not(:disabled):hover{filter:brightness(1.19);border-color:#fff}
+}
+@container(max-width:450px) {
+  #main .au-stage button.au-sample{bottom:4%;min-height:43px;padding-inline:6px}
+  .au-sample svg {width:15px;height:15px}
+  .au-beats span{border-radius:8px}
+  .au-panorama {border-radius:16px}
+  #main .au-stage .au-answers button{border-radius:10px}
+}
+@media(max-height:670px) {
+  .au-panorama{height:clamp(111px,23dvh,145px)}
+  .au-console{min-height:73px}
+  .au-beats{margin-block:7px}
+  .au-beats span{padding-block:5px}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .au-stage{display:grid;grid-template-columns:45% 53%;gap:2%;align-items:center}
+  .au-panorama{grid-row:1/3;height:100%;min-height:130px}
+  .au-beats{margin-block:5px}
+  .au-beats span{font-size:13px;padding:4px 1px}
+  #main .au-stage button.au-sample{font-size:12px;bottom:4%;padding-inline:6px;min-height:40px}
+  .au-sample svg{width:14px}
+  .au-console{margin:3px 0}
+  .au-now{font-size:13px}
+  .au-reviewed .au-beats i{font-size:11px}
+}
+.au-still .au-coast *{animation:none}
+@media(prefers-reduced-motion:reduce){.au-coast *{animation:none}}
+@media(forced-colors:active){.au-beats .au-on{outline:3px solid Highlight}}

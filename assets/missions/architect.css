@@ -1,0 +1,83 @@
+/* Skyline Studio */
+.arc34-poster,.arc34-city{width:100%;height:100%;display:block;overflow:hidden}
+.arc34-poster .arc34-city{object-position:65% center}
+.arc34-wrap{
+  --arc-glass:#16233f;--arc-border:#b7d7ff4d;--arc-glow:#98f1fa;
+  width:min(850px,94vw);margin:auto;display:grid;gap:clamp(10px,1.65vh,18px);text-align:left;
+}
+.arc34-view{
+  overflow:hidden;isolation:isolate;position:relative;border-radius:23px;box-shadow:0 20px 45px #0a051842;
+  height:clamp(123px,20dvh,238px);border:1px solid #f1bcff50;
+}
+.arc34-view .arc34-city{position:absolute;inset:0}
+.arc34-view::after{content:"";inset:0;position:absolute;background:linear-gradient(to right,#10193573,transparent 22% 78%,#10193573);pointer-events:none}
+.arc34-track{stroke-dasharray:840;stroke-dashoffset:840;transition:stroke-dashoffset .38s ease-out}
+.arc34-train{transform:translateX(-120px)}
+.arc34-poster .arc34-train{animation:arc34-rail 10s linear infinite;animation-delay:-4s}
+.arc34-complete .arc34-train{animation:arc34-rail 3s linear both}
+.arc34-complete .arc34-track,.arc34-poster .arc34-track{stroke-dashoffset:0!important}
+.arc34-repair .arc34-track{stroke:#ffa598}
+@keyframes arc34-rail{0%{transform:translateX(-120px)}100%{transform:translateX(856px)}}
+.arc34-brief{display:grid;gap:7px;color:#fbfcff;text-align:center;text-wrap:balance;position:relative}
+.arc34-brief strong{font:610 clamp(17px,2vw,23px)/1.32 var(--sans);letter-spacing:-.015em;max-width:59ch;justify-self:center}
+.arc34-brief span{font:540 clamp(14px,1.25vw,17px)/1.36 var(--sans);color:#ffcfaa}
+.arc34-gap{display:inline-grid;place-items:center;vertical-align:middle;min-width:2.5em;padding:.27em .7em;background:#0b142a99;border:1px solid #9adbf066;border-bottom:2px solid var(--arc-glow);color:var(--arc-glow);font:640 .75em/1 var(--mono);border-radius:7px}
+.arc34-line,.arc34-bank,.arc34-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.arc34-line{background:linear-gradient(165deg,#0a1329c4,#132239b0);border:1px solid #819cb250;padding:13px 12px;border-radius:19px;box-shadow:0 3px 14px #030a1e35 inset}
+.arc34-slot{flex:1;min-width:36px;height:46px;max-width:170px;display:grid;place-items:center;border-radius:12px;border:1px dashed #b9d5ed53;color:#a0bfd9;font:570 14px var(--mono)}
+.arc34-line .arc34-slot:first-of-type{border-color:#ffcd97;background:#ff9d4a10;color:#ffdbb6}
+#main .arc34-wrap .arc34-btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;background:linear-gradient(165deg,#223557,#182942);
+  box-shadow:inset 0 1px #ffffff17,0 2px 0 #02081880;color:#fafbff;border-radius:15px;min-height:51px;padding:10px 15px;
+  border:1px solid var(--arc-border);font:570 clamp(16px,1.4vw,19px)/1.32 var(--sans);transition:background .16s,transform .16s;
+  overflow-wrap:anywhere;min-width:0;max-width:100%;touch-action:manipulation;
+}
+#main .arc34-btn small{flex:none;display:grid;place-items:center;min-width:23px;height:23px;color:#bce5ff;background:#0f1930;border-radius:7px;font:580 13px var(--mono)}
+#main .arc34-wrap .arc34-btn:active:not(:disabled){transform:translateY(2px)}
+#main .arc34-wrap .arc34-placed{background:linear-gradient(#215269,#173653);border:1px solid #6dc1dbbd;color:#e7fffc;min-height:46px;padding:8px 12px;animation:arc34-pop .19s ease-out}
+@keyframes arc34-pop{from{opacity:.7;transform:translateY(4px)}}
+#main .arc34-wrap .arc34-placed::after{content:"×";font:18px/1 var(--sans);color:#b7ebff}
+#main .arc34-wrap .arc34-placed:disabled::after{display:none}
+#main .arc34-wrap .arc34-bank button{flex:1 0 auto;min-height:53px}
+#main .arc34-wrap .arc34-bank button:disabled{opacity:.43;background:#101c34;border-color:#7586ab63;box-shadow:none}
+#main .arc34-wrap .arc34-controls button{min-height:48px;font-size:16px;background:#10213d;border-color:#abcfff65;padding:9px 20px}
+#main .arc34-wrap .arc34-controls .arc34-check{background:linear-gradient(#ffe8ce,#ffbb84);color:#241f38;border-color:#ffe1c7;font-weight:720}
+#main .arc34-wrap .arc34-controls button:disabled{opacity:.46}
+.arc34-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+#main .arc34-wrap .arc34-options button{min-height:75px;justify-content:flex-start;padding:14px 18px}
+#main .arc34-wrap .arc34-pairs button{min-height:66px;justify-content:center}
+#main .arc34-wrap .arc34-options .arc34-right,.arc34-complete .arc34-line{background:#114740;border-color:#8dffcb}
+#main .arc34-wrap .arc34-options .arc34-wrong,.arc34-repair .arc34-line{background:#48263d;border-color:#ffb4b5}
+.arc34-repair .arc34-controls,.arc34-complete .arc34-controls,.arc34-repair .arc34-bank,.arc34-complete .arc34-bank{display:none}
+@media(hover:hover){
+  #main .arc34-wrap button.arc34-btn:not(:disabled):hover{border-color:#9dedff;box-shadow:0 2px 12px #64e9ff30;transform:translateY(-2px)}
+}
+@media(max-width:700px){
+  .arc34-view{height:clamp(92px,16.5dvh,177px);border-radius:16px}
+  .arc34-brief strong{font-size:clamp(16px,4.3vw,19px)}
+  .arc34-brief,.arc34-line,.arc34-bank,.arc34-controls{gap:6px}
+  .arc34-line{padding:8px}
+  .arc34-slot{height:43px;min-width:30px}
+  #main .arc34-wrap button.arc34-btn{border-radius:11px;min-height:45px;padding:7px 10px;gap:6px;font-size:15px}
+  #main .arc34-wrap .arc34-bank button{min-height:45px}
+  #main .arc34-wrap .arc34-placed{padding:7px 8px;min-height:43px}
+  .arc34-options{gap:7px;grid-template-columns:minmax(0,1fr)}
+  #main .arc34-wrap .arc34-options button{min-height:48px;padding:8px 11px;gap:10px}
+  .arc34-options.arc34-pairs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #main .arc34-wrap .arc34-pairs button{font-size:clamp(13px,3.6vw,16px);min-height:55px;gap:5px;padding:6px}
+  #main .arc34-wrap .arc34-controls button{padding:8px 11px;font-size:15px}
+  #main .arc34-btn small{min-width:18px;height:20px;font-size:11px}
+}
+@media(max-height:680px){
+  .arc34-wrap{gap:8px}
+  .arc34-view{height:clamp(76px,13.2dvh,92px)}
+  .arc34-view .arc34-city{left:50%;transform:translateX(-50%);width:auto;min-width:295px;max-width:100%;position:relative}
+  .arc34-view{background:linear-gradient(#351d76,#e17494 64%,#131c41 80%)}
+}
+@media(min-aspect-ratio:1/1) and (max-height:540px){
+  .arc34-view{display:none}
+  .arc34-brief strong{font-size:16px}
+  .arc34-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #main .arc34-wrap .arc34-options button{min-height:45px;padding:6px 10px;font-size:14px}
+}
+@media(forced-colors:active){.arc34-right{outline:3px solid Highlight}.arc34-wrong{outline:2px dashed CanvasText}}
