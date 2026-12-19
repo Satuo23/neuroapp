@@ -1,0 +1,81 @@
+name: Verify Cereora release c61776407612
+on:
+  push:
+    branches: ['qa/live-c61776407612']
+permissions: {}
+jobs:
+  compare:
+    name: Check public release and game files
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare live Cereora with c61776407612
+        shell: python
+        run: |
+          import hashlib
+          import http.client
+          import json
+          import re
+          import sys
+          
+          expected = "c61776407612"
+          files = {
+              "/offline-files.js": "deb286183fabf9728c4842cba46842772b2e06eeb760acb8e98519fbc31e2c70",
+              "/assets/start.js": "790395b9d912b46cb7b2c67d795096f51b74a9269cb10c3aeea06ee77002bde1",
+              "/assets/modules/app.js": "66dc6b6962d329217a360932439c0a0f5cd44399506b861703266ea07ed4bf92",
+              "/assets/modules/engine.js": "ba115f1634cbbf3a87ebc55871e0bdcf247e67a8d5ac1da0ea691d7d2832e661",
+              "/assets/fluency/studio.js": "d9bda22397c3d4d0e5fed5e1d78e6805230768ee725085498707d5544ab6f1e1",
+              "/assets/progress.js": "f8543b81b92b60f49e9641c8ebf3ef5783783e02b462c2722a365dee6cee0bb6",
+              "/assets/observer/view.js": "4e433c4f1ec2aa9948d80301fa0cd13ac80e830d1182bffb6ef10d5d33b640bd",
+              "/assets/observer/pond.css": "96c7e4afc1bb3a161e9972d88205b71f16e84e4fee68e54781eaa98ceccef914",
+              "/assets/parallax/view.js": "3f17944795942c102e1dce7c118b6ae6a5ba0f86578cd578c718b603f348bb62",
+              "/assets/missions/scene.js": "978950547efc9fc373188af43ac9e39d1cff412b6b4ca2552508744761c4b6c4",
+              "/assets/missions/listen.js": "1a2973bbbcb74cbf5dbf9b96acf39c4699187252863d71413c5316791ceddcb7",
+              "/assets/missions/reversal.js": "7b13bf00b3f815e3fb9f54819133758376e7c6dabf02421b75c5f0e5b6463ea1",
+              "/assets/missions/semantic.js": "75db893b14b94794cd62b99974dbb7928be8ad149e771c861a2fa5056cc44f69",
+              "/assets/missions/architect.js": "b3b0f23491b1fb8dce806e886c210111f0c744affa02f1f9f68d294ddef36167",
+              "/assets/missions/vocab.js": "fa117e529b46cd37c67859eeccf898df102008a3e7a4fd9941a36a02dcbf8055",
+          }
+          failed = []
+          def check(path, expected_hash=None):
+              conn = http.client.HTTPSConnection("cereora.com", timeout=12)
+              try:
+                  conn.request("GET", path, headers={"Cache-Control": "no-cache"})
+                  response = conn.getresponse()
+                  data = response.read(2_000_000)
+                  if response.status != 200:
+                      print(path, "HTTP", response.status)
+                      return False
+                  if path == "/cereora-runtime/status":
+                      status = json.loads(data)
+                      rev = status.get("release", "")
+                      valid = bool(re.fullmatch("[0-9a-f]{12}", rev))
+                      print(path, response.status, "live release", rev if valid else "unknown")
+                      return status.get("app") == "Cereora" and status.get("mode") == "live" and rev == expected
+                  rev = response.getheader("X-Cereora-Release", "")
+                  matches = (hashlib.sha256(data).hexdigest() == expected_hash if expected_hash
+                             else b"<title>Cognitive Lab" in data and b"assets/start.js" in data)
+                  shown = rev if re.fullmatch("[0-9a-f]{12}", rev) else "absent"
+                  print(path, response.status, "release", shown, "content matches", matches)
+                  return matches and (not rev or rev == expected)
+              except (OSError, ValueError, TypeError, AttributeError, http.client.HTTPException) as exc:
+                  print(path, type(exc).__name__)
+                  return False
+              finally:
+                  conn.close()
+          
+          status_path = "/cereora-runtime/status"
+          if not check(status_path):
+              failed.append(status_path)
+          if not check("/"):
+              failed.append("/")
+              if len(failed) == 2:
+                  sys.exit("Release and homepage checks both failed.")
+          for path, digest in files.items():
+              if not check(path, digest):
+                  failed.append(path)
+              if len(failed) >= 3:
+                  break
+          if failed:
+              sys.exit("Failed checks: " + ", ".join(failed))
+          print("Verified", expected, "on the live homepage, release endpoint and", len(files), "files.")
