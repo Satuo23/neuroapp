@@ -1,0 +1,118 @@
+name: QA Cereora verifier (no deployment)
+on:
+  push:
+    branches: [qa/reusable-cereora-verifier]
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Candidate tests (not deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate exact commit
+        env:
+          TARGET: 5785517f8389c22eff77c7125043ccc139b8975f
+          BASE: 0f58e5d2ae16248975dd6f027d98716e0f857067
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]
+          [[ -z "$BASE" || "$BASE" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: 5785517f8389c22eff77c7125043ccc139b8975f
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Match cPanel candidate checks
+        env:
+          TARGET: 5785517f8389c22eff77c7125043ccc139b8975f
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          timeout 120s env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" LANG=C \
+            NF_BILLING_MODE=preview DATA_DIR="$scratch/test-data" bash -euc '
+              for f in server.mjs commerce.mjs mine.mjs rift.mjs sqlite-rooms.mjs scripts/cpanel-app.cjs; do
+                node --check "$f"
+              done
+              node scripts/update-offline.mjs --check
+              node --test --test-concurrency=1 --test-timeout=90000
+            '
+      - name: Candidate outcome
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          echo "Candidate tests: $RESULT. This job never deploys or verifies production." >> "$GITHUB_STEP_SUMMARY"
+  public:
+    name: Verify public deployment
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout verifier from workflow revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: verifier
+          persist-credentials: false
+      - name: Checkout target objects (do not execute target code here)
+        uses: actions/checkout@v4
+        with:
+          ref: 5785517f8389c22eff77c7125043ccc139b8975f
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - name: Run verifier regression tests
+        run: python3 -m unittest discover -s verifier/test -p 'test_verify_cereora.py' -v
+      - name: Reproduce all 19 historical asset checksums from Git
+        run: |
+          set -euo pipefail
+          python3 verifier/scripts/verify-cereora.py --repo candidate --commit 5785517f8389c22eff77c7125043ccc139b8975f --manifest-only --report-dir historical-report
+          git -C candidate show 82a94a2fef0f76f4bd74e6233f27c2fad9efbd61:.github/workflows/verify-cereora-5785517f8389.yml > historical.yml
+          python3 - <<'PYQA'
+          import json, re
+          from pathlib import Path
+          old = dict(re.findall(r'"(/[^"]+)": "([a-f0-9]{64})"', Path("historical.yml").read_text()))
+          new = {x["path"]: x.get("sha256") for x in json.loads(Path("historical-report/manifest.json").read_text())["checks"]}
+          assert len(old) == 19, len(old)
+          for path, digest in old.items():
+              assert new.get(path) == digest, path
+          print(f"Historical checksum parity: {len(old)}/19; generated release scope: {len(new)} paths")
+          with open(__import__('os').environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              print(f"Historical checksum parity: {len(old)}/19; generated release scope: {len(new)} paths.", file=f)
+          PYQA
+      - name: Generate expectations and poll production
+        env:
+          TARGET: 5785517f8389c22eff77c7125043ccc139b8975f
+          BASE: 0f58e5d2ae16248975dd6f027d98716e0f857067
+          SCOPE: release
+          MINUTES: 4
+        run: |
+          set -euo pipefail
+          args=(--repo candidate --commit "$TARGET" --scope "$SCOPE" --wait "$((MINUTES*60))" --report-dir verification-report)
+          if [[ -n "$BASE" ]]; then args+=(--base "$BASE"); fi
+          python3 verifier/scripts/verify-cereora.py "${args[@]}"
+      - name: Public result summary
+        if: always()
+        run: |
+          if [[ -f verification-report/result.json ]]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat verification-report/result.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'PUBLIC NOT VERIFIED — verifier did not complete.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cereora-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification-report/
+            historical-report/
+          if-no-files-found: warn
+          retention-days: 14
