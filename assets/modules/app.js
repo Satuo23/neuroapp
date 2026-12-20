@@ -523,6 +523,7 @@ async function intro(id) {
     root.querySelector("#mode").disabled=true;
     root.querySelector(".entry-play").insertAdjacentHTML("beforebegin",'<p class="note">Baseline assessment · Fixed mode and starting level</p>');
   }
+  if(id===20&&!baseline)root.querySelector(".entry-play").insertAdjacentHTML("afterend",'<a class="btn secondary" href="#/mimic">Play The Mimic '+icon("arrow",16)+'</a>');
   if(!baseline && !g.audio && !auditory)score(g.lab);
   const hangar = [4,16].includes(id) && !baseline ? fleet(career(history())) : null;
   connectPreviews(root);
@@ -1011,6 +1012,21 @@ function membership(part) {
 }
 let stopEvent, eventCSS;
 const duelStyles=new Map();
+async function openMimic(){
+  if(!canPlay(20))return membership();
+  const controller=new AbortController(),signal=controller.signal;
+  stopEvent=()=>controller.abort();
+  document.body.classList.remove("workspace-home");
+  root.innerHTML='<p role="status">Waking the scanner…</p>';
+  try{
+    const m=await import("../mimic/game.js");
+    if(!signal.aborted)await m.enter(root,signal,route,loadGameStyle);
+  }catch(err){
+    if(signal.aborted)return;
+    console.error(err);
+    shell('<p role="status">The Mimic could not load. Reconnect or open Classic Scanner.</p>'+link("exercise/20/classic","Classic Scanner"),"Neural Scanner");
+  }
+}
 async function duel(page,part){
   const title=duelNames[page];
   const controller=new AbortController();
@@ -1124,6 +1140,7 @@ function render() {
   else if(Object.hasOwn(duelNames,page))duel(page,part);
   else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);
+  else if (page==="mimic"||route==="exercise/20") openMimic();
   else if (page === "exercise") intro(Number(part));
   else if (page === "universe") openUniverse(part);
   else if (page === "hangar") openHangar(part);

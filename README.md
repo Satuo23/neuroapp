@@ -24,6 +24,16 @@ node server.mjs
 
 Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
 
+## Neural Scanner · The Mimic
+
+Open [The Mimic](https://cereora.com/cereora-runtime/mimic) or choose **Neural Scanner** in the lab. Classic Scanner remains available from the title screen and at `/#/exercise/20/classic`.
+
+Watch for the exact order of three symbols. Press **1** for Present or **2** for Absent. Watch each row separately when two channels appear. Press **X** to inspect one pulse for one energy, or **B** to risk two energy for a chance to gain three. Press **Esc** to pause. The game saves each decision.
+
+Each of the five encounters has three opening scans and three boss calls. Get at least two boss calls right and finish with energy to collect a specimen. The fingerprint uses up to 96 recent campaign decisions to choose decoys. It shows your misses, false alarms and median time on correct, unassisted calls. Each complete set of six goes into training history under **The Mimic**.
+
+Find your specimens in **Hangar → Neural Reactor**. Defeat The Mirror to open Bay 07 and inspect Omega. Flying the ship still requires the 40 fragments earned across the lab.
+
 ## DRAW OR DIE! · Stage 3 · Chaos Circuit
 
 Pick **Draw & race** for rotating Architects or **Sprint** to start on a ready-made track. The selection applies to Invite friends, Quick match and Race bots. Quick match pairs players in the same mode. A shared link joins the host’s mode and world. In Quick match the first player sets the world. Pick Neon Tokyo, Solar Storm, Frozen Europa or The Singularity. Each has its own Sprint course. Europa has longer jumps and less grip.

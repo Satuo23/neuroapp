@@ -12,6 +12,7 @@ export const endings = ["Cold case","Under seal","Front page"];
 export const monthKey=(date=new Date())=>date.getUTCFullYear()*12+date.getUTCMonth();
 export const heistMilestones=[0,160,480,1050,1900,3000];
 export const newSave = {
+  mimic:()=>({at:0,cleared:0,best:[0,0,0,0,0],recent:[],run:null}),
   mine:()=>({at:0,kept:0,broken:0,hero:0,gold:false,games:0,wins:0,best:0,totals:Array(6).fill(0),recent:[]}),
   heist:()=>({at:0,xp:0,runs:0,wins:0,best:0,collection:0,recent:[],site:0,style:0}),
   prix:()=>({at:0,season:monthKey(),scores:Array(5).fill(0),wins:Array(5).fill(0),medals:[],splits:Array(15).fill(0)}),
@@ -27,6 +28,17 @@ export function validAdventure(key,v){
   if(key==="mine"&&!Object.hasOwn(v,"kept")&&!Object.hasOwn(v,"broken"))v={...v,kept:0,broken:0};
   const keys=Object.keys(newSave[key]());
   if(Object.keys(v).length!==keys.length||!keys.every(k=>Object.hasOwn(v,k))||!bounded(v.at,8640000000000000))return false;
+  if(key==="mimic"){
+    const event=e=>Array.isArray(e)&&e.length===8&&e.every((n,i)=>bounded(n,[5,15,15,1,1,3600000,1,6][i]))&&e[1]!==e[2];
+    if(!bounded(v.cleared,5)||!Array.isArray(v.best)||v.best.length!==5||
+      !v.best.every((n,i)=>bounded(n,6)&&(i<v.cleared?n>=2:n===0))||
+      !Array.isArray(v.recent)||v.recent.length>96||!v.recent.every(event))return false;
+    const r=v.run;
+    return r===null||!!r&&typeof r==="object"&&Object.keys(r).length===7&&
+      bounded(r.level,Math.min(v.cleared+1,5))&&r.level>0&&typeof r.id==="string"&&/^mimic-[a-z0-9-]{1,52}$/.test(r.id)&&
+      bounded(r.ms,86400000)&&bounded(r.seed,4294967295)&&bounded(r.energy,9)&&r.energy>0&&
+      bounded(r.lens,6)&&Array.isArray(r.events)&&r.events.length<6&&r.events.every(event);
+  }
   if(key==="mine")return bounded(v.kept,3e8)&&bounded(v.broken,3e8)&&v.kept+v.broken<=v.games*3&&
     bounded(v.hero,5)&&typeof v.gold==="boolean"&&bounded(v.games,1e8)&&bounded(v.wins,v.games)&&
     bounded(v.best,1e5)&&Array.isArray(v.totals)&&v.totals.length===6&&v.totals.every(k=>bounded(k,v.games*7))&&

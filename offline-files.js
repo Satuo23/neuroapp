@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "0f494ac0cbc9b2d2",
+  "version": "3ecc6f9abf5fd8be",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -259,6 +259,14 @@ self.offlineFiles = {
     "assets/media/game-6.svg",
     "assets/media/ocean.mp3",
     "assets/media/rain.mp3",
+    "assets/mimic/audio.js",
+    "assets/mimic/display.js",
+    "assets/mimic/game.js",
+    "assets/mimic/launch.js",
+    "assets/mimic/model.js",
+    "assets/mimic/organism.js",
+    "assets/mimic/scene.css",
+    "assets/mimic/software.js",
     "assets/mine/0.webp",
     "assets/mine/1.webp",
     "assets/mine/2.webp",

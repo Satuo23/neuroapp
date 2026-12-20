@@ -1,4 +1,4 @@
-import { games,settings,esc,write } from "../modules/data.js";
+import { games,settings,esc,write,read } from "../modules/data.js";
 import { ships,engines,loadout } from "../modules/fleet.js";
 import { cabinet, adventure } from "../modules/hangar.js";
 import { icon } from "../modules/icons.js";
@@ -39,14 +39,21 @@ const looks=[
   ["home","focus","Reset view"],["pause","pause","Pause motion"]
 ];
 const flightButton=label=>`<button class="hd-btn" data-flight>${sym("helm",21)} ${label}</button>`;
+// Opening the hangar and earning permission to fly are separate achievements.
+const revealed=m=>m.decoded===5;
+function doors(){
+  return `<div class="hd-doors" aria-hidden="true">
+    <i></i><i></i><b>Ω</b><span>07 &nbsp; / &nbsp; Mirror accepted</span>
+  </div>`;
+}
 function hero(f,m,ship,engine,omega){
   const {found,total,unlocked}=m;
-  if(omega)return `<span class="hd-call">${sym(unlocked?"check":"lock",15)} Bay 07 &nbsp; / &nbsp; ${unlocked?"Cleared":"Sealed"}</span>
+  if(omega)return `<span class="hd-call">${sym(unlocked||revealed(m)?"check":"lock",15)} Bay 07 &nbsp; / &nbsp; ${unlocked?"Cleared":revealed(m)?"Open":"Sealed"}</span>
     <h1>Project Ω</h1>
     <p class="hd-line">Omega · ${found} / ${total} fragments</p>
     <div class="hd-track" aria-hidden="true"><i style="width:${100*found/total}%"></i></div>
-    <p class="hd-goal">${unlocked?"Your flight key is complete. Pilot the seventh ship from this bay.":"Finish a session in each game to assemble the flight key."}</p>
-    ${unlocked?flightButton("Fly Omega"):`<button class="hd-btn" data-scan aria-pressed="false">${sym("focus")} Scan silhouette</button>`}`;
+    <p class="hd-goal">${unlocked?"Your flight key is complete. Pilot the seventh ship from this bay.":revealed(m)?"The Mirror opened the bay. Collect all "+total+" fragments to fly Omega.":"Finish a session in each game to assemble the flight key."}</p>
+    ${unlocked?flightButton("Fly Omega"):revealed(m)?`<a class="hd-btn" href="#/hangar/reactor">${sym("atom")} Neural Reactor</a>`:`<button class="hd-btn" data-scan aria-pressed="false">${sym("focus")} Scan silhouette</button>`}`;
   const craft=ships[ship],owned=f.ships[ship], [goal,path]=goals(f)[ship];
   return `<span class="hd-call"><i></i> Bay 0${ship+1} &nbsp; / &nbsp; ${owned?"Equipped":"Locked preview"}</span>
     <h1>${craft.name}</h1>
@@ -56,7 +63,7 @@ function hero(f,m,ship,engine,omega){
   `;
 }
 function stage(f,m,ship,engine,omega){
-  const locked=omega&&!m.unlocked;
+  const locked=omega&&!m.unlocked&&!revealed(m);
   return `<section class="hd-stage${omega?" hd-omega":""}${locked?" hd-sealed":""}" aria-label="Spacecraft viewer">
     <div class="hd-sky"></div>
     <div class="hd-window">
@@ -64,7 +71,7 @@ function stage(f,m,ship,engine,omega){
       <img class="hd-poster" alt="" src="./assets/hangar/hull-${ship}.webp">
       <div class="hd-object"></div>
       <div class="hd-reticle" hidden aria-hidden="true"></div>
-      ${omega?"":'<button class="hd-inspect" data-inspect aria-pressed="false">'+sym("sliders",16)+' Inspect systems</button>'}
+      ${omega&&!revealed(m)?"":'<button class="hd-inspect" data-inspect aria-pressed="false">'+sym("sliders",16)+' Inspect systems</button>'}
       <div class="hd-input" role="group" tabindex="0" aria-label="Rotate spacecraft with a drag or arrow keys. Use plus or minus to zoom and Home to reset."></div>
       <div class="hd-viewtools">
         <small>${sym("orbit",20)} Drag to rotate</small>
@@ -73,6 +80,7 @@ function stage(f,m,ship,engine,omega){
       <div class="hd-net" role="status">Still preview</div>
     </div>
     <div class="hd-spec" aria-live="polite">${hero(f,m,ship,engine,omega)}</div>
+    ${omega&&revealed(m)?doors():""}
   </section>`;
 }
 function collection(f,m,ship,engine){
@@ -85,8 +93,8 @@ function collection(f,m,ship,engine){
       <img src="./assets/hangar/hull-${i}.webp" alt=""><b>${s.name}</b>
     </button>`).join("")}
     <a href="#/hangar/omega" aria-label="Bay 07 · ${m.found} of ${m.total} Omega fragments" style="--paint:#c39afc">
-      <span>07</span>${sym(m.unlocked?"check":"lock",14)}
-      <i>Ω</i><b>${m.unlocked?"Omega":m.found+" / "+m.total}</b>
+      <span>07</span>${sym(m.unlocked?"check":revealed(m)?"orbit":"lock",14)}
+      <i>Ω</i><b>${m.unlocked?"Omega":revealed(m)?"Bay open":m.found+" / "+m.total}</b>
     </a></div>
     <header class="hd-label"><h2>Engine trails</h2><span>${f.engines.filter(Boolean).length} / 4 unlocked</span></header>
     <div class="hd-trails">${engines.map((e,i)=>`<button style="--paint:${e.color}" data-trail="${i}" ${f.engines[i]?"":"disabled"} aria-pressed="${i===engine}">
@@ -113,7 +121,13 @@ const messages=[
   "Signal decoded. The seventh ship has been mapping your flight path since your first launch. Welcome back, pilot."
 ];
 function fragments(m){
-  return `<section class="hd-log"><span>${sym("signal",17)} Transmission 0${1+Math.floor(m.found/10)}</span><p>${messages[Math.floor(m.found/10)]}</p></section>
+  const log=revealed(m)?`<section class="hd-log hd-message">
+    <div><span>${sym("signal",17)} The Mimic &nbsp; / &nbsp; Final transmission</span>
+      <p>“That heartbeat you followed through the dark was yours. I saved a seat for you.”</p></div>
+    <button type="button" data-reveal>${sym("play",15)} Replay opening</button>
+    <a href="#/mimic/archive">View specimens ${sym("arrow",15)}</a>
+    </section>`:`<section class="hd-log"><span>${sym("signal",17)} Transmission 0${1+Math.floor(m.found/10)}</span><p>${messages[Math.floor(m.found/10)]}</p></section>`;
+  return `${log}
     <section><header class="hd-label"><h2>Flight key</h2>${m.unlocked?'<span>All fragments recovered</span>':'<button data-filter-parts aria-pressed="false">Show missing</button>'}</header>
     <p class="hd-sub">Each game holds one fragment. Finish a full training session to recover it. Replays keep building your ship systems.</p>
     <div class="hd-parts">${m.parts.map((p,i)=>`<a href="#/exercise/${p.game}" data-found="${p.found}" style="--paint:${m.systems[p.system].color}">
@@ -136,7 +150,7 @@ function connectDeck(container,m,omega,{f,signal,loadGameStyle,toast}){
   function inspection(){
     const s=m.systems[inspecting];
     const target=preview?(s.level===3?0:s.level+1):s.level;
-    return `<span class="hd-call">${ships[ship].name} / ${preview?"Preview":"Installed"}</span>
+    return `<span class="hd-call">${omega?"Omega":ships[ship].name} / ${preview?"Preview":"Installed"}</span>
       <h1>${s.name}</h1>
       <p class="hd-line">${enhancements[inspecting]} · Level ${target}</p>
       <div class="hd-select">${m.systems.map((obj,i)=>`<button type="button" data-system="${i}" aria-label="Inspect ${obj.name}" title="${obj.name}" aria-pressed="${i===inspecting}" style="--paint:${obj.color}">${sym(["bolt","atom","focus","chip","shield","signal"][i],18)}</button>`).join("")}</div>
@@ -156,6 +170,16 @@ function connectDeck(container,m,omega,{f,signal,loadGameStyle,toast}){
     if(moveCamera)viewer?.inspect(inspecting);
   }
   frame.classList.toggle("hd-still",reduced);
+  const gate=$(".hd-doors");
+  if(gate){
+    gate.hidden=reduced;
+    const dismiss=()=>{gate.hidden=true};
+    gate.addEventListener("animationend",event=>{
+      if(event.target===gate)dismiss();
+    },{signal});
+    frame.addEventListener("pointerdown",dismiss,{signal});
+    frame.addEventListener("focusin",dismiss,{signal});
+  }
   import("./scene.js").then(({createBay})=>{
     if(!signal.aborted){
       viewer=createBay(frame,options(),{signal,reduced});
@@ -194,6 +218,13 @@ function connectDeck(container,m,omega,{f,signal,loadGameStyle,toast}){
   }
   container.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b||b.disabled)return;
+    if(b.hasAttribute("data-reveal")&&gate){
+      if(inspecting>=0){inspecting=-1;preview=false;syncInspection()}
+      frame.scrollIntoView({block:"nearest",behavior:"instant"});
+      gate.hidden=true;
+      void gate.offsetWidth;
+      gate.hidden=false;sound(164);return;
+    }
     if(b.hasAttribute("data-inspect")){
       inspecting=inspecting<0?0:-1;preview=false;syncInspection();sound(292);return;
     }
@@ -243,14 +274,55 @@ function connectDeck(container,m,omega,{f,signal,loadGameStyle,toast}){
     if(frame.getBoundingClientRect().top<0)frame.scrollIntoView({block:"start",behavior:reduced?"instant":"smooth"});
   },{signal});
 }
+const cultures=[
+  ["Lumen","#76ebff","#9e80ff",6],
+  ["Prism","#83ffd4","#32ccef",3],
+  ["Eidolon","#ff8bfb","#7662ff",11],
+  ["Chorus","#ff997d","#ffe596",7],
+  ["The Mirror","#f1eeff","#b674ff",5]
+];
+function spore(i){
+  const n=cultures[i][3];
+  const shell=[
+    "M0 0Q-18-20 0-38Q18-20 0 0Z",
+    "M0 0L-23-18 0-41 23-18Z",
+    "M0 0Q24-17 0-39Q-10-17 0 0Z",
+    "M0 0C-8-18-22-38 0-33Q14-15 0 0Z",
+    "M0 0C-35-8-11-45 0-35C22-23 18-10 0 0Z"
+  ][i];
+  return `<svg aria-hidden="true" viewBox="-50 -50 100 100" fill="none">
+    <circle r="45" stroke="currentColor" stroke-dasharray="1 5" opacity=".6"/>
+    <g class="hd-fronds">${Array.from({length:n},(_,j)=>`<g transform="rotate(${360*j/n})">
+      <path d="${shell}" fill="var(--inner)" fill-opacity=".21" stroke="currentColor"/>
+      <path d="${shell}" transform="scale(.7)" stroke="var(--inner)" stroke-width="2"/>
+      <circle cy="-35" r="1.65" fill="#fff"/></g>`).join("")}</g>
+    <g class="hd-heart"><circle r="13" fill="var(--inner)" stroke="currentColor" stroke-width="2"/>
+    <circle r="8" fill="#060d25"/><circle r="4" fill="white"/></g></svg>`;
+}
+export function specimenRack(decoded){
+  if(!Number.isInteger(decoded)||decoded<1||decoded>5)return "";
+  return `<section class="hd-colony${settings.motion?" hd-still":""}" aria-label="Decoded organisms">
+    <header class="hd-label"><h2>The Mimic</h2><span>${decoded} / 5 linked</span></header>
+    <p class="hd-sub">These organisms now draw power from your reactor. Select one to inspect it.</p>
+    <div class="hd-specimens">${cultures.map(([name,a,b],i)=>i>=decoded?
+      `<div aria-label="Level ${i+1} waiting for signal">${sym("lock",19)}<small>0${i+1}</small></div>`:
+      `<a href="#/mimic/archive/${i+1}" style="--paint:${a};--inner:${b};--period:${29-i*3}s">${spore(i)}<b>${name}</b></a>`
+    ).join("")}</div>
+    <footer><a href="#/mimic">Neural Scanner ${sym("arrow",15)}</a>
+      ${decoded===5?`<a href="#/hangar/omega">${sym("fragment",16)} Bay 07 open</a>`:'<a href="#/mimic/archive">Specimen archive</a>'}
+    </footer>
+  </section>`;
+}
 export async function showBay(context){
   const {root,f,part,player,renderBay,loadGameStyle,signal}=context;
   const page=tabs.some(t=>t[0]===part)?part:"ships";
   const model=deriveHangar(player);
+  const decoded=read("mimic",null)?.cleared;
+  model.decoded=Number.isInteger(decoded)&&decoded>0&&decoded<=5?decoded:0;
   let markup,connect;
   if(page==="reactor"){
     const [{reactorView,connectReactor}]=await Promise.all([import("./reactor.js"),loadGameStyle("hangar/reactor.css")]);
-    markup=reactorView(model);connect=connectReactor;
+    markup=reactorView(model)+specimenRack(model.decoded);connect=connectReactor;
   }else if(page==="echo"){
     const [{echoView,connectEcho}]=await Promise.all([import("./echo.js"),loadGameStyle("hangar/echo.css")]);
     markup=echoView(model);connect=connectEcho;
