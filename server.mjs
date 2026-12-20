@@ -6,6 +6,7 @@ import {createArena} from './rift.mjs';
 import * as heist from './assets/heist/rules.js';
 import * as sunfall from './assets/sunfall/rules.js';
 import {createMine} from './mine.mjs';
+import {createDraw} from './draw.mjs';
 import * as skyspell from './assets/skyspell/rules.js';
 import {createBilling} from './commerce.mjs';
 import {inPlan,isActiveGame,dailyRaces} from './assets/modules/entitlements.js';
@@ -61,6 +62,7 @@ const arenas=sharedRooms ? createSqliteRooms(new DatabaseSync(path.join(dataDir,
   ["rift",createArena()],
   ["skyspell",createArena({rules:skyspell})],
   ["mine",createMine()],
+  ["draw",createDraw()],
   ["heist",createArena({rules:heist,capacity:80})],
   ["sunfall",createArena({rules:sunfall,capacity:80})],
 ]);
@@ -188,7 +190,7 @@ async function api(req,res,route){
   const game=arenas.get(route);
   if(game){
     if(req.method!=='POST')reject(405,'Unsupported method.');
-    const result=await game.handle(await body(req,1024),clientAddress(req),res);
+    const result=await game.handle(await body(req,route==='draw'?2048:1024),clientAddress(req),res);
     if(result&&!res.destroyed)json(res,result);
     return;
   }
@@ -274,6 +276,12 @@ async function appDocument(requestOrigin, entry = './assets/start.js') {
   const card = './assets/arcade/cereora-share.png';
   return Buffer.from(html.replace(card, new URL(card, requestOrigin).href).replace('./assets/start.js', entry));
 }
+const entries = new Map([
+  ['/sunfall','./assets/launch.js'],
+  ['/mind-heist','./assets/heist/launch.js'],
+  ['/mine','./assets/mine/launch.js'],
+  ['/draw','./assets/draw/launch.js'],
+]);
 dispatch = async function(req,res){
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'");
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
@@ -286,8 +294,8 @@ dispatch = async function(req,res){
     if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
     // A direct launch must also work under an older cache-first worker.
     // The distinct document and entry URL bypass its cached route table.
-    if(url.pathname==='/sunfall'||url.pathname==='/mind-heist'||url.pathname==='/mine'){
-      const page=await appDocument(requestOrigin, url.pathname==='/sunfall'?'./assets/launch.js':url.pathname==='/mine'?'./assets/mine/launch.js':'./assets/heist/launch.js');
+    if(entries.has(url.pathname)){
+      const page=await appDocument(requestOrigin,entries.get(url.pathname));
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       return res.end(req.method==='HEAD'?undefined:page);
     }

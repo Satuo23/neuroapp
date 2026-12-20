@@ -1,6 +1,6 @@
 # Cereora Cognitive Lab
 
-Cereora is an installable web arcade with 40 training games and five multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+Cereora is an installable web arcade with 40 training games and six multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
 
 ## Brand assets
 
@@ -12,7 +12,7 @@ To build a current source ZIP from a committed revision, run `git archive --form
 
 ## Multiplayer
 
-Open **Multiplayer** from the navigation bar or visit `/#/multiplayer` to jump to all five games. On a phone, swipe the covers or use the arrows below them. Select a game to invite friends. To accept an invitation, select **Join with code** and paste the link, or choose the game and enter its six-character code. Skyspell and Rift Duel ask you to confirm inside the game. Online rooms require a connection.
+Open **Multiplayer** from the navigation bar or visit `/#/multiplayer` to jump to all six games. On a phone, swipe the covers or use the arrows below them. Select a game to invite friends. To accept an invitation, select **Join with code** and paste the link, or choose the game and enter its six-character code. Skyspell and Rift Duel ask you to confirm inside the game. Online rooms require a connection.
 
 ## Run locally
 
@@ -23,6 +23,20 @@ node server.mjs
 ```
 
 Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
+
+## DRAW OR DIE! · Stage 1
+
+Open [DRAW OR DIE!](https://cereora.com/#/draw) from **Multiplayer** or visit `/#/draw`. Each player takes one turn as the Architect. Everyone else drives on the road as it appears.
+
+- Choose **Race bots** to play solo against computer drivers or **Quick match** to race another person.
+- Choose **Invite friends** to create a private room. Friends can use **Join by code** with the invite link or six-character code. The host can start with two to six people. Bots fill any spare seats.
+- If you lose your connection during play, return to the same tab. A computer takes over after 12 seconds without contact. You can reclaim your seat for up to 35 seconds from your last connection.
+
+**As the Architect**, start drawing during the four-second countdown. Keep drawing ahead of the cars for the next 15 seconds. Drag on the drawing pad, or use ↑ and ↓ to move the pencil, ← and → to bend the road and Space to centre it. The road locks as the cars approach. Draw as much of the road as you can and add bends to earn design points. Keep the turns driveable to avoid losing points when drivers miss checkpoints.
+
+**As a driver**, drag left or right, tap the steering strip or hold the arrow keys. Each half-second checkpoint you reach on the road earns one point. Passing through a gold ring earns six more.
+
+**In the revenge round**, the game joins every section in turn order. After a five-second preview, everyone races the whole course, including their own bends. Gold rings boost your speed and leaving the road slows you down. First place earns 120 points. Everyone else has up to six seconds to finish. Other bonuses depend on finishing position and how far you get before time runs out. The highest combined design, driving and race score wins.
 
 ## Skyspell
 

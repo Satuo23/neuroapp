@@ -1,5 +1,5 @@
 import {gameLaunch,connectPreviews} from "./game-frame.js";
-import {multiplayer, connectMultiplayer, duelNames} from "./multiplayer.js";
+import {multiplayer, connectMultiplayer, duelNames} from "./multiplayer-rooms.js";
 import { homeExtras,eventRow,eventFor,mobileNav,trophyCount,trophyShelf } from "./frontier.js";
 import { fleet,loadout } from "./fleet.js";
 import { hangarView,connectHangar,shortLink,missionCard,photoFinish } from "./hangar.js";

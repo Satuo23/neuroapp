@@ -1,0 +1,250 @@
+// Software perspective renderer. Uses the same half-second knots and world
+// coordinates as the simulation. The skyline lives on the canvas backdrop.
+import {center,clamp,reach} from './rules.js';
+
+function gradient(c,y,h,...stops){
+  const g=c.createLinearGradient(0,y,0,y+h);
+  stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));
+  return g;
+}
+
+function poly(c,fill,...points){
+  c.fillStyle=fill;
+  c.beginPath();
+  c.moveTo(points[0],points[1]);
+  for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+  c.fill();
+}
+
+// Paint the bodywork once per livery. Tail flames and wheel slip are animated
+// separately so the software renderer only scales one sprite per vehicle.
+function body(color){
+  const img=document.createElement('canvas');
+  img.width=600;img.height=360;
+  const c=img.getContext('2d');
+  c.translate(300,335);c.scale(2.6,2.6);
+  const enamel=gradient(c,-112,109,'#ffeabf',color,color,'#411437');
+  const canopy=gradient(c,-105,47,'#ff9d70','#77407c','#0c2043','#020821');
+  const carbon=gradient(c,-97,95,'#060923','#243452','#030510');
+  for(const s of [-1,1]){
+    c.save();c.scale(s,1);
+    const p=(...a)=>poly(c,...a);
+    // Slicks, wheel arches, mirrors, smoked canopy and racing stripes.
+    p('#050617',54,-49,99,-49,98,-5,94,0,67,0,57,-7);
+    p('#263149',95,-49,100,-47,98,-6,93,-5);
+    p(enamel,-1,-110,39,-108,76,-77,93,-72,102,-50,93,-20,60,-11,-1,-10);
+    p('#ffefda',-1,-110,38,-108,58,-92,35,-105,-1,-107);
+    p(canopy,-1,-104,36,-102,61,-70,-1,-68);
+    p('#e3aefd88',10,-103,30,-102,50,-78,44,-83);
+    p('#181a34',60,-77,83,-86,84,-79,65,-73);
+    p(enamel,73,-85,88,-88,89,-82,76,-81);
+    p('#080a20',-1,-70,52,-70,61,-51,-1,-49);
+    for(let j=-66;j<-50;j+=5)p('#566284',0,j,48,j,52,j+2,0,j+1);
+    p('#161827',-1,-109,7,-109,9,-46,-1,-46);
+    p('#fff4d5',7,-109,10,-109,13,-46,9,-46);
+    p('#ffffff88',55,-63,80,-75,91,-72,77,-71);
+    p('#16082555',60,-55,96,-69,101,-48);
+    // Rear fascia and carbon diffuser.
+    p(carbon,-1,-47,98,-55,88,-21,69,-11,-1,-9);
+    p('#070919',-1,-31,78,-36,67,-13,-1,-12);
+    p('#10152a',-1,-18,58,-20,89,-26,79,-10,64,-5,-1,-5);
+    for(let j=5;j<79;j+=11)p('#384461',j,-19,j+3,-16,j+6,-5,j+2,-5);
+    p('#951348',-1,-46,97,-55,86,-37,64,-35,50,-40,-1,-37);
+    c.shadowColor='#ff0b44';c.shadowBlur=16;
+    p('#ff1749',-1,-45,95,-54,86,-40,62,-38,55,-41,-1,-39);
+    p('#fffacc',-1,-44,92,-52,85,-42,68,-40,84,-44,88,-49,-1,-42);
+    c.shadowBlur=0;
+    // Floating wing on twin pylons, twin boost exhausts.
+    p('#07071a',46,-53,54,-53,69,-83,58,-83);
+    p('#625475',46,-53,58,-83,61,-83);
+    p(carbon,-1,-85,101,-93,98,-80,-1,-76);
+    p(color,-1,-86,101,-94,98,-91,-1,-84);
+    p('#ffc29e',-1,-85,90,-94,99,-93,-1,-84);
+    p('#0e1222',92,-94,103,-97,98,-74,90,-79);
+    p(color,98,-94,103,-97,98,-74);
+    for(const [r,ink] of [[13,'#323f5d'],[11,'#000417'],[8,'#29d4ff'],[6,'#faffff']]){
+      c.fillStyle=ink;c.beginPath();c.arc(34,-19,r,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
+  return img;
+}
+
+export function makeRace(canvas,{reduced=false}={}){
+  const c=canvas.getContext('2d',{alpha:true}),cars=new Map();
+  let disposed=false,lastX,lastTime,steer=0;
+  function render(f){
+    if(disposed)return;
+    const {x,road,half,progress:p,players,side,architect,off}=f;
+    const time=reduced?0:f.time,boost=clamp(f.boost||0,0,1);
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return;
+    const ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1536000/(w*h)));
+    const width=Math.round(w*ratio),height=Math.round(h*ratio);
+    if(canvas.width!==width||canvas.height!==height){
+      canvas.width=width;canvas.height=height;
+    }
+    c.setTransform(width/w,0,0,height/h,0,0);
+    c.clearRect(0,0,w,h);
+    // Pull back when recovering from a crash. The platform and driver should
+    // stay simultaneously visible even at opposite extrema on a phone.
+    const offset=x-center(road,p);
+    const horizon=h*.411,range=h*.411;
+    const span=Math.min(w*.415,h*.67,w*.58*half/Math.max(.1,Math.abs(offset)));
+    const cam=x-offset*.39;
+    const goal=road.length-1;
+    const finish=f.phase==='race'||f.phase==='end';
+    const end=Math.min(p+18,goal+(finish?6:0),Math.max(p+4,f.built+(finish?6:0)));
+    function laneAt(z){
+      // Soften the corners between knots while preserving all gate centres.
+      const n=Math.floor(z),k=z-n;
+      if(!k||n<0||n>=goal)return center(road,z);
+      const l=road[n-1]??road[n],a=road[n],b=road[n+1],r=road[n+2]??b;
+      return a+k*(b-a)+.325*k*(1-k)*((2*a-l-b)*(1-k)-(r-2*b+a)*k);
+    }
+    function project(z,lane=laneAt(z)){
+      const depth=1/(1+(z-p)*.96),r=depth*span;
+      return {x:w*.5+(lane-cam)*r/half,y:horizon+range*depth,r};
+    }
+    // All lane boundaries, rails and decals share the same cross sections.
+    const start=p-.345,rows=[project(start)];
+    for(let z=Math.ceil(start*4)/4;z<end;z+=.25)rows.push(project(z));
+    rows.push(project(end));
+    function ribbon(a,b,ink){
+      c.fillStyle=ink;c.beginPath();
+      for(const t of rows)c.lineTo(t.x+t.r*a,t.y);
+      for(let i=rows.length-1;i>=0;i--){
+        const t=rows[i];c.lineTo(t.x+t.r*b,t.y);
+      }
+      c.fill();
+    }
+    function stripe(a,b,from,to,ink){
+      poly(c,ink,a.x+from*a.r,a.y,a.x+to*a.r,a.y,b.x+to*b.r,b.y,b.x+from*b.r,b.y);
+    }
+    ribbon(-1.045,1.045,gradient(c,horizon,range,'#fa977e','#703e7a','#262046','#0c122b'));
+    ribbon(-.99,.99,gradient(c,horizon,range,'#ff9770','#6a3f67','#252445','#111532'));
+    for(const s of [-1,1]){
+      const neon=off?'#ff4433':s<0?'#25dfff':'#ff339d';
+      for(const [a,b,col] of [[.82,1.08,neon+'35'],[.91,1.04,neon+'72'],[.964,1.01,neon],[.982,1,'#fffdff'],[.86,.871,neon],[.8,.805,neon+'a2'],[.68,.692,'#09052866'],[.016,.28,'#f4ad9f08']]){
+        ribbon(a*s,b*s,col);
+      }
+      for(let i=Math.ceil(start*4);i/4<end;i++){
+        const a=project(i/4),b=project(Math.min(end,i/4+.15));
+        if(i%2===0)stripe(a,b,.335*s,.357*s,'#e1ecff9e');
+        stripe(a,b,.89*s,.964*s,neon);
+        if(s<0)stripe(a,project(i/4+.008),-.85,.85,'#01031d47');
+      }
+      for(let i=Math.floor(end);i>=start;i--){
+        const a=project(i),u=a.x+s*a.r*1.025,d=s*a.r*.053,v=a.y-a.r*.18;
+        poly(c,'#131328',u,a.y,u+d,a.y,u+d*1.4,v,u+d*.3,v);
+        poly(c,neon,u,a.y,u+d*.37,a.y,u+d*.77,v,u+d*.3,v);
+        poly(c,'#fff6fd',u+d*.3,v,u+d*1.4,v,u+d*1.4,v+a.r*.036,u+d*.3,v+a.r*.036);
+      }
+    }
+    if(finish&&p<goal+.3&&goal<end){
+      for(let row=0;row<3;row++){
+        const a=project(goal-.055*row),b=project(goal-.055*(row+1));
+        for(let i=-6;i<6;i++)stripe(a,b,i/6,(i+1)/6,(row+i)%2?'#13142a':'#fff7ce');
+      }
+    }
+    // Azure construction beam at the live end of a hand-drawn section.
+    if(!finish&&end<goal){
+      const tip=project(end);
+      c.fillStyle=gradient(c,tip.y-tip.r*.45,tip.r*.45,'#00edff00','#69ffffc7');
+      c.fillRect(tip.x-tip.r,tip.y-tip.r*.45,tip.r*2,tip.r*.45);
+      stripe(tip,project(end-.12),-1,1,'#eeffff');
+      if(!reduced){
+        for(let j=0;j<23;j++){
+          const age=(time*1.55+j*.73)%1;
+          const u=tip.x+tip.r*Math.sin(j*31.76),v=tip.y-tip.r*.74*age;
+          c.fillStyle=j%3?'#c7ffff':'#47faff';
+          c.globalAlpha=1-age;
+          c.fillRect(u,v,1+tip.r*.025,1+tip.r*.08*age);
+        }
+        c.globalAlpha=1;
+      }
+    }
+    const objects=[];
+    for(const z of f.gates){
+      if(z<p-.16||z>end)continue;
+      const {x:cx,y,r}=project(z),radius=reach*r/half;
+      // Chevron pads extend backwards from the exact scoring plane.
+      for(let d=.08;d<.64;d+=.185){
+        if(z-d-.18<start)continue;
+        const a=project(z-d),b=project(z-d-.1),v=project(z-d-.16);
+        for(const s of [-.46,.46])poly(c,'#ffa131ca',a.x,a.y,b.x+s*b.r,b.y,v.x+s*v.r,v.y,b.x,b.y);
+      }
+      objects.push({z,draw(){
+        c.save();
+        c.globalAlpha=clamp((z-p+.16)*6,0,1);
+        c.translate(cx,y-radius*.83);
+        c.rotate(time*.64);
+        for(const [size,weight,ink] of [[1,.38,'#ff9d262b'],[1,.17,'#633248'],[1,.125,'#ff9321'],[1,.047,'#fff8bf'],[1.145,.028,'#ffdb74']]){
+          if(size>1)c.setLineDash([radius*.32,radius*.28]);
+          c.strokeStyle=ink;c.lineWidth=radius*weight;
+          c.beginPath();c.arc(0,0,radius*size,0,Math.PI*2);c.stroke();
+        }
+        c.restore();
+      }});
+    }
+    const dt=time-lastTime;
+    if(dt>0&&dt<.25)steer+=(clamp((x-lastX)/dt,-1,1)-steer)*(1-Math.exp(-dt*11));
+    else steer=0;
+    lastTime=time;lastX=x;
+    function car(i,z){
+      const a=players[i],own=i===side;
+      const t=project(z,own?x:a.x);
+      const size=t.r*.545;
+      if(t.x<-size||t.x>w+size)return;
+      const danger=own?off:a.off;
+      const thrust=own?boost:a.boost||0;
+      if(!cars.has(a.color))cars.set(a.color,body(a.color));
+      c.save();
+      if(!own)c.globalAlpha=.78*clamp((z-p+.34)/.25,0,1)*clamp(Math.abs(a.x-x)*5+Math.abs(z-p)*2,.14,1);
+      c.translate(t.x,t.y);
+      c.scale(size,size);
+      if(own&&!reduced)c.transform(1,.034*steer,-.18*steer,1,0,0);
+      c.fillStyle='#02001299';
+      c.beginPath();c.ellipse(0,-.045,.5,.104,0,0,Math.PI*2);c.fill();
+      const glow=gradient(c,-.11,.45,'#ff173691','#ff304600');
+      for(const s of [-1,1])poly(c,glow,.26*s,-.12,.42*s,-.12,.54*s,.35,.31*s,.35);
+      if(danger&&!reduced)c.rotate(.08*Math.sin(14*time+i));
+      c.drawImage(cars.get(a.color),-.575,-.642,1.15,.69);
+      const length=(.23+.72*thrust)*(1+.12*Math.sin(42*time));
+      for(const s of [-1,1]){
+        c.save();c.scale(s,1);
+        const jet=gradient(c,-.1,length,danger?'#ffeb86':'#c9ffff',danger?'#f72719ac':'#06baffb3','#008dff00');
+        poly(c,jet,.105,-.097,.221,-.097,.35,length,.158,length);
+        poly(c,'#edffffe0',.12,-.095,.21,-.095,.2,length*.4);
+        c.restore();
+      }
+      c.restore();
+    }
+    let ghost=0;
+    players.forEach((a,i)=>{
+      if(i===architect||i===side)return;
+      // Live stages are pace-locked. Stagger ghosts just as the GPU view
+      // does so the driver can still see which line the others are taking.
+      const z=finish?a.progress:p+.55+.43*ghost++;
+      if(z>=start&&z<=end)objects.push({z,draw:()=>car(i,z)});
+    });
+    objects.sort((a,b)=>b.z-a.z);
+    for(const obj of objects)obj.draw();
+    if(side!==architect&&players[side])car(side,p);
+    if(boost&&!reduced){
+      c.globalAlpha=boost*.57;
+      for(let i=0;i<36;i++){
+        const angle=2.4*i,d=.34+(i*.72+time*1.7)%.44;
+        const u=Math.cos(angle)*w,v=Math.sin(angle)*h;
+        poly(c,i%3?'#71f6ff':'#fff7d9',w*.5+d*u,horizon+d*v,
+          w*.5+(d+.14)*u,horizon+(d+.14)*v,
+          w*.5+(d+.14)*u-v*.003,horizon+(d+.14)*v+u*.003);
+      }
+      c.globalAlpha=1;
+    }
+    if(off){
+      c.fillStyle=gradient(c,h*.7,h*.3,'#ff200000','#ff143668');c.fillRect(0,h*.7,w,h*.3);
+    }
+  }
+  return {render,dispose(){disposed=true;cars.clear();c.clearRect(0,0,canvas.width,canvas.height)}};
+}

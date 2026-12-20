@@ -5,6 +5,7 @@ import { serialize, deserialize } from 'node:v8';
 import { performance } from 'node:perf_hooks';
 import { createArena } from './rift.mjs';
 import { createMine } from './mine.mjs';
+import { createDraw, nextDrawFrame } from './draw.mjs';
 import * as skyspell from './assets/skyspell/rules.js';
 import * as heist from './assets/heist/rules.js';
 import * as sunfall from './assets/sunfall/rules.js';
@@ -13,6 +14,7 @@ const games = [
   ['rift', createArena, 300],
   ['skyspell', createArena, 300, skyspell],
   ['mine', createMine, 80],
+  ['draw', createDraw, 80],
   ['heist', createArena, 80, heist],
   ['sunfall', createArena, 80, sunfall],
 ];
@@ -22,20 +24,22 @@ const heartbeat = 4000;
 // The shared record includes private state and may contain infinities, sparse
 // arrays and repeated references. V8's structured clone preserves all three.
 // Only projections produced by the existing rules reach HTTP responses.
-function timing(room, mine, now) {
+function timing(room, group, now, draw) {
   const present = room.seats.filter(s => s.secret);
   const last = present.map(s => s.last);
-  const lifetime = mine && !room.game ? 25000 : 35000;
+  const lifetime = group && !room.game ? 25000 : 35000;
   const expires = 1 + Math.min(room.active + 480000,
-    (mine ? Math.max(...last) : Math.min(...last)) + lifetime);
-  const quick = (mine ? room.quick && !room.game : room.public) && room.seats.length === 1;
+    (group ? Math.max(...last) : Math.min(...last)) + lifetime);
+  const quick = (group ? room.quick && !room.game : room.public) && room.seats.length === 1;
   const available = quick ? last[0] + 8000 : 0;
   let next = expires;
   for (const at of last) {
     next = Math.min(next, at + lifetime + 1);
-    if (now <= at + 12000 && (!mine || room.game)) next = Math.min(next, at + 12001);
+    if (now <= at + 12000 && (!group || room.game)) next = Math.min(next, at + 12001);
   }
-  if (mine) {
+  if (draw) {
+    next = Math.min(next, nextDrawFrame(room, now));
+  } else if (group) {
     const game = room.game;
     if (game && game.phase !== 'end') {
       next = Math.min(next, game.deadline);
@@ -95,9 +99,9 @@ export function createSqliteRooms(db, { clock = Date.now, pollMs = 50 } = {}) {
   }
 
   return new Map(games.map(([name, factory, capacity, rules]) => {
-    const mine = name === 'mine';
+    const group = name === 'mine' || name === 'draw';
     function persist(room, now) {
-      const {expires, available, next} = timing(room, mine, now);
+      const {expires, available, next} = timing(room, group, now, name === 'draw');
       save.run(name, room.code, serialize(room), expires, available, next);
     }
     function roomAt(code) {
@@ -121,7 +125,7 @@ export function createSqliteRooms(db, { clock = Date.now, pollMs = 50 } = {}) {
         clearRooms.run(now);
         clearVisits.run(now);
         const prior = visits.get(name, address);
-        if (prior) storage.visits.set(address, mine
+        if (prior) storage.visits.set(address, group
           ? {n: prior.n, until: prior.expires}
           : {count: prior.n, reset: prior.expires});
       }
@@ -147,7 +151,7 @@ export function createSqliteRooms(db, { clock = Date.now, pollMs = 50 } = {}) {
         }
         if (entering) {
           const hit = storage.visits.get(address);
-          if (hit) admit.run(name, address, mine ? hit.n : hit.count, mine ? hit.until : hit.reset);
+          if (hit) admit.run(name, address, group ? hit.n : hit.count, group ? hit.until : hit.reset);
         }
       }
       if (room && !storage.rooms.has(room.code)) remove.run(name, room.code);
@@ -160,7 +164,7 @@ export function createSqliteRooms(db, { clock = Date.now, pollMs = 50 } = {}) {
       const index = room.seats.findIndex(s => s.secret && s.secret === data.secret);
       if (index === -1) return {closed:true};
       if (room.seats[index].watcher !== waiter.token) {
-        return mine ? {superseded:true} : {closed:true, superseded:true};
+        return group ? {superseded:true} : {closed:true, superseded:true};
       }
       if (room.version !== data.version || now >= waiter.until || performance.now() >= waiter.deadline) {
         return arena.snapshot(room, index);

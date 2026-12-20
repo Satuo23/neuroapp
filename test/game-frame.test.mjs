@@ -54,13 +54,13 @@ test("the two simplified attention games have set scores without destination pre
 });
 
 test("each multiplayer title keeps its original sound and back actions",()=>{
-  for(const [id,back,audio] of [["mine","back","sound"],["heist","home","audio"],["sunfall","back","sound"],["skyspell","exit","audio"],["rift","exit","audio"]]){
+  for(const [id,back,audio] of [["draw","back","sound"],["mine","back","sound"],["heist","home","audio"],["sunfall","back","sound"],["skyspell","exit","audio"],["rift","exit","audio"]]){
     const actions=[];
     const header=duelToolbar(id,(name,body)=>{actions.push(name);return body;});
     assert.ok(header.includes("<strong>"+duelNames[id]+"</strong>"));
     assert.equal(actions[0],back);
     assert.equal(actions.at(-1),audio);
-    assert.equal(actions.includes("help"),["mine","heist","sunfall"].includes(id));
+    assert.equal(actions.includes("help"),["draw","mine","heist","sunfall"].includes(id));
     assert.doesNotMatch(header,/data-pause/);
   }
 });
