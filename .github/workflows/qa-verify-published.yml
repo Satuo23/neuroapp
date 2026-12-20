@@ -1,0 +1,99 @@
+name: Verify published Cereora revision (read-only)
+on:
+  push:
+    branches: [qa/verify-published-aed89d997ae6]
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Candidate tests (not deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate exact commit
+        env:
+          TARGET: aed89d997ae650c310aae7fc13b4538f4888343a
+          BASE: 5785517f8389c22eff77c7125043ccc139b8975f
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]
+          [[ -z "$BASE" || "$BASE" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: aed89d997ae650c310aae7fc13b4538f4888343a
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Match cPanel candidate checks
+        env:
+          TARGET: aed89d997ae650c310aae7fc13b4538f4888343a
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          timeout 120s env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" LANG=C \
+            NF_BILLING_MODE=preview DATA_DIR="$scratch/test-data" bash -euc '
+              for f in server.mjs commerce.mjs mine.mjs rift.mjs sqlite-rooms.mjs scripts/cpanel-app.cjs; do
+                node --check "$f"
+              done
+              node scripts/update-offline.mjs --check
+              node --test --test-concurrency=1 --test-timeout=90000
+            '
+      - name: Candidate outcome
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          echo "Candidate tests: $RESULT. This job never deploys or verifies production." >> "$GITHUB_STEP_SUMMARY"
+  public:
+    name: Verify public deployment
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout verifier from workflow revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: verifier
+          persist-credentials: false
+      - name: Checkout target objects (do not execute target code here)
+        uses: actions/checkout@v4
+        with:
+          ref: aed89d997ae650c310aae7fc13b4538f4888343a
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - name: Run verifier regression tests
+        run: python3 -m unittest discover -s verifier/test -p 'test_verify_cereora.py' -v
+      - name: Generate expectations and poll production
+        env:
+          TARGET: aed89d997ae650c310aae7fc13b4538f4888343a
+          BASE: 5785517f8389c22eff77c7125043ccc139b8975f
+          SCOPE: release
+          MINUTES: 20
+        run: |
+          set -euo pipefail
+          args=(--repo candidate --commit "$TARGET" --scope "$SCOPE" --wait "$((MINUTES*60))" --report-dir verification-report)
+          if [[ -n "$BASE" ]]; then args+=(--base "$BASE"); fi
+          python3 verifier/scripts/verify-cereora.py "${args[@]}"
+      - name: Public result summary
+        if: always()
+        run: |
+          if [[ -f verification-report/result.json ]]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat verification-report/result.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'PUBLIC NOT VERIFIED — verifier did not complete.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cereora-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification-report/
+          if-no-files-found: warn
+          retention-days: 14
