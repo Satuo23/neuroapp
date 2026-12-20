@@ -141,6 +141,14 @@ export function makeRace(canvas,{reduced=false}={}){
         poly(c,'#fff6fd',u+d*.3,v,u+d*1.4,v,u+d*1.4,v+a.r*.036,u+d*.3,v+a.r*.036);
       }
     }
+    // Trace the same centreline as the scoring model. Gold leads into a ring.
+    const target=f.gates.find(z=>z>p);
+    ribbon(-.046,.046,'#5aeaff19');
+    for(let i=Math.ceil((p+.44)*3);i/3<end-.1;i++){
+      const z=i/3,a=project(z,center(road,z)),b=project(z-.075,center(road,z-.075));
+      const ink=target&&target-z>0&&target-z<1.75?'#ffca64':'#8ffbff';
+      for(const d of [-1,1])poly(c,ink,a.x,a.y,b.x+b.r*.11*d,b.y,b.x+b.r*.06*d,b.y,a.x,a.y+a.r*.028);
+    }
     if(finish&&p<goal+.3&&goal<end){
       for(let row=0;row<3;row++){
         const a=project(goal-.055*row),b=project(goal-.055*(row+1));
@@ -197,7 +205,7 @@ export function makeRace(canvas,{reduced=false}={}){
       const size=t.r*.545;
       if(t.x<-size||t.x>w+size)return;
       const danger=own?off:a.off;
-      const thrust=own?boost:a.boost||0;
+      const thrust=own?boost:a.nitro>0?1:a.boost||0;
       if(!cars.has(a.color))cars.set(a.color,body(a.color));
       c.save();
       if(!own)c.globalAlpha=.78*clamp((z-p+.34)/.25,0,1)*clamp(Math.abs(a.x-x)*5+Math.abs(z-p)*2,.14,1);
@@ -236,7 +244,7 @@ export function makeRace(canvas,{reduced=false}={}){
       for(let i=0;i<36;i++){
         const angle=2.4*i,d=.34+(i*.72+time*1.7)%.44;
         const u=Math.cos(angle)*w,v=Math.sin(angle)*h;
-        poly(c,i%3?'#71f6ff':'#fff7d9',w*.5+d*u,horizon+d*v,
+        poly(c,i%3?(f.perfect?'#ffb830':'#71f6ff'):'#fff7d9',w*.5+d*u,horizon+d*v,
           w*.5+(d+.14)*u,horizon+(d+.14)*v,
           w*.5+(d+.14)*u-v*.003,horizon+(d+.14)*v+u*.003);
       }

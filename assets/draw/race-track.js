@@ -26,6 +26,8 @@ export function lift(f,p,x,still){
 
 const vertex=`
   attribute vec3 surface;
+  attribute vec2 guide;
+  varying vec2 racing;
   varying vec3 v;
   varying vec3 space;
   varying float depth;
@@ -35,6 +37,7 @@ const vertex=`
     gl_Position=projectionMatrix*point;
     space=position;
     v=surface;
+    racing=guide;
   }`;
 const fragment=`
   uniform vec3 hood;
@@ -43,6 +46,8 @@ const fragment=`
   uniform float boost;
   uniform float clock;
   uniform float danger;
+  uniform vec2 reward;
+  varying vec2 racing;
   varying vec3 v;
   varying vec3 space;
   varying float depth;
@@ -62,7 +67,11 @@ const fragment=`
     float endDist=limits.y-L;
     if(L>limits.y)discard;
     vec3 side=mix(vec3(.08,.76,1.),vec3(1.,.12,.54),step(0.,u));
-    vec3 edge=mix(side,vec3(1.,.11,.08),danger*.92);
+    vec3 amber=vec3(1.,.51,.075);
+    float corner=smoothstep(.22,.94,abs(racing.y));
+    float inside=corner*step(.0,u*racing.y);
+    vec3 edge=mix(side,amber,inside*.83+reward.y*.13);
+    edge=mix(edge,vec3(1.,.11,.08),danger*.92);
     vec3 ink;
     if(layer<.25){
       // Lacquered tarmac, projected glazing and narrow satin streaks.
@@ -75,6 +84,17 @@ const fragment=`
       ink+=sunset*sky*(.045+.33*smoothstep(6.,55.,depth))*(.62+grit*.55);
       ink+=side*(.034+.146*pow(x,4.))*(.65+.6*tile);
       ink+=vec3(.08)*(grit-.5)*(1.-smoothstep(18.,52.,depth));
+      // Broken light reflected in the two polished wheel paths. Fade fine
+      // detail with distance so it does not sparkle on a small screen.
+      float nearDetail=1.-smoothstep(.065,.53,da);
+      float glass=band(x-.218,.071,aa+.054);
+      float ripple=(grit-.5)*nearDetail;
+      float glint=abs(u-.075+.064*ripple+.12*racing.y);
+      float vapor=.62+.38*sin(L*1.71+tile*1.12)*nearDetail;
+      ink*=1.-glass*.21;
+      ink+=vec3(1.,.41,.22)*vapor*(.045+.14*glass)/(1.+glint*glint*27.);
+      float streak=abs(x-.755+ripple*.046);
+      ink+=edge*(.12+.14*tile+.09*glass)*vapor/(1.+streak*streak*88.);
       // Repeated panel joints, pressure strips and fasteners.
       float join=abs(fract((L+1.8)/6.)-.5)*6.;
       ink*=1.-.45*band(join,.013,.5*da);
@@ -83,23 +103,33 @@ const fragment=`
       ink+=vec3(.43,.49,.63)*band(x-.347,.012,aa)*dash*.79;
       ink+=edge*.76*band(x-.86,.009,aa);
       ink+=edge*band(x-.805,.003,aa)*.56;
-      float slots=step(.32,fract(L*.42-.4*x));
+      float slots=smoothstep(.27,.38,fract(L*.42-.4*x));
       ink+=edge*.55*slots*band(x-.928,.064,aa);
+      ink+=vec3(1.,.92,.75)*inside*(1.-slots)*band(x-.902,.083,aa);
       ink+=edge*.13*band(x-.928,.064,aa);
       ink+=edge*.11/(1.+pow((1.-x)*5.,2.));
       float sheen=exp(-abs(x-.763)*20.)+.38*exp(-abs(x-.646)*9.);
       ink+=edge*sheen*(.165+.107*sin(L*.36-clock*2.1))*(.64+grit*.7);
       float stud=band(join,.085,.47*da)*band(x-.732,.011,aa);
       ink+=vec3(.36,.40,.5)*stud*(1.-smoothstep(.07,.36,da));
-      float cross=fract((L+1.+abs(u)*2.)/14.);
-      ink+=vec3(.29,.55,.74)*band(cross-.55,.013,.022*da)*band(x,.16,aa)*.54;
-      // Bronze lane and a triplet of chevrons before each timing arch.
+      // The line follows the scored centre between knots, so it passes
+      // through every ring even where the rendered road rounds a corner.
       float gate=limits.x-L;
+      float lineX=abs(u-racing.x);
+      float guideFade=smoothstep(6.5,11.,depth)*(1.-smoothstep(45.,77.,depth));
+      float gold=smoothstep(-1.,1.,gate)*(1.-smoothstep(6.,23.,gate));
+      vec3 cue=mix(vec3(.06,.88,1.),amber,gold);
+      float laneGlow=1./(1.+lineX*lineX*98.);
+      float marker=band(fract((L+lineX*3.8)/4.)-.5,.044,.12*da)*band(lineX,.145,aa);
+      float dashLine=band(lineX,.013,aa)*band(fract(L/4.)-.5,.31,.11*da);
+      ink+=cue*guideFade*(laneGlow*(.105+.08*corner+.08*reward.x)+
+        (marker*(.64+.33*corner)+dashLine*.42)*(1.-gold*.78));
+      // Bronze lane and a triplet of chevrons before each timing arch.
       if(gate>-.8&&gate<10.){
         float fade=smoothstep(-.8,.05,gate)*(1.-smoothstep(5.7,9.8,gate));
-        float route=band(x,.455,aa);
-        float cut=band(fract((gate-abs(u)*3.5)*.56)-.5,.145,da*.21);
-        ink+=vec3(1.,.48,.065)*fade*(route*(.15+.52*cut)+.85*band(x-.486,.011,aa));
+        float route=band(lineX,.455,aa);
+        float cut=band(fract((gate-lineX*3.5)*.56)-.5,.145,da*.21);
+        ink+=amber*fade*(route*(.15+.52*cut)+.85*band(lineX-.486,.011,aa));
       }
       if(limits.z-L>0.&&limits.z-L<3.){
         float check=mod(floor(u*6.)+floor((limits.z-L)*2.),2.);
@@ -116,6 +146,7 @@ const fragment=`
       float rays=exp(-abs(abs(rel.x)-.59)*5.);
       ink+=vec3(1.,.017,.07)*rays*smoothstep(1.42,2.,rel.y)*exp(-tail*.72)*(.51+grit*.29);
       ink+=edge*boost*.22*(1.-band(x,.84,aa));
+      ink+=vec3(.27,.83,1.)*reward.y*sheen*.5;
     }else if(layer<1.7){
       float tick=band(fract(L*.22)-.5,.015,.25*da);
       float segments=1.-.36*tick;
@@ -182,13 +213,17 @@ export function asphalt(scene){
   const rows=section.length;
   const position=new T.BufferAttribute(new Float32Array((steps+1)*rows*3),3);
   const surface=new T.BufferAttribute(new Float32Array((steps+1)*rows*3),3);
+  const guide=new T.BufferAttribute(new Float32Array((steps+1)*rows*2),2);
+  guide.setUsage(T.DynamicDrawUsage);
   position.setUsage(T.DynamicDrawUsage);surface.setUsage(T.DynamicDrawUsage);
   const g=new T.BufferGeometry(),idx=[];
   for(let i=0;i<steps;i++)for(const e of edges){
     const a=i*rows+e;idx.push(a,a+1,a+rows,a+1,a+rows+1,a+rows);
   }
   g.setIndex(idx);g.setAttribute("position",position);g.setAttribute("surface",surface);
+  g.setAttribute("guide",guide);
   const uniforms={hood:{value:new T.Vector3()},body:{value:new T.Color()},limits:{value:new T.Vector3()},clock:{value:0},boost:{value:0},danger:{value:0}};
+  uniforms.reward={value:new T.Vector2()};
   const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,
     side:T.DoubleSide,extensions:{derivatives:true}});
   const deck=new T.Mesh(g,mat);deck.frustumCulled=false;scene.add(deck);
@@ -210,6 +245,7 @@ export function asphalt(scene){
     uniforms.body.value.set(f.players[f.side].color);
     uniforms.clock.value=time;
     uniforms.boost.value=f.boost||0;uniforms.danger.value=f.off?1:0;
+    uniforms.reward.value.set(clamp((f.chain||0)/4,0,1),still?0:clamp(f.perfect||0,0,1));
     uniforms.limits.value.set((gates[0]??-8)*stride,end*stride,finish?f.built*stride:-8);
     for(let i=0;i<portals.length;i++){
       const gate=portals[i],k=gates[i];
@@ -223,13 +259,17 @@ export function asphalt(scene){
     const count=Math.min(steps,Math.max(0,Math.ceil((end-from)*4)));
     for(let i=0;i<=count;i++){
       const k=from+i*.25,ct=axis(f,k),h=hill(k,still),a=bank(f,k,still);
+      const t=clamp(k,0,f.built),n=Math.floor(t);
+      const line=mix(f.road[n],f.road[n+1]??f.road[n],t-n)*scale;
+      const turn=clamp((axis(f,k+1.1)+axis(f,k-1.1)-2*ct)*.29,-1,1);
       for(let j=0;j<rows;j++){
         const [u,v,layer]=section[j];
         position.setXYZ(i*rows+j,ct+u*width,h+v+u*width*a,(p-k)*stride);
         surface.setXYZ(i*rows+j,u,k*stride,layer);
+        guide.setXY(i*rows+j,(line-ct)/width,turn);
       }
     }
     g.setDrawRange(0,count*edges.length*6);
-    position.needsUpdate=surface.needsUpdate=true;
+    guide.needsUpdate=position.needsUpdate=surface.needsUpdate=true;
   };
 }

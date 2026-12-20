@@ -9,7 +9,13 @@ const palette=[
 export const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const round=v=>Math.round(v*1000)/1000;
 export const player=i=>({name:palette[i][0],color:palette[i][1],bot:false});
-export const steering=(x,target,seconds)=>x+clamp(target-x,-2.08*seconds,2.08*seconds);
+// Ease into small corrections, with full travel for decisive lane changes.
+export function steering(x,target,seconds){
+  const delta=target-x;
+  if(seconds<=0)return x;
+  if(Math.abs(delta)<.003)return target;
+  return x+clamp(delta*(1-Math.exp(-24*seconds)),-2.08*seconds,2.08*seconds);
+}
 export function center(road,progress){
   const n=clamp(progress,0,road.length-1),i=Math.floor(n);
   return road[i]+((road[i+1]??road[i])-road[i])*(n-i);
@@ -45,7 +51,7 @@ export function editRoad(road,points,lock,built){
 }
 export const gates=[4,9,14,19,24,29];
 function resetDrivers(g){
-  for(const p of g.players)Object.assign(p,{x:g.road[0],target:g.road[0],off:false,progress:0,speed:0,boost:0,finish:0});
+  for(const p of g.players)Object.assign(p,{x:g.road[0],target:g.road[0],off:false,progress:0,speed:0,boost:0,finish:0,chain:0,perfect:0,nitro:0});
 }
 function section(g,now){
   g.phase="ready";g.architect=g.round;g.since=now;g.deadline=now+readyTime;
@@ -77,7 +83,7 @@ export function takeOver(g,i,now){
 export function start(humans,size,now,match=1){
   const n=clamp(Math.max(humans.length,Number.isInteger(size)?size:2),2,6);
   const players=Array.from({length:n},(_,i)=>({...player(i),bot:humans[i]?.bot??true,
-    score:0,drive:0,design:0,bonus:0,gates:0,raceGates:0,clean:0}));
+    score:0,drive:0,design:0,bonus:0,gates:0,raceGates:0,clean:0,charge:0,bestChain:0,bullseyes:0}));
   const game={match,players,humanSeats:humans.length,round:0,seq:Array(n).fill(0),votes:[],track:[0],sections:[],order:[]};
   section(game,now);return game;
 }
@@ -106,6 +112,10 @@ function closeSection(g,now){
   g.gates=g.sections.flatMap(({id})=>gates.map(x=>x+id*count));g.seq.fill(0);
   resetDrivers(g);
 }
+function fire(p){
+  if(p.charge!==3||p.nitro>0||p.off||p.finish)return false;
+  p.charge=0;p.nitro=1.4;return true;
+}
 function moveCar(g,p,i,t){
   if(p.finish||i===g.architect)return;
   const race=g.phase==="race",prev=p.progress;
@@ -114,21 +124,36 @@ function moveCar(g,p,i,t){
     const jitter=.137*Math.sin(prev*1.24+i)+.099*Math.sin(i+prev*.58+g.match);
     p.target=clamp(center(g.road,prev+lead)+jitter,-1,1);
   }
+  if(race&&p.bot&&p.charge===3&&Math.abs(center(g.road,prev+2)-p.x)<.21)fire(p);
+  const priorX=p.x;
   p.x=steering(p.x,p.target,.05);
+  p.perfect=Math.max(0,(p.perfect||0)-.075);
   p.boost=Math.max(0,p.boost-.05);
-  const speed=race?(p.off?1.85:p.boost>0?4.35:3.35):2;
+  const speed=race?(p.off?1.85:3.35+(p.boost>0?1:0)+(p.nitro>0?1.65:0)):2;
+  p.nitro=Math.max(0,round((p.nitro||0)-.05));
   p.speed=speed;
   p.progress=race?Math.min(g.built,prev+speed*.05):g.progress;
   p.off=Math.abs(p.x-center(g.road,p.progress))>half;
   const knot=Math.floor(p.progress);
   if(knot>Math.floor(prev)){
     if(!race&&!p.off){p.drive++;p.score++;p.clean++}
-    if(g.gates.includes(knot)&&Math.abs(p.x-g.road[knot])<=reach){
-      p.boost=1.05;
-      if(race)p.raceGates++;
-      else {p.gates++;p.drive+=6;p.score+=6}
+    if(g.gates.includes(knot)){
+      // The crossing can happen between physics ticks, especially on nitro.
+      const crossing=priorX+(p.x-priorX)*(knot-prev)/(p.progress-prev);
+      const error=Math.abs(crossing-g.road[knot]);
+      if(error<=reach){
+        const perfect=error<=.055;
+        p.chain=(p.chain||0)+1;
+        p.bestChain=Math.max(p.bestChain||0,p.chain);
+        if(perfect){p.perfect=1;p.bullseyes=(p.bullseyes||0)+1}
+        p.charge=Math.min(3,(p.charge||0)+(perfect||p.chain>=3?2:1));
+        p.boost=1.05;
+        if(race)p.raceGates++;
+        else {p.gates++;p.drive+=6;p.score+=6}
+      }else p.chain=0;
     }
   }
+  if(p.off){p.chain=0;p.nitro=0}
   if(race&&p.progress>=g.built){
     p.finish=Math.round(t-(prev+speed*.05-g.built)*1000/speed-g.since);p.speed=0;
     g.deadline=Math.min(g.deadline,t+6000);
@@ -192,7 +217,11 @@ export function move(g,i,d,now){
   if(g.phase!=="ready"&&g.phase!=="build"&&g.phase!=="race")return false;
   if(g.last+50<=now)advance(g,now);
   if(d.round!==g.round||g.players[i].finish||g.phase==="end")return false;
-  if(d.op==="draw"&&g.architect===i){
+  if(d.op==="nitro"){
+    if(g.phase!=="race"||!fire(g.players[i]))return false;
+    // Keep the current steering target even if the prior packet arrives late.
+    if(Number.isFinite(d.x)&&Math.abs(d.x)<=1)g.players[i].target=round(d.x);
+  }else if(d.op==="draw"&&g.architect===i){
     if(!Array.isArray(d.points)||d.points.length<1||d.points.length>24||
       !d.points.every(p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&p[0]>=1&&p[0]<=count&&Number.isFinite(p[1])&&Math.abs(p[1])<=1))return false;
     const live=d.points.filter(p=>p[0]>=g.lock);
@@ -202,15 +231,33 @@ export function move(g,i,d,now){
     for(let k=from;k<=Math.max(...live.map(p=>p[0]));k++)g.edited[k]=true;
   }else if(d.op==="drive"&&i!==g.architect&&Number.isFinite(d.x)&&Math.abs(d.x)<=1){
     g.players[i].target=round(d.x);
+    if(g.phase==="race"&&d.nitro===true)fire(g.players[i]);
   }else return false;
   g.seq[i]=d.seq;
   return true;
 }
 export function view(g,i){
   const {phase,match,round,architect,players,deadline,wake,since,progress,road,built,lock,gates:targets,sections,votes,order,ranking}=g;
-  return {phase,match,round,architect,players:players.map(p=>({...p,x:round3(p.x),progress:round3(p.progress),boost:round3(p.boost)})),
+  return {phase,match,round,architect,sprint:!!g.sprint,players:players.map(p=>({...p,x:round3(p.x),progress:round3(p.progress),boost:round3(p.boost)})),
     deadline,since,progress,road:road.slice(),built,lock,gates:targets.slice(),sections:sections.map(s=>({...s})),
     estimate:i===architect?designStats(g):undefined,
     votes:votes.slice(),order:order.slice(),ranking:ranking?.slice(),ack:g.seq[i],at:g.last};
 }
 const round3=round;
+
+// Shared flying start. Use the same race, movement and finish rules as a room.
+export function sprint(size,now,match=1,pilots=[player(0)]){
+  const g=start(pilots,size,now,match);
+  const length=count*g.players.length;
+  g.sprint=true;g.phase="preview";g.round=g.players.length;g.architect=-1;
+  g.deadline=g.wake=now+2900;g.lock=count+1;g.built=length;
+  g.road=Array.from({length:length+1},(_,i)=>round(
+    (.48*Math.sin(i*.215)+.15*Math.sin(i*.47))*clamp((i-4)/7,0,1)
+  ));
+  g.sections=g.players.map((_,id)=>({id}));
+  g.gates=g.sections.flatMap(({id})=>gates.map(k=>id*count+k));
+  g.track=g.road;
+  resetDrivers(g);
+  for(const p of g.players)p.charge=3;
+  return g;
+}

@@ -24,7 +24,11 @@ node server.mjs
 
 Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
 
-## DRAW OR DIE! · Stage 1
+## DRAW OR DIE! · Stage 2
+
+Pick **Draw & race** for rotating Architects or **Sprint** to start on a ready-made track. The selection applies to Invite friends, Quick match and Race bots. Quick match pairs players in the same mode. A shared link joins the host’s mode.
+
+In a Sprint or revenge race, tap **Nitro** or press Space with all three bars lit for a 1.4-second boost. Leaving the road cuts the boost short. A ring adds one bar, or two for a centre hit or a streak of at least three. Charge carries from the drawing turns into the revenge race. Sprint starts everyone with a full tank.
 
 Open [DRAW OR DIE!](https://cereora.com/#/draw) from **Multiplayer** or visit `/#/draw`. Each player takes one turn as the Architect. Everyone else drives on the road as it appears.
 

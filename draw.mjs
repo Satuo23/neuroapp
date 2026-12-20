@@ -1,5 +1,5 @@
 import {randomBytes, randomInt} from 'node:crypto';
-import {player, start, advance, takeOver, move, view} from './assets/draw/rules.js';
+import {player, start, sprint, advance, takeOver, move, view} from './assets/draw/rules.js';
 
 // A private invite identifies the room. Each browser keeps its own seat
 // secret, which is never included in a game snapshot or a shared link.
@@ -21,7 +21,7 @@ export function nextDrawFrame(r,now){
 export function createDraw({clock=Date.now,capacity=80,storage}={}){
   const rooms=storage?.rooms??new Map(),visits=storage?.visits??new Map();
   function snapshot(r,i){
-    return {now:clock(),code:r.code,version:r.version,side:i,public:r.quick,
+    return {now:clock(),code:r.code,version:r.version,side:i,public:r.quick,sprint:!!r.sprint,
       host:r.seats.findIndex(present),
       state:r.game?view(r.game,i):{phase:'lobby',players:r.seats.map((_,index)=>player(index))}};
   }
@@ -39,7 +39,8 @@ export function createDraw({clock=Date.now,capacity=80,storage}={}){
     // Seats can shift when a guest leaves the lobby. Freeze the order once
     // the countdown starts so a reconnect always restores the same racer.
     const pilots=r.seats.map((p,i)=>({...player(i),bot:!present(p)}));
-    r.game=start(pilots,Math.max(size,pilots.length),now,(r.game?.match||0)+1);
+    const match=(r.game?.match||0)+1;
+    r.game=r.sprint?sprint(size,now,match,pilots):start(pilots,Math.max(size,pilots.length),now,match);
     r.active=now;
   }
   function update(r,now){
@@ -89,13 +90,13 @@ export function createDraw({clock=Date.now,capacity=80,storage}={}){
       if(r.game)reject(409,'This race has already started.');
       if(r.seats.length>=6)reject(409,'All six seats are taken.');
     }else if(d.action==='quick'){
-      r=[...rooms.values()].find(x=>x.quick&&!x.game&&x.seats.length===1&&now-x.seats[0].last<8000);
+      r=[...rooms.values()].find(x=>x.quick&&!!x.sprint===(d.sprint===true)&&!x.game&&x.seats.length===1&&now-x.seats[0].last<8000);
     }
     if(!r){
       if(rooms.size>=capacity)reject(503,'All circuits are busy. Try again shortly.');
       let code;
       do{code=newCode()}while(rooms.has(code)||storage?.taken(code));
-      r={code,quick:d.action==='quick',active:now,version:0,seats:[],game:null};
+      r={code,quick:d.action==='quick',sprint:d.sprint===true,active:now,version:0,seats:[],game:null};
       rooms.set(code,r);
     }
     const p={secret:randomBytes(24).toString('hex'),last:now,bucket:32};
@@ -148,6 +149,7 @@ export function createDraw({clock=Date.now,capacity=80,storage}={}){
     if(!r.game){
       if(d.action==='start'&&!r.quick&&i===0&&r.seats.length>=2){
         const size=Number.isInteger(d.size)&&d.size>=2&&d.size<=6?d.size:r.seats.length;
+        if(typeof d.sprint==="boolean")r.sprint=d.sprint;
         begin(r,size,now);publish(r,now);
       }
     }else if(d.match===r.game.match){

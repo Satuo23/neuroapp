@@ -208,3 +208,31 @@ test('Solo bots complete every role with identical results after skipped frames'
   assert.ok(delayed.players.slice(1).every(p=>p.bot&&p.finish>0));
   assert.equal(new Set(delayed.order).size,6);
 });
+
+test('Sprint starts charged, requires a racing driver, consumes nitro once and refills on a centred hit',async()=>{
+  const {sprint}=await import('../assets/draw/rules.js');
+  const g=sprint(3,0),boost={op:'nitro',seq:1,match:1,round:3};
+  assert.equal(move(g,0,boost,100),false);
+  advance(g,2900);
+  assert.equal(move(g,1,boost,2900),false);
+  assert.equal(move(g,0,boost,2900),true);
+  assert.equal(move(g,0,{...boost,seq:2},2900),false);
+  const p=g.players[0];assert.equal(p.charge,0);
+  advance(g,3750);
+  assert.equal(p.bullseyes,1);assert.equal(p.charge,2);assert.equal(p.chain,1);
+  assert.ok(p.speed>4.35);
+  assert.ok(move(g,0,drive(-1,3,3),3750));
+  advance(g,4000);
+  assert.ok(p.off);assert.equal(p.chain,0);assert.equal(p.nitro,0);
+  advance(g,100000);assert.equal(g.phase,'end');
+});
+
+test('A full tank carries through the drawing turn, with no boost before revenge',()=>{
+  const g=duel();
+  advance(g,19000);
+  assert.equal(g.players[1].charge,3);
+  advance(g,43000);
+  assert.equal(g.players[1].charge,3);
+  assert.equal(g.players[1].chain,0);
+  assert.ok(move(g,1,{op:'nitro',seq:1,match:1,round:2},43000));
+});

@@ -74,6 +74,55 @@ for(const shared of [false,true]){
     }
   });
 
+  test('DRAW OR DIE '+mode+': Quick match pairs only players in the same mode',async t=>{
+    const {a,b}=backend(t,shared);
+    const classic=await request(a,'quick');
+    const fast=await request(b,'quick',null,{sprint:true});
+    assert.notEqual(classic.code,fast.code);
+    const rival=await request(a,'quick',null,{sprint:true});
+    assert.equal(rival.code,fast.code);
+    assert.equal(rival.state.sprint,true);
+    assert.equal(rival.state.phase,'preview');
+    const architect=await request(b,'quick');
+    assert.equal(architect.code,classic.code);
+    assert.equal(architect.state.phase,'ready');
+  });
+
+  test('DRAW OR DIE '+mode+': private Sprint shares nitro, scores and rematch across workers',async t=>{
+    const {a,b,step}=backend(t,shared);
+    const host=await request(a,'create'),guest=await request(b,'join',host);
+    const {state:start}=await request(a,'start',host,{size:3,sprint:true});
+    assert.equal(start.sprint,true);
+    assert.equal(start.phase,'preview');
+    assert.deepEqual(start.players.map(p=>p.bot),[false,false,true]);
+    assert.deepEqual(start.players.map(p=>p.charge),[3,3,3]);
+    const fire={op:'nitro',match:start.match,round:3,seq:1};
+    step(2900);
+    const {state:fired}=await request(a,'move',host,fire);
+    assert.equal(fired.phase,'race');
+    assert.equal(fired.ack,1);
+    assert.ok(fired.players[0].nitro>0);
+    assert.deepEqual(fired.players.slice(0,2).map(p=>p.charge),[0,3]);
+    assert.deepEqual((await request(b,'resume',guest)).state.players,fired.players);
+    step(850);
+    const {state:recharged}=await request(b,'resume',guest);
+    assert.deepEqual(recharged.players.slice(0,2).map(p=>p.charge),[2,3]);
+    assert.deepEqual((await request(a,'move',host,fire)).state.players,recharged.players);
+    let result=recharged;
+    for(let n=0;n<12&&result.phase!=='end';n++){
+      step(5000);
+      result=(await request(a,'resume',host)).state;
+      assert.deepEqual((await request(b,'resume',guest)).state.players,result.players);
+    }
+    assert.equal(result.phase,'end');
+    await request(a,'again',host,{match:start.match});
+    const {state:next}=await request(b,'again',guest,{match:start.match});
+    assert.equal(next.match,start.match+1);
+    assert.equal(next.sprint,true);
+    assert.equal(next.phase,'preview');
+    assert.deepEqual(next.players.map(p=>p.charge),[3,3,3]);
+  });
+
   test('DRAW OR DIE '+mode+': bot fill, driver recovery and expiry keep seat positions stable',async t=>{
     const {a,b,step}=backend(t,shared);
     const host=await request(a,'create'),guest=await request(b,'join',host);

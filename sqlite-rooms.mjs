@@ -75,6 +75,16 @@ export function createSqliteRooms(db, { clock = Date.now, pollMs = 50 } = {}) {
   const query = sql => db.prepare(sql);
   const read = query('SELECT body,wake FROM game_rooms WHERE game=? AND code=?');
   const first = query('SELECT body,wake FROM game_rooms WHERE game=? AND available>? ORDER BY rowid LIMIT 1');
+  // The two racing queues share the existing room table. Look only at
+  // available lobbies and retain FIFO order within each mode.
+  const drawQueue = query('SELECT body,wake FROM game_rooms WHERE game=? AND available>? ORDER BY rowid');
+  function nextOpponent(game,now,sprint){
+    if(game!=='draw')return first.get(game,now);
+    for(const row of drawQueue.iterate(game,now)){
+      if(!!deserialize(row.body).sprint===(sprint===true))return row;
+    }
+    return null;
+  }
   const count = query('SELECT count(*) AS n FROM game_rooms WHERE game=?');
   const taken = query('SELECT 1 FROM game_rooms WHERE game=? AND code=?');
   const save = query(`INSERT INTO game_rooms(game,code,body,expires,available,wake) VALUES(?,?,?,?,?,?)
@@ -130,7 +140,7 @@ export function createSqliteRooms(db, { clock = Date.now, pollMs = 50 } = {}) {
           : {count: prior.n, reset: prior.expires});
       }
       const record = opening
-        ? (data.action === 'quick' ? first.get(name, now) : null)
+        ? (data.action === 'quick' ? nextOpponent(name, now, data.sprint) : null)
         : roomAt(data.code);
       const room = record ? deserialize(record.body) : null;
       if (room) storage.rooms.set(room.code, room);

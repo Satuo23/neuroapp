@@ -7,14 +7,19 @@ const next=icon("arrow",18);
 const seats=(n,min=2)=>`<label class="dd-seats">Grid size<select aria-label="Grid size" name="seats">
   ${[2,3,4,5,6].filter(v=>v>=min).map(v=>`<option value="${v}" ${v===n?"selected":""}>${v} racers</option>`).join("")}
 </select></label>`;
-export const menu=n=>`<section class="dd-menu">
+export const modeText=fast=>fast?"Start with full nitro. Thread gold rings to refill, then boost past your rivals.":"Draw the road as your friends race. Then face your own turns in the revenge round.";
+export const menu=(n,fast=false)=>`<section class="dd-menu">
   <div class="dd-art"></div>
   <div class="dd-title">
-    <small><i></i> Live multiplayer &nbsp; / &nbsp; 2–6 players</small>
+    <small><i></i> Stage 2 &nbsp; / &nbsp; 2–6 players</small>
     <h1>DRAW<br><em>OR DIE!</em></h1>
   </div>
   <div class="dd-choices">
-    <p>Draw the road as your friends race. Then face your own turns in the revenge round.</p>
+    <div class="dd-modes" role="group" aria-label="Race mode">
+      <button type="button" data-dd="classic" aria-pressed="${!fast}">Draw &amp; race</button>
+      <button type="button" data-dd="sprint" aria-pressed="${fast}">${icon("bolt",16)} Sprint</button>
+    </div>
+    <p class="dd-description">${modeText(fast)}</p>
     <div class="dd-actions">
       ${button("create",icon("players",21)+"Invite friends"+next,"dd-go")}
       ${button("quick",icon("gamepad",20)+"Quick match")}
@@ -29,7 +34,7 @@ export function lobby(room,size){
   const {public:quick,side,state:s,host,code}=room;
   const canStart=host===side&&s.players.length>=2;
   return `<section class="dd-panel">
-    <small>${quick?"Quick match":`Private grid &nbsp; / &nbsp; ${s.players.length} of 6`}</small>
+    <small>${room.sprint?"Sprint":"Draw &amp; race"} &nbsp; / &nbsp; ${quick?"Quick match":`Private grid &nbsp; / &nbsp; ${s.players.length} of 6`}</small>
     <h2>${quick?"Finding a rival…":"Invite your crew"}</h2>
     ${quick?"<p>Racing starts when a second player joins.</p>":`<div class="dd-code"><strong>${code}</strong>${button("copy","Copy link")}</div>`}
     <div class="dd-names">${names(s,side)}</div>
@@ -39,7 +44,9 @@ export function lobby(room,size){
     ${button("menu",quick?"Cancel search":"Leave room","dd-quiet")}
   </section>`;
 }
-export const guide=`<p><b>01 &nbsp; Draw.</b> Each player takes a 15-second turn as Architect. Drag across the blueprint to bend the road. Start during the countdown. The section near the cars is locked.</p>
+export const guide=`<p><b>Sprint.</b> Pick Sprint before inviting friends, finding a quick match or racing bots. Everyone starts with full nitro. Drag left or right to steer. You can also use the arrows or A and D.</p>
+  <p><b>Nitro.</b> Tap NITRO or press Space on a straight. A full tank gives you 1.4 seconds of extra speed. Going off the road cuts it short.</p>
+  <p><b>Charge.</b> Hit rings to fill three bars. A centre hit or a streak of three or more earns two bars. A miss or leaving the road breaks your streak. Charge carries into the final race.</p><p><b>01 &nbsp; Draw.</b> Each player takes a 15-second turn as Architect. Drag across the blueprint to bend the road. Start during the countdown. The section near the cars is locked.</p>
   <p><b>02 &nbsp; Drive.</b> Drag left or right, tap the steering strip, or hold the arrows. Keep your marker in the blue lane. Hit gold rings for +6 points. Each safe stretch earns +1.</p>
   <p><b>03 &nbsp; Design for speed.</b> Draw all the way to the finish. Curves earn more, but your points depend on how often the drivers stay on the road. Up to 66 per design.</p>
   <p><b>04 &nbsp; Revenge.</b> Everyone races all the roads together. Rings boost speed. Going wide slows you down. First across gets 120 points. The race closes six seconds later. Highest total wins.</p>`;
@@ -56,8 +63,8 @@ function ribbon(s){
 }
 export function preview(s,side){
   return `<section class="dd-panel dd-preview"><small>${s.players.length} roads &nbsp; / &nbsp; One circuit</small>
-    <h2>Revenge round</h2>${ribbon(s)}<div class="dd-names">${names(s,side)}</div>
-    <p>Race through every section, including yours. Hit the rings to boost. First place gets 120 points.</p>
+    <h2>${s.sprint?"Sprint":"Revenge round"}</h2>${ribbon(s)}<div class="dd-names">${names(s,side)}</div>
+    <p>${s.sprint?"Drag or use arrows to steer. Tap Nitro or press Space to boost.":"Race every road, including yours. Tap Nitro or press Space when all three bars light up."}</p>
     <strong class="dd-clock"></strong></section>`;
 }
 export function results(s,side){
@@ -66,13 +73,17 @@ export function results(s,side){
   return `<section class="dd-panel dd-results">
     <small>Final standings &nbsp; / &nbsp; ${s.players.length} drivers</small>
     <h2>${tie?"Shared victory":s.order[0]===side?"You win!":first.name+" wins!"}</h2>
-    <p>Revenge &nbsp; · &nbsp; ${winner.name} &nbsp; ${(winner.finish/1000).toFixed(2)} s</p>
+    <p>${s.sprint?"Sprint":"Revenge"} &nbsp; · &nbsp; ${winner.name} &nbsp; ${(winner.finish/1000).toFixed(2)} s</p>
     ${ribbon(s)}
+    <p class="dd-stats">Your best streak <b>×${s.players[side].bestChain||0}</b> &nbsp; · &nbsp; Centre hits <b>${s.players[side].bullseyes||0}</b></p>
+    ${s.sprint?`<table><thead><tr><th>Driver</th><th>Rings</th><th>Time</th></tr></thead><tbody>${s.ranking.map(id=>{
+      const p=s.players[id];return `<tr style="--paint:${p.color}"><th>${p.name}${id===side?" · You":""}</th><td>${p.raceGates}</td><td>${p.finish?(p.finish/1000).toFixed(2)+" s":"DNF"}</td></tr>`;
+    }).join("")}</tbody></table>`:`
     <table><thead><tr><th>Driver</th><th>Draw</th><th>Drive</th><th>Race</th><th>Total</th></tr></thead>
     <tbody>${s.order.map(id=>{
       const p=s.players[id];
       return `<tr style="--paint:${p.color}"><th>${p.name}${id===side?" · You":p.bot?" · Bot":""}</th><td>${p.design}</td><td>${p.drive}</td><td>+${p.bonus}</td><td>${p.score}</td></tr>`;
-    }).join("")}</tbody></table>
+    }).join("")}</tbody></table>`}
     ${button("again","Rematch "+next,"dd-go")}${button("menu","Main menu","dd-quiet")}
   </section>`;
 }
@@ -85,7 +96,7 @@ export function arena(s,side){
   const draw=s.architect===side,race=s.phase==="race",p=s.players[side];
   return `<div class="dd-play ${draw?"dd-drawing":"dd-driving"}" style="--paint:${p.color}">
     <div class="dd-hud">
-      <div><small>${race?"Revenge":`Turn ${s.round+1} / ${s.players.length}`}</small><strong>${draw?"Architect":race?"Final race":"Driver"}</strong></div>
+      <div><small>${race?(s.sprint?"Sprint":"Revenge"):`Turn ${s.round+1} / ${s.players.length}`}</small><strong>${draw?"Architect":race?(s.sprint?"Driver":"Final race"):"Driver"}</strong></div>
       <div class="dd-clock"></div>
       <div><small>${p.name} · You</small><strong class="dd-points"></strong></div>
     </div>
@@ -93,6 +104,9 @@ export function arena(s,side){
       <canvas class="${draw?"dd-pad":"dd-race"}" aria-label="${draw?"Draw a road":"Drag to steer"}"></canvas>
       <div class="dd-flash"></div>
       <div class="dd-hint"></div>
+      ${draw?"":`<div class="dd-telemetry"><div class="dd-dial"><small>KM/H</small><strong>000</strong><em></em></div>
+        <button type="button" class="dd-nitro" data-dd="nitro" aria-label="Nitro boost" disabled>
+        <span>${icon("bolt",16)} NITRO</span><i><b></b><b></b><b></b></i></button></div>`}
     </div>
     ${draw?`<div class="dd-tools">${button("curve","S-bend") }<span>Drag to draw</span>${button("line","Straight")}</div>`:steer}
     <div class="dd-meter"><i></i>${race?s.players.map((v,i)=>`<b style="--car:${v.color}" class="${i===side?"dd-self":""}"></b>`).join(""):""}</div>

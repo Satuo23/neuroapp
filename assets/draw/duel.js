@@ -2,8 +2,8 @@ import {duelToolbar,invitation} from "../modules/multiplayer-rooms.js";
 import {settings} from "../modules/data.js";
 import {icon} from "../modules/icons.js";
 import {channel,savedSeat,validCode} from "../rift/channel.js";
-import {button,menu,lobby,guide,joinForm,preview,results,arena} from "./views.js";
-import {start,player,advance,move,view,center,steering,half,clamp,count,raceOrder} from "./rules.js";
+import {button,menu,modeText,lobby,guide,joinForm,preview,results,arena} from "./views.js";
+import {start,sprint,player,advance,move,view,center,steering,half,clamp,count,raceOrder} from "./rules.js";
 import {makePad} from "./pad.js";
 import {makeRace as flat} from "./fallback.js";
 import {audio} from "./sound.js";
@@ -24,6 +24,7 @@ export function enter(root,part,signal){
   const stage=$(".dd"),body=$(".dd-main"),dialog=$(".dd-modal"),toast=$(".dd-toast");
   const sceneModule=window.WebGLRenderingContext?import("./race.js").catch(()=>null):null;
   const sky=new Image();sky.src="./assets/draw/sky.webp";
+  let fastMode=false,boostUntil=0,lastDriveSeq=0;
   let state,room,wire,local,paused,received,clock,seq=0,side=0,size=2,soloSize=2;
   let ui,key="",raf,timeout,match=0,software=false,drawSign=1;
   let held=0,aim=null,drag,position=0,lastFrame,lastDrive=-Infinity,lastTarget;
@@ -36,7 +37,7 @@ export function enter(root,part,signal){
     if(msg)timeout=setTimeout(()=>toast.hidden=true,3600);
   }
   function resetInput(){
-    held=0;aim=drag=null;lastDrive=-Infinity;lastTarget=null;
+    held=0;aim=drag=null;lastDrive=-Infinity;lastTarget=null;boostUntil=lastDriveSeq=0;
   }
   function dispose(){
     const old=ui;
@@ -58,7 +59,7 @@ export function enter(root,part,signal){
   function home(){
     clean();
     if(location.hash!=="#/draw")history.replaceState(null,"","#/draw");
-    show("menu",menu(soloSize));
+    show("menu",menu(soloSize,fastMode));
   }
   function pause(){
     sound.stop();
@@ -77,9 +78,9 @@ export function enter(root,part,signal){
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }
-  function solo(){
+  function solo(fast=false){
     clean();
-    const time=now();local=start([player(0)],soloSize,time,++match);
+    const time=now();local=fast?sprint(soloSize,time,++match):start([player(0)],soloSize,time,++match);
     receive(view(local,0),time);
   }
   function connect(action,code,secret){
@@ -93,7 +94,7 @@ export function enter(root,part,signal){
     },receive:data=>{
       if(room&&room.version===data.version&&room.now>data.now)return;
       const seatChanged=room?.side!==data.side||room?.host!==data.host;
-      room=data;side=data.side;
+      room=data;side=data.side;fastMode=!!data.sprint;
       if(data.state.phase==="lobby"){
         size=Math.max(size,data.state.players.length);
         if(seatChanged||state?.phase!=="lobby"||state.players.length!==data.state.players.length){
@@ -103,7 +104,7 @@ export function enter(root,part,signal){
         state=data.state;
       }else receive(data.state,data.now);
     }});
-    void wire.open(action,code,secret);
+    void wire.open(action,code,secret,{sprint:fastMode});
   }
   function join(code){
     const secret=savedSeat(code,"draw");
@@ -111,6 +112,10 @@ export function enter(root,part,signal){
   }
   function send(data){
     const input={...data,round:state.round,match:state.match,seq:++seq};
+    if(data.op==="drive"){
+      lastDriveSeq=seq;
+      if(wire&&now()<boostUntil)input.nitro=true;
+    }
     if(local){
       const t=now();
       if(move(local,side,input,t))receive(view(local,side),t);
@@ -170,6 +175,7 @@ export function enter(root,part,signal){
         show(phase,arena(s,side));
         ui={draw,canvas:$("canvas"),clock:$(".dd-clock"),points:$(".dd-points"),hint:$(".dd-hint"),
           flash:$(".dd-flash"),strip:$(".dd-strip"),meter:$(".dd-meter i"),play:$(".dd-play"),
+          speed:$(".dd-dial strong"),chain:$(".dd-dial em"),tank:$(".dd-nitro"),bars:body.querySelectorAll(".dd-nitro b"),
           field:body.querySelectorAll(".dd-meter b")};
         if(draw)ui.renderer=makePad(ui.canvas,{reduced,onDraw:pencil});
         else void prepare(ui);
@@ -208,14 +214,15 @@ export function enter(root,part,signal){
     const progress=draw?Math.min(count,s.progress+extra*2):players[side].progress;
     const roadX=center(s.road,progress);
     if(!draw){
+      if(p.nitro>0||p.charge!==3)boostUntil=0;
       const desired=held||aim;
       if(desired!==null&&desired!==lastTarget&&(tick-lastDrive>=75||!drag)){
         lastDrive=tick;lastTarget=desired;send({op:"drive",x:desired});
-      }else if(wire&&desired!==null&&desired===lastTarget&&s.ack<seq&&!p.finish&&tick-lastDrive>=450){
+      }else if(wire&&desired!==null&&desired===lastTarget&&s.ack<lastDriveSeq&&!p.finish&&tick-lastDrive>=450){
         // A lost release can leave the server steering after the finger lifts.
         // Repeat the same input ID so delayed requests remain harmless.
         lastDrive=tick;
-        void wire.send("move",{op:"drive",x:desired,round:s.round,match:s.match,seq});
+        void wire.send("move",{op:"drive",x:desired,round:s.round,match:s.match,seq:lastDriveSeq});
       }
       if(!ready&&!p.finish){
         const sync=players[side].x;
@@ -225,7 +232,9 @@ export function enter(root,part,signal){
       players[side].x=position;
     }
     const off=!draw&&Math.abs(position-roadX)>half;
-    const frame={...s,time,progress,side,half,players,x:position,speed:p.speed,boost:p.boost,off,
+    const boost=p.nitro>0?1.05:p.boost;
+    const frame={...s,time,progress,side,half,players,x:position,speed:p.speed,boost,off,
+      chain:p.chain||0,perfect:p.perfect||0,nitro:p.nitro||0,
       finish:p.finish,left,built:draw||race?s.built:Math.min(count,Math.max(s.built,Math.ceil(progress)+5))};
     if(audible)sound.frame(frame);
     if(ui.renderer){
@@ -247,13 +256,22 @@ export function enter(root,part,signal){
     const target=s.gates.find(i=>i>progress);
     ui.strip.style.setProperty("--gate",target?50+s.road[target]*50+"%":"-50%");
     ui.play.classList.toggle("dd-off",off);
-    ui.play.classList.toggle("dd-boost",!off&&p.boost>0);
-    put(ui.flash,ready?String(Math.ceil(left)):p.finish?"Finished!":off?position>roadX?"◀  Steer left":"Steer right  ▶":p.boost>0?(race?"Boost!":"+6  Ring"):"");
+    ui.play.classList.toggle("dd-boost",!off&&boost>0);
+    ui.play.classList.toggle("dd-firing",p.nitro>0);
+    ui.play.classList.toggle("dd-precise",p.perfect>0);
+    put(ui.speed,String(Math.round(p.speed*43.2)).padStart(3,"0"));
+    put(ui.chain,p.chain>1?"×"+p.chain+" RINGS":"");
+    const full=p.charge===3;
+    ui.tank.disabled=!race||!full||p.nitro>0||off||!!p.finish;
+    ui.tank.setAttribute("aria-label","Nitro boost, "+(p.charge||0)+" of 3 bars");
+    ui.bars.forEach((bar,i)=>bar.classList.toggle("filled",i<p.charge));
+    put(ui.flash,ready?String(Math.ceil(left)):p.finish?"Finished!":off?position>roadX?"◀  Steer left":"Steer right  ▶":p.perfect>.22?"Perfect!":p.nitro>0?"Nitro":p.boost>.48?(race?"Boost!":"+6  Ring"):"");
     const author=s.players[race?Math.min(s.players.length-1,Math.floor(progress/count)):s.architect];
     const hits=race?p.raceGates:p.gates;
     put(ui.hint,ready?"Drag or hold the arrows · Aim for rings":
       p.finish?`${(p.finish/1000).toFixed(2)}s · Waiting for results`:
       race&&s.players.some(v=>v.finish)?`Finish in ${Math.ceil(left)}s`:
+      s.sprint?`${hits} / ${s.gates.length} rings  ·  ${((t-s.since)/1000).toFixed(1)} s`:
       `${author.name}’s road  ·  ${hits} ${hits===1?"ring":"rings"}`);
   }
   const steeringKey=e=>({ArrowLeft:-1,ArrowRight:1,a:-1,d:1,A:-1,D:1})[e.key];
@@ -269,7 +287,15 @@ export function enter(root,part,signal){
     }
     drag=null;
   }
+  function nitro(){
+    if(canSteer()&&!ui.tank.disabled&&state.phase==="race"&&!paused){
+      sound.unlock();boostUntil=now()+400;send({op:"nitro",x:held||aim||state.players[side].target});
+    }
+  }
   on(window,"keydown",e=>{
+    if(e.code==="Space"&&canSteer()&&state.phase==="race"){
+      e.preventDefault();if(!e.repeat)nitro();return;
+    }
     if(!canSteer()||!steeringKey(e)||e.altKey||e.ctrlKey||e.metaKey)return;
     e.preventDefault();
     if(!e.repeat){sound.unlock();held=steeringKey(e);aim=null}
@@ -328,7 +354,12 @@ export function enter(root,part,signal){
       case "close":dialog.close();break;
       case "menu":home();break;
       case "sound":sound.toggle();volume();break;
-      case "solo":solo();break;
+      case "solo":solo(fastMode);break;
+      case "classic":case "sprint":
+        fastMode=b.dataset.dd==="sprint";
+        for(const el of body.querySelectorAll(".dd-modes button"))el.setAttribute("aria-pressed",String(el===b));
+        put($(".dd-description"),modeText(fastMode));break;
+      case "nitro":nitro();break;
       case "join":modal("Join a race",joinForm);$("form input").focus();break;
       case "create":case "quick":connect(b.dataset.dd);break;
       case "copy":{
@@ -337,13 +368,13 @@ export function enter(root,part,signal){
         catch{modal("Share this link",`<input readonly value="${url}">`);$(".dd-modal input").select()}
         break;
       }
-      case "start":await wire?.send("start",{size});break;
+      case "start":await wire?.send("start",{size,sprint:fastMode});break;
       case "curve":case "line":preset(b.dataset.dd==="curve");break;
       case "left":case "right":
         if(!e.detail&&canSteer())aim=clamp(position+(b.dataset.dd==="left"?-.16:.16),-1,1);
         break;
       case "again":
-        if(local)solo();
+        if(local)solo(local.sprint);
         else await wire?.send("again",{match:state.match});
     }
   });
