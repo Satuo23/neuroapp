@@ -74,10 +74,11 @@ export function audio(){
     if(t<motor.next)return;
     motor.next=t+.055;
     const dirt=f.off,hot=f.boost>0&&!dirt;
+    const p=f.players[f.side],skid=Math.abs(p.slide||0),wind=p.draft||0;
     const rpm=35+Math.min(5,f.speed||0)*12+Math.sin(9*t)*1.3;
     motor.rotor.frequency.setTargetAtTime(dirt?44+Math.sin(t*27)*5:rpm+(hot?18:0),t,.095);
-    motor.filter.frequency.setTargetAtTime(dirt?760:hot?920:rpm*4,t,.06);
-    motor.hiss.gain.setTargetAtTime(dirt?2.4:hot?1.2:.28,t,.045);
+    motor.filter.frequency.setTargetAtTime(dirt?760:(hot?920:rpm*4)+skid*1650+wind*260,t,.06);
+    motor.hiss.gain.setTargetAtTime(dirt?2.4:(hot?1.2:.28)+skid*1.5+wind*.45,t,.045);
     motor.amp.gain.setTargetAtTime(hot?.115:.082,t,.055);
   }
   function frame(f){

@@ -24,9 +24,15 @@ node server.mjs
 
 Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
 
-## DRAW OR DIE! · Stage 2
+## DRAW OR DIE! · Stage 3 · Chaos Circuit
 
-Pick **Draw & race** for rotating Architects or **Sprint** to start on a ready-made track. The selection applies to Invite friends, Quick match and Race bots. Quick match pairs players in the same mode. A shared link joins the host’s mode.
+Pick **Draw & race** for rotating Architects or **Sprint** to start on a ready-made track. The selection applies to Invite friends, Quick match and Race bots. Quick match pairs players in the same mode. A shared link joins the host’s mode and world. In Quick match the first player sets the world. Pick Neon Tokyo, Solar Storm, Frozen Europa or The Singularity. Each has its own Sprint course. Europa has longer jumps and less grip.
+
+**Race controls.** Tap Launch or press Space in the last 0.4 seconds of the countdown to start with a boost. Hold Drift or Shift while steering through bends to earn nitro. Follow closely to slipstream, then pass close alongside a rival to earn a near-miss charge. Ramps launch the car automatically. Tap Roll or press R in the air, then land on track to gain speed and charge. If the top two cross within 400 ms, the finish camera replays the crossing from the recorded race. Reduced motion offers a still.
+
+**Split roads.** In Draw & race, select Split and drag or tap to draw one green shortcut per turn. Arrow keys on the pad can place it too. It rejoins the main road automatically. Redraw before the entry locks. The narrow line trades ring opportunities for speed during the final race.
+
+**Ghost Architects.** The red line on the progress bar is the collapsing road. Falling behind it ends your drive and gives you three strokes to shape the remaining race. Select a tool, then tap or drag ahead of the lead driver. Use the keyboard arrows and Enter on the map if preferred. Everyone can use the green shortcut, amber boost strip, pink alternate lane, violet gravity tunnel or cyan emergency bridge. Bridges protect a driver while on them. New strokes close on the final approach.
 
 In a Sprint or revenge race, tap **Nitro** or press Space with all three bars lit for a 1.4-second boost. Leaving the road cuts the boost short. A ring adds one bar, or two for a centre hit or a streak of at least three. Charge carries from the drawing turns into the revenge race. Sprint starts everyone with a full tank.
 

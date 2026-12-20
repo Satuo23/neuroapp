@@ -2,6 +2,9 @@ import * as T from "../hangar/three.js";
 
 export const stride=12,scale=12;
 export const clamp=(a,lo,hi)=>Math.max(lo,Math.min(hi,a));
+export const reflections={
+  tokyo:[1,.16,.54],solar:[1,.48,.07],europa:[.18,.93,1],void:[.56,.35,1]
+};
 const mix=(a,b,f)=>a+(b-a)*f;
 
 // Slightly round the joins between samples. At knots the visible and scored
@@ -41,6 +44,9 @@ const vertex=`
   }`;
 const fragment=`
   uniform vec3 hood;
+  uniform vec3 atmosphere;
+  uniform vec3 physics;
+  uniform float cut;
   uniform vec3 body;
   uniform vec3 limits;
   uniform float boost;
@@ -66,7 +72,12 @@ const fragment=`
     float da=min(3.,fwidth(L));
     float endDist=limits.y-L;
     if(L>limits.y)discard;
+    // Fracture at the advancing edge. Stagger adjoining tiles backwards
+    // from the actual elimination line, never in front of the driver.
+    float fracture=L-cut+hash(vec2(floor(u*8.),floor(L*1.6)))*1.6;
+    if(fracture<0.)discard;
     vec3 side=mix(vec3(.08,.76,1.),vec3(1.,.12,.54),step(0.,u));
+    side=mix(side,atmosphere,.29);
     vec3 amber=vec3(1.,.51,.075);
     float corner=smoothstep(.22,.94,abs(racing.y));
     float inside=corner*step(.0,u*racing.y);
@@ -80,7 +91,7 @@ const fragment=`
       float tile=hash(floor(vec2(u*67.,L*.105)));
       float grit=hash(floor(vec2(u*257.,L*26.)));
       ink=vec3(.035,.046,.107)+vec3(.075,.095,.18)*(.23+tile*.34+.65*sky);
-      vec3 sunset=vec3(.76,.23,.18);
+      vec3 sunset=atmosphere*.84;
       ink+=sunset*sky*(.045+.33*smoothstep(6.,55.,depth))*(.62+grit*.55);
       ink+=side*(.034+.146*pow(x,4.))*(.65+.6*tile);
       ink+=vec3(.08)*(grit-.5)*(1.-smoothstep(18.,52.,depth));
@@ -92,7 +103,7 @@ const fragment=`
       float glint=abs(u-.075+.064*ripple+.12*racing.y);
       float vapor=.62+.38*sin(L*1.71+tile*1.12)*nearDetail;
       ink*=1.-glass*.21;
-      ink+=vec3(1.,.41,.22)*vapor*(.045+.14*glass)/(1.+glint*glint*27.);
+      ink+=atmosphere*vapor*(.045+.14*glass)/(1.+glint*glint*27.);
       float streak=abs(x-.755+ripple*.046);
       ink+=edge*(.12+.14*tile+.09*glass)*vapor/(1.+streak*streak*88.);
       // Repeated panel joints, pressure strips and fasteners.
@@ -140,11 +151,15 @@ const fragment=`
       rel=mat2(cos(hood.y),-sin(hood.y),sin(hood.y),cos(hood.y))*rel;
       vec2 q=max(abs(rel)-vec2(.74,1.53),0.);
       float tyre=length(q);
-      ink*=1.-.91*exp(-tyre*3.8);
-      ink+=body*(.18+boost*.21)*exp(-abs(tyre-.28)*4.)*smoothstep(.03,.27,tyre);
+      float contact=exp(-physics.x*1.75);
+      ink*=1.-(.23+.68*contact)*exp(-tyre*(1.7+2.1*contact));
+      ink+=body*contact*(.18+boost*.21)*exp(-abs(tyre-.28)*4.)*smoothstep(.03,.27,tyre);
       float tail=max(0.,rel.y-1.85);
       float rays=exp(-abs(abs(rel.x)-.59)*5.);
-      ink+=vec3(1.,.017,.07)*rays*smoothstep(1.42,2.,rel.y)*exp(-tail*.72)*(.51+grit*.29);
+      float thermal=exp(-abs(abs(rel.x)-.82)*8.4)*exp(-abs(rel.y-1.3)*1.36);
+      ink+=thermal*vec3(1.,.4,.095)*physics.y;
+      ink+=vec3(.18,.9,1.)*physics.z*sheen*.48;
+      ink+=vec3(1.,.017,.07)*contact*rays*smoothstep(1.42,2.,rel.y)*exp(-tail*.72)*(.51+grit*.29);
       ink+=edge*boost*.22*(1.-band(x,.84,aa));
       ink+=vec3(.27,.83,1.)*reward.y*sheen*.5;
     }else if(layer<1.7){
@@ -164,7 +179,8 @@ const fragment=`
     if(endDist<width)discard;
     float front=max(0.,endDist-width);
     ink+=(vec3(.35,1.,1.)+vec3(.55)*exp(-front*2.4))*exp(-front*.55);
-    ink=mix(ink,vec3(.89,.48,.65),.42*smoothstep(66.,233.,depth));
+    ink+=vec3(1.,.12,.03)*(1.8*exp(-fracture*2.)+.69*exp(-fracture*.19));
+    ink=mix(ink,atmosphere,.38*smoothstep(66.,233.,depth));
     gl_FragColor=vec4(ink,1.);
   }`;
 
@@ -224,6 +240,9 @@ export function asphalt(scene){
   g.setAttribute("guide",guide);
   const uniforms={hood:{value:new T.Vector3()},body:{value:new T.Color()},limits:{value:new T.Vector3()},clock:{value:0},boost:{value:0},danger:{value:0}};
   uniforms.reward={value:new T.Vector2()};
+  uniforms.atmosphere={value:new T.Vector3()};
+  uniforms.physics={value:new T.Vector3()};
+  uniforms.cut={value:-100};
   const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,
     side:T.DoubleSide,extensions:{derivatives:true}});
   const deck=new T.Mesh(g,mat);deck.frustumCulled=false;scene.add(deck);
@@ -244,6 +263,10 @@ export function asphalt(scene){
     uniforms.hood.value.set(f.x*scale,angle,0);
     uniforms.body.value.set(f.players[f.side].color);
     uniforms.clock.value=time;
+    const driver=f.players[f.side],cut=Math.max(-100,(f.collapse??-100)*stride);
+    uniforms.atmosphere.value.fromArray(reflections[f.world]||reflections.tokyo);
+    uniforms.physics.value.set(f.air||0,Math.abs(driver.slide||0),driver.draft||0);
+    uniforms.cut.value=cut;
     uniforms.boost.value=f.boost||0;uniforms.danger.value=f.off?1:0;
     uniforms.reward.value.set(clamp((f.chain||0)/4,0,1),still?0:clamp(f.perfect||0,0,1));
     uniforms.limits.value.set((gates[0]??-8)*stride,end*stride,finish?f.built*stride:-8);
@@ -264,7 +287,8 @@ export function asphalt(scene){
       const turn=clamp((axis(f,k+1.1)+axis(f,k-1.1)-2*ct)*.29,-1,1);
       for(let j=0;j<rows;j++){
         const [u,v,layer]=section[j];
-        position.setXYZ(i*rows+j,ct+u*width,h+v+u*width*a,(p-k)*stride);
+        const fall=clamp(cut-k*stride,0,12);
+        position.setXYZ(i*rows+j,ct+u*(width+fall*.08),h+v+u*width*a-fall*fall*.087,(p-k)*stride);
         surface.setXYZ(i*rows+j,u,k*stride,layer);
         guide.setXY(i*rows+j,(line-ct)/width,turn);
       }

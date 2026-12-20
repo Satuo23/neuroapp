@@ -1,5 +1,6 @@
 // Architect table. Positions are in the same 31-knot coordinate system used
 // on the server, and the preview runs through the same steering limits.
+import {branch} from "./circuit.js";
 import {editRoad,half as halfWidth,gates as gateList,reach as gateReach} from "./rules.js";
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -96,7 +97,7 @@ function racer(c,x,y,size,color,out){
   fill(c,-7,13,4,2,pink);fill(c,3,13,4,2,pink);
   c.restore();
 }
-export function makePad(canvas,{reduced=false,onDraw}){
+export function makePad(canvas,{reduced=false,onDraw,isSplitting=()=>false,onSplit}){
   const c=canvas.getContext("2d"),events=new AbortController();
   const {signal}=events;
   const initialTouch=canvas.style.touchAction;
@@ -105,6 +106,7 @@ export function makePad(canvas,{reduced=false,onDraw}){
   canvas.tabIndex=0;
   canvas.setAttribute("aria-label","Draw the road ahead by dragging. Use left and right to bend, up and down to move the pencil, and Space to straighten.");
   let w,h,ratio,back,step,span,base,frame,pointer,cursor,last;
+  let forkStroke=null;
   let road=[],built=-1,started=false,sentAt=-Infinity,pending=false,echoUntil=-1,reach=6;
   const px=x=>w*.5+x*span;
   const py=i=>base-(i-frame.progress)*step;
@@ -166,7 +168,11 @@ export function makePad(canvas,{reduced=false,onDraw}){
   function trace(fresh=false){
     if(!pointer||!editable())return;
     const i=Math.round(frame.progress+(base-pointer.y)/step);
-    update(i,(pointer.x-w/2)/span,fresh);
+    if(forkStroke){
+      const k=clamp(i,frame.lock,endIndex());
+      forkStroke.set(k,Math.round(clamp((pointer.x-w/2)/span,-.94,.94)*1000)/1000);
+      cursor={i:k,x:forkStroke.get(k)};
+    }else update(i,(pointer.x-w/2)/span,fresh);
   }
   function read(e){
     const r=canvas.getBoundingClientRect();
@@ -175,6 +181,10 @@ export function makePad(canvas,{reduced=false,onDraw}){
   on("pointerdown",e=>{
     if(pointer||e.button!==0||!editable())return;
     canvas.setPointerCapture(e.pointerId);
+    if(isSplitting()){
+      flush(true);
+      forkStroke=new Map();
+    }
     read(e);trace(true);paint();
   });
   on("pointermove",e=>{
@@ -182,7 +192,13 @@ export function makePad(canvas,{reduced=false,onDraw}){
     read(e);trace();
   });
   function release(e){
-    if(pointer&&pointer.id===e.pointerId){pointer=null;cursor=null;last=null;flush(true)}
+    if(pointer&&pointer.id===e.pointerId){
+      const stroke=forkStroke;
+      pointer=null;cursor=null;last=null;forkStroke=null;flush(true);
+      if(stroke&&e.type==="pointerup"&&stroke.size&&editable()){
+        started=true;onSplit([...stroke].slice(-12));
+      }
+    }
   }
   on("pointerup",e=>{if(pointer?.id===e.pointerId){read(e);trace()}release(e)});
   on("pointercancel",release);on("lostpointercapture",release);
@@ -193,10 +209,13 @@ export function makePad(canvas,{reduced=false,onDraw}){
     const i=clamp(Math.ceil(frame.progress)+reach,frame.lock,30);
     const x=cursor?.x??road[i];
     if(e.key==="ArrowUp"||e.key==="ArrowDown")cursor={i,x:road[i]};
-    else update(i,e.key===" "?0:x+(e.key==="ArrowLeft"?-.16:.16),!e.repeat);
+    else if(isSplitting()){
+      const offset=e.key==="ArrowLeft"?-.62:e.key==="ArrowRight"?.62:road[i]>0?-.65:.65;
+      started=true;onSplit([[i,clamp(road[i]+offset,-.91,.91)]]);
+    }else update(i,e.key===" "?0:x+(e.key==="ArrowLeft"?-.16:.16),!e.repeat);
     paint();
   });
-  on("blur",()=>{cursor=last=pointer=null;flush(true)});
+  on("blur",()=>{cursor=last=pointer=forkStroke=null;flush(true)});
   function paint(){
     if(!frame||!w||!h||!back)return;
     const {progress,players,side,half=halfWidth,gates=gateList,lock}=frame;
@@ -253,6 +272,17 @@ export function makePad(canvas,{reduced=false,onDraw}){
     roadbed(start,stop,"#111932","#76a6c9");
     roadbed(stop,ink,"#0b3c57",blue);
     roadbed(ink,horizon,"#167b9e4f","#83eaff",true);
+    const fork=forkStroke?.size?branch(road,[...forkStroke].slice(-12),lock,"draft"):frame.paths?.[0];
+    if(fork&&fork.start<=horizon&&fork.start+fork.xs.length>from){
+      const stroke=(thick,tint,dash=[])=>{
+        c.beginPath();
+        fork.xs.forEach((x,j)=>c.lineTo(px(x),py(fork.start+j)));
+        c.lineWidth=thick;c.setLineDash(dash);c.strokeStyle=tint;c.stroke();c.setLineDash([]);
+      };
+      stroke(fork.half*span*2+3,"#63ff9c");
+      stroke(fork.half*span*2,"#0d654c");
+      stroke(2.4,"#80ffd9",[7,6]);
+    }
     for(let j=Math.max(1,lock);j<=horizon;j++){
       const x=at(j),y=py(j);
       line(c,x-width,y,x+width,y,"#5cf7ff2e");
@@ -321,7 +351,7 @@ export function makePad(canvas,{reduced=false,onDraw}){
         c.beginPath();c.arc(x+11.5,y-1,2.5,Math.PI,circle);c.stroke();
         text(c,"LOCKED",x+20,y+.45,"#ddf6ff",10,"left");
       }
-      if(!started){
+      if(!started&&!isSplitting()){
         const x=w*.5,hy=Math.max(26,Math.min(h*.31,y*.516));
         const a=clamp(w/385,.9,1.14);
         c.save();c.translate(x,hy);c.scale(a,a);

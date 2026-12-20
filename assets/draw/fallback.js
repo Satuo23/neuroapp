@@ -1,6 +1,9 @@
 // Software perspective renderer. Uses the same half-second knots and world
 // coordinates as the simulation. The skyline lives on the canvas backdrop.
 import {center,clamp,reach} from './rules.js';
+import {background,tint} from './skyline.js';
+
+const colors={split:'#39ff98',shortcut:'#39ff98',alternative:'#ff47af',boost:'#ffad29',gravity:'#b880ff',bridge:'#49eeff'};
 
 function gradient(c,y,h,...stops){
   const g=c.createLinearGradient(0,y,0,y+h);
@@ -72,6 +75,7 @@ function body(color){
 
 export function makeRace(canvas,{reduced=false}={}){
   const c=canvas.getContext('2d',{alpha:true}),cars=new Map();
+  const sky=background();
   let disposed=false,lastX,lastTime,steer=0;
   function render(f){
     if(disposed)return;
@@ -85,13 +89,14 @@ export function makeRace(canvas,{reduced=false}={}){
       canvas.width=width;canvas.height=height;
     }
     c.setTransform(width/w,0,0,height/h,0,0);
-    c.clearRect(0,0,w,h);
+    const me=players[side],palette=tint[f.world]||tint.tokyo;
     // Pull back when recovering from a crash. The platform and driver should
     // stay simultaneously visible even at opposite extrema on a phone.
-    const offset=x-center(road,p);
+    const offset=x-(f.laneX??center(road,p));
     const horizon=h*.411,range=h*.411;
     const span=Math.min(w*.415,h*.67,w*.58*half/Math.max(.1,Math.abs(offset)));
-    const cam=x-offset*.39;
+    const cam=x-offset*.39+(reduced?0:(me.slide||0)*.029);
+    sky(c,w,h,f,cam,reduced);
     const goal=road.length-1;
     const finish=f.phase==='race'||f.phase==='end';
     const end=Math.min(p+18,goal+(finish?6:0),Math.max(p+4,f.built+(finish?6:0)));
@@ -107,7 +112,8 @@ export function makeRace(canvas,{reduced=false}={}){
       return {x:w*.5+(lane-cam)*r/half,y:horizon+range*depth,r};
     }
     // All lane boundaries, rails and decals share the same cross sections.
-    const start=p-.345,rows=[project(start)];
+    const cut=f.collapse??-100;
+    const start=Math.max(p-.345,Math.min(cut,p)),rows=[project(start)];
     for(let z=Math.ceil(start*4)/4;z<end;z+=.25)rows.push(project(z));
     rows.push(project(end));
     function ribbon(a,b,ink){
@@ -121,10 +127,10 @@ export function makeRace(canvas,{reduced=false}={}){
     function stripe(a,b,from,to,ink){
       poly(c,ink,a.x+from*a.r,a.y,a.x+to*a.r,a.y,b.x+to*b.r,b.y,b.x+from*b.r,b.y);
     }
-    ribbon(-1.045,1.045,gradient(c,horizon,range,'#fa977e','#703e7a','#262046','#0c122b'));
-    ribbon(-.99,.99,gradient(c,horizon,range,'#ff9770','#6a3f67','#252445','#111532'));
+    ribbon(-1.045,1.045,gradient(c,horizon,range,palette[2],palette[3],palette[4]));
+    ribbon(-.99,.99,gradient(c,horizon,range,palette[2],palette[3],palette[4]));
     for(const s of [-1,1]){
-      const neon=off?'#ff4433':s<0?'#25dfff':'#ff339d';
+      const neon=off?'#ff4433':palette[s<0?0:1];
       for(const [a,b,col] of [[.82,1.08,neon+'35'],[.91,1.04,neon+'72'],[.964,1.01,neon],[.982,1,'#fffdff'],[.86,.871,neon],[.8,.805,neon+'a2'],[.68,.692,'#09052866'],[.016,.28,'#f4ad9f08']]){
         ribbon(a*s,b*s,col);
       }
@@ -132,6 +138,8 @@ export function makeRace(canvas,{reduced=false}={}){
         const a=project(i/4),b=project(Math.min(end,i/4+.15));
         if(i%2===0)stripe(a,b,.335*s,.357*s,'#e1ecff9e');
         stripe(a,b,.89*s,.964*s,neon);
+        const ripple=.04*Math.sin(i*4.1);
+        stripe(a,b,(.76+ripple)*s,(.58-ripple)*s,neon+'1c');
         if(s<0)stripe(a,project(i/4+.008),-.85,.85,'#01031d47');
       }
       for(let i=Math.floor(end);i>=start;i--){
@@ -173,6 +181,64 @@ export function makeRace(canvas,{reduced=false}={}){
       }
     }
     const objects=[];
+    // Alternate surfaces use the exact linear interpolation of the room
+    // rules. Each ribbon carries its own width, including the narrow splits.
+    function surface(from,to,at,size,ink,ramp=false,tunnel=false){
+      const lo=Math.max(from,start),hi=Math.min(to,end);
+      if(hi<=lo)return;
+      function sample(z){
+        const out=project(z,at(z));
+        out.r*=size/half;
+        return out;
+      }
+      let a=sample(lo);
+      for(let k=Math.floor(lo*4)+1;k<=Math.ceil(hi*4);k++){
+        const z=Math.min(k/4,hi),b=sample(z);
+        stripe(a,b,-1,1,'#071936');stripe(a,b,-1,1,ink+'42');
+        for(const s of [-1,1]){
+          stripe(a,b,.74*s,s,ink+'44');
+          stripe(a,b,.9*s,.99*s,ink);
+          stripe(a,b,.946*s,.98*s,'#eeffff');
+          if(k%2===0)stripe(a,b,.76*s,.84*s,ink);
+        }
+        a=b;
+      }
+      const spacing=ramp?.21:.42;
+      for(let z=to;z>=lo+.18;z-=spacing){
+        if(z>hi)continue;
+        const a=sample(z),b=sample(z-.11),d=sample(z-.17),m=sample(z-.06);
+        for(const s of [-.63,.63])poly(c,ramp?'#eeffff':ink,a.x,a.y,b.x+s*b.r,b.y,d.x+s*d.r,d.y,m.x,m.y);
+      }
+      if(tunnel)for(let z=from;z<=hi;z+=2){
+        if(z<lo)continue;
+        const t=sample(z);
+        objects.push({z,draw(){
+          c.save();c.strokeStyle=ink;c.lineWidth=t.r*.09;
+          c.beginPath();c.arc(t.x,t.y,t.r*1.21,Math.PI,2*Math.PI);c.stroke();
+          c.strokeStyle='#fff4ff';c.lineWidth=t.r*.027;c.stroke();c.restore();
+        }});
+      }
+    }
+    for(const path of f.paths||[]){
+      const {kind,start:k,xs}=path;
+      surface(k,k+xs.length-1,z=>center(xs,z-k),path.half||.17,colors[kind]||colors.split,false,kind==='gravity');
+    }
+    for(const z of f.ramps||[])surface(z-.93,z,laneAt,half,'#34edff',true);
+    if(cut>=0&&p-cut<3){
+      const amount=clamp(1-(p-cut)/3,0,1);
+      c.save();c.globalAlpha=amount;
+      c.fillStyle=gradient(c,h*.78,h*.22,'#ff394000','#ff273abb');
+      c.fillRect(0,h*.78,w,h*.22);
+      const edge=rows[0];
+      for(let j=-14;j<14;j++){
+        const u=edge.x+j/14*edge.r,v=edge.y;
+        const drop=(.5+.5*Math.sin(time*11+j*32))*.11;
+        const d=edge.r/14;
+        poly(c,'#ff602c',u,v,u+d,v,u+d,v+edge.r*drop,u,v+d);
+        poly(c,'#ffdeb4',u,v,u+d,v,u,v-d*.7);
+      }
+      c.restore();
+    }
     for(const z of f.gates){
       if(z<p-.16||z>end)continue;
       const {x:cx,y,r}=project(z),radius=reach*r/half;
@@ -201,6 +267,7 @@ export function makeRace(canvas,{reduced=false}={}){
     lastTime=time;lastX=x;
     function car(i,z){
       const a=players[i],own=i===side;
+      if(a.ghost)return;
       const t=project(z,own?x:a.x);
       const size=t.r*.545;
       if(t.x<-size||t.x>w+size)return;
@@ -211,11 +278,41 @@ export function makeRace(canvas,{reduced=false}={}){
       if(!own)c.globalAlpha=.78*clamp((z-p+.34)/.25,0,1)*clamp(Math.abs(a.x-x)*5+Math.abs(z-p)*2,.14,1);
       c.translate(t.x,t.y);
       c.scale(size,size);
-      if(own&&!reduced)c.transform(1,.034*steer,-.18*steer,1,0,0);
-      c.fillStyle='#02001299';
-      c.beginPath();c.ellipse(0,-.045,.5,.104,0,0,Math.PI*2);c.fill();
+      const rise=Math.min((a.air||0)*.32,h*.27/size),slide=a.slide||0;
+      c.fillStyle=rise>0?'#02001255':'#02001299';
+      c.beginPath();c.ellipse(0,-.045,.5+rise*.08,.104,0,0,Math.PI*2);c.fill();
+      if(a.draft>.05){
+        c.save();c.globalAlpha*=a.draft;
+        for(const s of [-1,1])for(let j=0;j<4;j++){
+          const d=(time*1.8+j*.25)%1;
+          poly(c,'#8afaffcb',s*(.47+d*.45),d*1.6-1.16,s*(.41+d*.45),d*1.6-1.21,s*(.55+d*.45),d*1.6-.91);
+        }
+        c.restore();
+      }
+      if(!rise&&!reduced&&(Math.abs(slide)>.13||a.landed>.4||danger)){
+        c.save();
+        const heat=Math.max(Math.abs(slide),danger?.94:0,a.landed||0);
+        const opacity=c.globalAlpha;
+        for(let j=0;j<(own?24:8);j++){
+          const d=(j*.677+time*1.8)%1,sign=j%2?1:-1;
+          const u=sign*(.4+.35*d)-slide*d*.72,v=d*(.46+.26*Math.sin(j*7));
+          c.globalAlpha=opacity*heat*(1-d);
+          c.fillStyle='#caf1ff44';c.beginPath();c.arc(u,v-.1,d*.23+.03,0,Math.PI*2);c.fill();
+          poly(c,j%3?'#ff9f28':'#fff8b7',u,v,u+.09*sign,v-.06,u+.02*sign,v+.016);
+        }
+        c.restore();
+      }
       const glow=gradient(c,-.11,.45,'#ff173691','#ff304600');
       for(const s of [-1,1])poly(c,glow,.26*s,-.12,.42*s,-.12,.54*s,.35,.31*s,.35);
+      c.translate(0,-rise*(reduced?.42:1));
+      if(!reduced){
+        if(a.roll){
+          c.translate(0,-.245);c.rotate(a.roll*Math.PI*2);c.translate(0,.245);
+        }
+        const yaw=(own?steer*.18:0)+slide*.43;
+        c.transform(1,yaw*.19,-yaw,1,0,0);
+        if(a.landed>.65)c.scale(1,1-(a.landed-.65)*.34);
+      }
       if(danger&&!reduced)c.rotate(.08*Math.sin(14*time+i));
       c.drawImage(cars.get(a.color),-.575,-.642,1.15,.69);
       const length=(.23+.72*thrust)*(1+.12*Math.sin(42*time));

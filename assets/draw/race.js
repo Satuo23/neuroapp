@@ -1,7 +1,8 @@
 import * as T from "../hangar/three.js";
 import {makeCar} from "./car.js";
-import {asphalt,axis,hill,bank,lift,clamp,stride,scale} from "./race-track.js";
-import {boulevard} from "./race-city.js";
+import {asphalt,axis,hill,bank,lift,clamp,stride,scale,reflections} from "./race-track.js";
+import {worlds} from "./worlds.js";
+import {ribbons,skidSmoke} from "./race-fx.js";
 
 function clear(root){
   const materials=new Set(),geometry=new Set();
@@ -129,8 +130,10 @@ function particles(scene){
     uniforms.tail.value.copy(tail);
     uniforms.seconds.value=f.time;
     uniforms.front.value.set(axis(f,end),hill(end,false),(f.progress-end)*stride);
-    uniforms.power.value=f.boost||0;uniforms.off.value=f.off?1:0;
-    uniforms.gold.value=f.gold;
+    const car=f.players[f.side];
+    uniforms.power.value=Math.max(f.boost||0,(car.draft||0)*.72);
+    uniforms.off.value=f.off?1:Math.max(Math.abs(car.slide||0),car.landed>.71?.92:0);
+    uniforms.gold.value=Math.max(f.gold,car.near||0);
   };
 }
 function vehicle(scene,color){
@@ -158,19 +161,45 @@ function vehicle(scene,color){
   const shadow=new T.Mesh(patch,mat);
   shadow.position.y=.007;root.add(shadow);
   scene.add(root);
-  return {root,color,steer:0,priorX:null,shadow,opacity};
+  return {root,color,steer:0,priorX:null,shadow,opacity,slide:0,air:0,roll:0,spring:0,speed:0};
 }
-function place(car,f,p,x,boost,off,still,dt,alpha=1){
+function place(car,f,driver,p,x,boost,off,still,dt,alpha=1){
   const root=car.root;
+  const relax=(from,to,hz)=>from+(to-from)*(1-Math.exp(-dt*hz));
   const steer=car.priorX==null||still?0:clamp((x-car.priorX)/(dt*1.94),-1,1);
-  car.steer+=(steer-car.steer)*(1-Math.exp(-dt*9));car.priorX=x;
-  const angle=car.steer*-.29;
+  car.steer=relax(car.steer,steer,9);
+  car.slide=relax(car.slide,still?0:driver.slide||0,17);
+  const angle=car.steer*-.27-car.slide*.4;
+  const speed=driver.speed||0;
+  const acceleration=car.priorX===null||still?0:clamp(speed-car.speed,-1,1);
+  car.speed=car.priorX===null?speed:relax(car.speed,speed,9);
+  car.priorX=x;
   const height=lift(f,p,x*scale,still);
   const bounce=off&&!still?.14+.05*Math.sin(f.time*15):0;
-  root.position.set(x*scale,height+.04+bounce,(f.progress-p)*stride);
+  const airborne=driver.air||0;
+  const oldAir=car.air;
+  car.air=relax(car.air,airborne,23);
+  // Interpolate the short way around zero across the landing packet.
+  const turn=still?0:-(driver.roll||0);
+  const remaining=turn-car.roll;
+  car.roll=relax(car.roll,car.roll+remaining-Math.round(remaining),32);
+  car.roll-=Math.round(car.roll);
+  const barrel=car.roll*Math.PI*2;
+  const rise=still?0:clamp((car.air-oldAir)/dt,-9,9)*.016;
+  if(!still&&oldAir>.13&&car.air<=.13)car.spring=-.066;
+  const heave=still?0:Math.sin(p*3.4)*.01+Math.sin(p*12.56)*.005;
+  car.spring=relax(car.spring,heave,13);
+  const ahead=(f.ramps||[]).find(k=>k>=p&&k-p<1);
+  const wedge=ahead==null||off?0:p-ahead+1;
+  // The root is between the contact patches. Offset it by the rotated
+  // centre of mass so the chassis spins about its cabin, not the tyres.
+  const mid=.51*Math.sin(barrel);
+  root.position.set(x*scale+mid*Math.cos(angle),height+.05+bounce+car.air+
+    .51*(1-Math.cos(barrel))+.29*wedge*wedge,(f.progress-p)*stride-mid*Math.sin(angle));
   const pitch=(hill(p+.24,still)-hill(p-.24,still))/(.48*stride);
-  root.rotation.set(pitch,angle,bank(f,p,still)-car.steer*.05+bounce*.43,"YXZ");
-  root.userData.update(still?0:f.time,boost,car.steer,alpha);
+  root.rotation.set(pitch+rise+.043*wedge,angle,bank(f,p,still)+barrel+bounce*.43,"YXZ");
+  root.userData.update(still?0:f.time,boost,car.steer-car.slide,alpha,still?0:p*stride,
+    car.spring,car.steer*.033+car.slide*.032,-acceleration*.022,reflections[f.world]);
   return angle;
 }
 
@@ -179,11 +208,12 @@ export function makeRace(canvas,{reduced=false}={}){
   renderer.setClearColor(0x0,0);
   renderer.debug.onShaderError=()=>{throw Error("Racing effects unavailable")};
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(61,1,.09,286);
-  const city=boulevard(T);scene.add(city.mesh);
+  const environment=worlds(T,scene),drawRoutes=ribbons(scene);
+  const smoke=reduced?null:skidSmoke(scene);
   const updateDeck=asphalt(scene),updateFlares=reduced?null:particles(scene),recover=recovery(scene);
   const jet=wake(),cars=[];
   let width=0,height=0,previous=0,lastProgress=-1,disposed=false;
-  let aheadX=0,afterburn=0,swerve=0,followX=0;
+  let aheadX=0,afterburn=0,swerve=0,followX=0,airFollow=0;
   function render(frame){
     if(disposed)return;
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -208,20 +238,23 @@ export function makeRace(canvas,{reduced=false}={}){
     }
     for(let i=f.players.length;i<cars.length;i++)cars[i].root.visible=false;
     const me=cars[driver];me.root.visible=true;me.root.scale.setScalar(1);me.shadow.visible=false;
-    if(reset)for(const car of cars){car.priorX=null;car.steer=0}
+    if(reset)for(const car of cars){car.priorX=null;car.steer=car.slide=car.air=car.roll=car.spring=0}
     if(jet.parent!==me.root)me.root.add(jet);
     f.gold=reduced||f.off?0:clamp(f.perfect||0,0,1);
     jet.visible=!reduced&&!f.off&&(f.boost>0||f.gold>0);
     jet.material.uniforms.heat.value=Math.max(f.boost||0,f.gold);
     jet.material.uniforms.gold.value=f.gold;
-    const angle=place(me,f,p,f.x,f.boost,f.off,reduced,dt);
-    const local=axis(f,p),next=axis(f,p+1.25),far=axis(f,p+2.8);
+    const pilot=f.players[driver];
+    const angle=place(me,f,pilot,p,f.x,f.boost,f.off,reduced,dt);
+    f.air=me.air;
+    const local=Number.isFinite(f.laneX)?f.laneX*scale:axis(f,p);
+    const next=axis(f,p+1.25),far=axis(f,p+2.8);
     recover(f,me.root,local,reduced);
     let ghost=0;
     for(let i=0;i<f.players.length;i++){
       if(i===driver)continue;
       const car=cars[i],v=f.players[i],r=car.root;
-      if(i===f.architect){r.visible=false;continue}
+      if(i===f.architect||v.ghost){r.visible=false;continue}
       // Live sections run every driver at precisely the same distance.
       // Stagger the ghost cars a little for visibility until the actual race.
       const k=f.phase==="race"?v.progress:p+.55+.43*ghost++;
@@ -230,10 +263,13 @@ export function makeRace(canvas,{reduced=false}={}){
       r.visible=coverage>.07&&k>=p-.16&&k<=f.built+.01&&k-p<14;
       if(!r.visible)continue;
       r.scale.setScalar(.89);
-      car.shadow.visible=!v.off;car.opacity.value=coverage;
-      place(car,f,k,lane,v.nitro>0?1.05:v.boost||0,v.off,reduced,dt,coverage);
+      car.shadow.visible=!v.off&&!v.air&&car.air<.04;car.opacity.value=coverage;
+      place(car,f,v,k,lane,v.nitro>0?1.05:v.boost||0,v.off,reduced,dt,coverage);
     }
-    updateDeck(f,angle,reduced);city.update(p*stride,reduced?0:f.time);
+    updateDeck(f,angle,reduced);
+    environment(f,reduced);
+    drawRoutes(f,reduced);
+    smoke?.(f,me,angle,height);
     updateFlares?.(f,me.root.position,f.front);
     // Damp the camera separately from the car. Its horizontal placement keeps
     // the road in sight when a phone player has strayed well off an edge.
@@ -244,19 +280,21 @@ export function makeRace(canvas,{reduced=false}={}){
     // horizon around when a driver corrects their line.
     const aim=clamp((next-local)*.17+(far-local)*.075+(local-x)*.12,-1,1);
     const curve=clamp((far-next-(next-local)*1.24)*.22,-1,1);
-    const impact=f.off&&!reduced?.022*Math.sin(time*37):0;
-    const energy=reduced||f.off?0:Math.min(1.24,(f.boost||0)+f.gold*.22);
+    const impact=reduced?0:(f.off?.022*Math.sin(time*37):0)+Math.min(me.spring,0)*1.7;
+    const energy=reduced||f.off?0:Math.min(1.24,(f.boost||0)+f.gold*.22+(pilot.draft||0)*.38);
     const damp=(from,to,rate)=>reset?to:from+(to-from)*(1-Math.exp(-dt*rate));
     aheadX=damp(aheadX,aim,6.3);
     swerve=damp(swerve,curve,5.5);
     afterburn=damp(afterburn,energy,7.5);
     followX=reduced?x:damp(followX,x,14);
+    airFollow=damp(airFollow,me.air,13);
     const lag=clamp(followX-x,-.46,.46)*(1-.36*portrait);
     const tilt=reduced?0:clamp((hill(p+1.3,false)-hill(p,false))*.031,-.031,.031);
     const look=reduced?0:aheadX;
-    const roll=reduced?0:angle*.043-swerve*.026;
+    const roll=reduced?0:angle*.043-swerve*.026-me.slide*.032;
     camera.fov=60+afterburn*6+portrait*2;
-    camera.position.set(x-correction+lag,me.root.position.y+.44+distance*.414+impact+portrait*.31,distance);
+    const anchorY=lift(f,p,x,reduced)+airFollow*.71;
+    camera.position.set(x-correction+lag,anchorY+.49+distance*.414+impact+portrait*.31,distance+airFollow*.25);
     camera.rotation.set(-.154+tilt-portrait*.028,-look*(.057+.027*portrait)+lag*.045,roll,"YXZ");
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);

@@ -148,9 +148,14 @@ export function makeCar(T,color="#ff6125"){
     face(stripe,[.761,.958,1.918],[.834,.958,1.923],[.83,1.001,1.927],[.759,.999,1.922]);
     face(red,[0,.942,1.862],[.265,.954,1.887],[.267,.971,1.89],[0,.961,1.864]);
     face(paint,[.945,.886,1.739],[.943,1.047,1.67],[.987,1.079,1.995],[.98,.924,1.986]);
+    // Carbon floor and the two insulated rails exposed by a barrel roll.
+    box(carbon,.355,.131,.02,.36,.021,1.78);
+    box(steel,.501,.103,.04,.082,.007,1.53);
+    box(cyan,.503,.094,.04,.026,.004,1.44);
+    for(let j=0;j<6;j++)box(black,.19,.102,.2+j*.135,.184,.011,.041);
     // Tyres, milled alloy rims and slotted spokes.
     for(const z of [-1.26,1.253]){
-      wheel=z<0?side:0;
+      wheel=z<0?side:side*4;
       const point=(u,r,a)=>[u,.344+r*Math.cos(a),z+r*Math.sin(a)];
       for(const [u,r,v,q,m] of [[.716,.316,.743,.344,tyre],[.743,.344,.96,.344,tyre],
         [.96,.344,.992,.316,black],[.992,.316,.999,.265,tyre],[.999,.265,1,.24,chrome],
@@ -170,6 +175,9 @@ export function makeCar(T,color="#ff6125"){
     }
   }
   const uniforms={boost:{value:0},clock:{value:0},steer:{value:0},visibility:{value:1}};
+  uniforms.weight={value:new T.Vector3()};
+  uniforms.horizon={value:new T.Vector3(1,.16,.54)};
+  uniforms.spin={value:0};
   function geometry(p,attributes){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(p,3));
@@ -180,15 +188,19 @@ export function makeCar(T,color="#ff6125"){
   g.computeVertexNormals();
   const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms,
     vertexShader:`
-      uniform float steer,clock;
+      uniform float steer,spin;
+      uniform vec3 weight;
       attribute vec3 pigment;
       attribute vec2 finish;
       varying vec3 coat,n,v,local;
       varying float kind;
       void main(){
         vec3 p=position;
-        if(abs(finish.y)>1.5){
-          float a=clock*20.;
+        // Wheels track the deck as the sprung mass pitches, rolls and
+        // compresses. A single draw keeps the per-rival cost fixed.
+        if(finish.y==0.)p.y+=dot(vec3(1.,p.x,p.z),weight);
+        if(abs(finish.y)>1.5&&abs(finish.y)<3.5){
+          float a=spin;
           vec2 hub=vec2(.344,abs(finish.y)>2.5?1.253:-1.26);
           p.yz=mat2(cos(a),-sin(a),sin(a),cos(a))*(p.yz-hub)+hub;
         }
@@ -204,6 +216,8 @@ export function makeCar(T,color="#ff6125"){
       }`,
     fragmentShader:`
       uniform float visibility;
+      uniform vec3 horizon;
+      uniform float clock;
       varying vec3 coat,n,v,local;
       varying float kind;
       void main(){
@@ -217,7 +231,10 @@ export function makeCar(T,color="#ff6125"){
         light+=.04*cos(local.z*5.2);
         R.y+=.103*local.y+.035*abs(local.x);
         float rim=pow(max(0.,1.-dot(N,eye)),2.);
-        vec3 sky=mix(vec3(.98,.4,.18),vec3(.24,.49,.96),smoothstep(-.15,.42,R.y));
+        vec3 sky=mix(horizon,vec3(.24,.49,.96),smoothstep(-.15,.42,R.y));
+        vec2 signUV=vec2(R.x*3.+R.z*1.7,R.y*3.-clock*1.36);
+        float reflection=pow(max(0.,cos(signUV.y*3.+signUV.x)),6.);
+        sky+=horizon*reflection*.39;
         float strip=exp(-abs(.16-R.y)*11.)+.6*exp(-abs(.52-R.y)*27.);
         vec3 spec=vec3(1.,.91,.77)*pow(max(0.,dot(R,normalize(vec3(.82,.96,-.365)))),24.);
         float dash=abs(fract(R.x*17.+local.z*.6)-.5);
@@ -238,12 +255,14 @@ export function makeCar(T,color="#ff6125"){
   const bloom=new T.ShaderMaterial({uniforms,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     vertexShader:`
       uniform float boost,clock,visibility;
+      uniform vec3 weight;
       attribute vec4 beam,tint;
       attribute float jet;
       varying vec4 rgb;
       varying vec2 uvRay;
       void main(){
         vec3 p=position;
+        p.y+=dot(vec3(1.,p.x,p.z),weight);
         float power=boost*max(jet,0.);
         p.z+=power*.68*(1.-beam.y)*(.91+.09*cos(clock*61.));
         vec4 centre=modelViewMatrix*vec4(p,1.);
@@ -262,7 +281,10 @@ export function makeCar(T,color="#ff6125"){
       }`
   });
   const haloMesh=new T.Mesh(halo,bloom);haloMesh.renderOrder=4;car.add(haloMesh);
-  car.userData.update=(time=0,boost=0,steer=0,alpha=1)=>{
+  car.userData.update=(time=0,boost=0,steer=0,alpha=1,travel=0,spring=0,roll=0,pitch=0,reflection)=>{
+    uniforms.weight.value.set(spring,roll,pitch);
+    uniforms.spin.value=travel/.344;
+    if(reflection)uniforms.horizon.value.fromArray(reflection);
     uniforms.clock.value=time;
     uniforms.boost.value=Math.max(0,Math.min(1,boost));
     uniforms.steer.value=Math.max(-1,Math.min(1,steer));

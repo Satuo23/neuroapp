@@ -123,6 +123,38 @@ for(const shared of [false,true]){
     assert.deepEqual(next.players.map(p=>p.charge),[3,3,3]);
   });
 
+  test('DRAW OR DIE '+mode+': shared world, launch, elimination, ghost ink and replay-safe commands',async t=>{
+    const {a,b,step}=backend(t,shared);
+    const host=await request(a,'create',null,{world:'solar',sprint:true});
+    const guest=await request(b,'join',host,{world:'void'});
+    assert.equal(guest.world,'solar');
+    const race=await request(a,'start',host,{size:3});
+    assert.equal(race.state.world,'solar');
+    step(2650);
+    const command={round:3,match:1,seq:1};
+    const launch=await request(a,'move',host,{...command,op:'launch'});
+    assert.equal(launch.state.players[0].launch,'perfect');
+    step(250);
+    await request(b,'move',guest,{...command,op:'drive',x:1});
+    let frame;
+    for(let n=0;n<22;n++){
+      step(500);
+      frame=(await request(b,'resume',guest)).state;
+      await request(a,'resume',host);
+      if(frame.players[1].ghost)break;
+    }
+    assert.equal(frame.players[1].ghost,true);
+    const points=[[Math.ceil(Math.max(...frame.players.map(p=>p.progress)))+9,.2]];
+    const ink={...command,op:'ghost',seq:2,kind:'gravity',points};
+    const painted=await request(b,'move',guest,ink);
+    assert.equal(painted.state.players[1].ink,2);
+    step(100);
+    const seen=(await request(a,'resume',host)).state;
+    assert.equal(seen.paths.at(-1).kind,'gravity');
+    assert.deepEqual(seen.paths.at(-1),painted.state.paths.at(-1));
+    assert.equal((await request(b,'move',guest,ink)).state.players[1].ink,2);
+  });
+
   test('DRAW OR DIE '+mode+': bot fill, driver recovery and expiry keep seat positions stable',async t=>{
     const {a,b,step}=backend(t,shared);
     const host=await request(a,'create'),guest=await request(b,'join',host);

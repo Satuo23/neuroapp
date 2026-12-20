@@ -1,4 +1,5 @@
 import {randomBytes, randomInt} from 'node:crypto';
+import {worldId} from './assets/draw/circuit.js';
 import {player, start, sprint, advance, takeOver, move, view} from './assets/draw/rules.js';
 
 // A private invite identifies the room. Each browser keeps its own seat
@@ -21,7 +22,7 @@ export function nextDrawFrame(r,now){
 export function createDraw({clock=Date.now,capacity=80,storage}={}){
   const rooms=storage?.rooms??new Map(),visits=storage?.visits??new Map();
   function snapshot(r,i){
-    return {now:clock(),code:r.code,version:r.version,side:i,public:r.quick,sprint:!!r.sprint,
+    return {now:clock(),code:r.code,version:r.version,side:i,public:r.quick,world:worldId(r.world),sprint:!!r.sprint,
       host:r.seats.findIndex(present),
       state:r.game?view(r.game,i):{phase:'lobby',players:r.seats.map((_,index)=>player(index))}};
   }
@@ -40,7 +41,7 @@ export function createDraw({clock=Date.now,capacity=80,storage}={}){
     // the countdown starts so a reconnect always restores the same racer.
     const pilots=r.seats.map((p,i)=>({...player(i),bot:!present(p)}));
     const match=(r.game?.match||0)+1;
-    r.game=r.sprint?sprint(size,now,match,pilots):start(pilots,Math.max(size,pilots.length),now,match);
+    r.game=r.sprint?sprint(size,now,match,pilots,r.world):start(pilots,Math.max(size,pilots.length),now,match,r.world);
     r.active=now;
   }
   function update(r,now){
@@ -96,7 +97,7 @@ export function createDraw({clock=Date.now,capacity=80,storage}={}){
       if(rooms.size>=capacity)reject(503,'All circuits are busy. Try again shortly.');
       let code;
       do{code=newCode()}while(rooms.has(code)||storage?.taken(code));
-      r={code,quick:d.action==='quick',sprint:d.sprint===true,active:now,version:0,seats:[],game:null};
+      r={code,world:worldId(d.world),quick:d.action==='quick',sprint:d.sprint===true,active:now,version:0,seats:[],game:null};
       rooms.set(code,r);
     }
     const p={secret:randomBytes(24).toString('hex'),last:now,bucket:32};
