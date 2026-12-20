@@ -22,11 +22,11 @@ jobs:
               c = http.client.HTTPSConnection("cereora.com", timeout=10)
               try:
                   if payload is None:
-                      c.request("GET", path)
+                      c.request("GET", path, headers={"User-Agent":"Cereora-Release-Check/2.0"})
                   else:
-                      c.request("POST", "/api/draw", json.dumps(payload), {"Origin": "https://cereora.com", "Content-Type": "application/json"})
+                      c.request("POST", "/api/draw", json.dumps(payload), {"User-Agent":"Cereora-Release-Check/2.0", "Origin": "https://cereora.com", "Content-Type": "application/json"})
                   r = c.getresponse()
-                  assert r.status == 200, r.status
+                  assert r.status == 200, (path if payload is None else "/api/draw", r.status, r.getheader("X-Cereora-Release"))
                   assert r.getheader("X-Cereora-Release")==target, "release changed"
                   body = r.read(30000)
                   return json.loads(body) if payload is not None else body
