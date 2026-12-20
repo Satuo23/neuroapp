@@ -6,6 +6,8 @@ import http from 'node:http';
 import {tmpdir} from 'node:os';
 import {DatabaseSync} from 'node:sqlite';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {drawInvite} from '../assets/draw/invite.js';
+import {invitation} from '../assets/modules/multiplayer-rooms.js';
 import {retiredSource} from '../scripts/source-cutover.mjs';
 
 function capture(t){
@@ -61,6 +63,21 @@ test('managed launcher requires an existing database and serves only the destina
   assert.equal(JSON.parse(status.body).mode,'live');
   assert.equal((await call('/api/me')).status,200);
   assert.equal((await call('/cereora-runtime/api/me')).status,200);
+
+  // The public rewrite list forwards /assets and /api, but not /draw.
+  // Request the exact path produced by Copy link through the managed app.
+  const shared=new URL(drawInvite('https://cereora.com','ABC234'));
+  assert.equal(shared.origin,'https://cereora.com');
+  assert.equal(shared.pathname,'/cereora-runtime/draw');
+  assert.equal(shared.search,'');
+  assert.equal(shared.hash,'#/draw/ABC234');
+  assert.equal(invitation(null,shared.href),shared.hash);
+  assert.equal(drawInvite('http://localhost:3000','ABC234'),'http://localhost:3000/draw#/draw/ABC234');
+  const game=await call(shared.pathname);
+  assert.equal(game.status,200);
+  assert.equal(game.headers['Cache-Control'],'no-store');
+  assert.ok(game.body.includes('src="./assets/draw/launch.js"'));
+  assert.equal(new URL('./api/me',shared).pathname,'/cereora-runtime/api/me');
   assert.equal((await call('/api/me','GET','other.example')).status,404);
   assert.equal((await call('/cereora-runtime/transfer-in','POST')).status,405);
   assert.equal(fs.existsSync(path.join(service,'data','rooms.sqlite')),true);

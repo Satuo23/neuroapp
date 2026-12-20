@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "f5bbee0a4981e420",
+  "version": "f4ef88ce9b76ecc7",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -114,6 +114,7 @@ self.offlineFiles = {
     "assets/draw/card.webp",
     "assets/draw/duel.js",
     "assets/draw/fallback.js",
+    "assets/draw/invite.js",
     "assets/draw/launch.js",
     "assets/draw/pad.js",
     "assets/draw/poster.webp",

@@ -7,6 +7,7 @@ import {start,player,advance,move,view,center,steering,half,clamp,count,raceOrde
 import {makePad} from "./pad.js";
 import {makeRace as flat} from "./fallback.js";
 import {audio} from "./sound.js";
+import {drawInvite} from "./invite.js";
 
 const now=()=>performance.now();
 function put(el,text){if(el.textContent!==text)el.textContent=text}
@@ -331,7 +332,7 @@ export function enter(root,part,signal){
       case "join":modal("Join a race",joinForm);$("form input").focus();break;
       case "create":case "quick":connect(b.dataset.dd);break;
       case "copy":{
-        const url=location.origin+"/draw#/draw/"+room.code;
+        const url=drawInvite(location.origin,room.code);
         try{await navigator.clipboard.writeText(url);notify("Invite link copied")}
         catch{modal("Share this link",`<input readonly value="${url}">`);$(".dd-modal input").select()}
         break;
