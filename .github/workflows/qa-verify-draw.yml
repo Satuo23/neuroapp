@@ -1,0 +1,190 @@
+name: Verify DRAW OR DIE release and private race
+on:
+  push:
+    branches: [qa/live-f67f266ab7aa]
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Candidate tests (not deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate exact commit
+        env:
+          TARGET: f67f266ab7aa4ed03b3bafe7892c0aeb4ad4ff59
+          BASE: aed89d997ae650c310aae7fc13b4538f4888343a
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]
+          [[ -z "$BASE" || "$BASE" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: f67f266ab7aa4ed03b3bafe7892c0aeb4ad4ff59
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Match cPanel candidate checks
+        env:
+          TARGET: f67f266ab7aa4ed03b3bafe7892c0aeb4ad4ff59
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          timeout 120s env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" LANG=C \
+            NF_BILLING_MODE=preview DATA_DIR="$scratch/test-data" bash -euc '
+              for f in server.mjs commerce.mjs mine.mjs draw.mjs rift.mjs sqlite-rooms.mjs scripts/cpanel-app.cjs; do
+                node --check "$f"
+              done
+              node scripts/update-offline.mjs --check
+              node --test --test-concurrency=1 --test-timeout=90000
+            '
+      - name: Candidate outcome
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          echo "Candidate tests: $RESULT. This job never deploys or verifies production." >> "$GITHUB_STEP_SUMMARY"
+  public:
+    name: Verify public deployment
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout verifier from workflow revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: verifier
+          persist-credentials: false
+      - name: Checkout target objects (do not execute target code here)
+        uses: actions/checkout@v4
+        with:
+          ref: f67f266ab7aa4ed03b3bafe7892c0aeb4ad4ff59
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - name: Run verifier regression tests
+        run: python3 -m unittest discover -s verifier/test -p 'test_verify_cereora.py' -v
+      - name: Generate expectations and poll production
+        env:
+          TARGET: f67f266ab7aa4ed03b3bafe7892c0aeb4ad4ff59
+          BASE: aed89d997ae650c310aae7fc13b4538f4888343a
+          SCOPE: release
+          MINUTES: 20
+        run: |
+          set -euo pipefail
+          args=(--repo candidate --commit "$TARGET" --scope "$SCOPE" --wait "$((MINUTES*60))" --report-dir verification-report)
+          if [[ -n "$BASE" ]]; then args+=(--base "$BASE"); fi
+          python3 -u verifier/scripts/verify-cereora.py "${args[@]}"
+      - name: Public result summary
+        if: always()
+        run: |
+          if [[ -f verification-report/result.json ]]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat verification-report/result.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'PUBLIC NOT VERIFIED — verifier did not complete.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cereora-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification-report/
+          if-no-files-found: warn
+          retention-days: 14
+  private-race:
+    needs: public
+    name: Verify both supported entries and two guest racers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the production route, race a private circuit and leave both seats
+        env:
+          TARGET: f67f266ab7aa
+        run: |
+          python3 -u - <<'PY'
+          import os, http.client, json, time
+          target = os.environ["TARGET"]
+          seats = []
+          def request(payload=None, path="/"):
+              c = http.client.HTTPSConnection("cereora.com", timeout=10)
+              try:
+                  if payload is None:
+                      c.request("GET", path, headers={"User-Agent":"Cereora-Release-Check/2.0"})
+                  else:
+                      c.request("POST", "/api/draw", json.dumps(payload), {"User-Agent":"Cereora-Release-Check/2.0", "Origin": "https://cereora.com", "Content-Type": "application/json"})
+                  r = c.getresponse()
+                  assert r.status == 200, (path if payload is None else "/api/draw", r.status, r.getheader("X-Cereora-Release"))
+                  assert r.getheader("X-Cereora-Release")==target, "release changed"
+                  body = r.read(30000)
+                  return json.loads(body) if payload is not None else body
+              finally:
+                  c.close()
+          def seat(action, **kwargs):
+              s = request(dict(action=action, **kwargs))
+              seats.append(dict(code=s["code"], secret=s["secret"]))
+              assert not s["public"] and s["side"]==len(seats)-1
+          def call(i, action="resume", **kwargs):
+              return request(dict(seats[i], action=action, **kwargs))["state"]
+          assert b'./assets/start.js' in request()
+          print("Cereora root game entry confirmed", target)
+          entry="/cereora-runtime/draw"
+          assert entry.encode() in request(path="/assets/draw/invite.js")
+          assert b'./assets/draw/launch.js' in request(path=entry)
+          assert b'launch=draw' in request(path="/cereora-runtime/assets/draw/launch.js")
+          assert b'drawInvite(location.origin,room.code)' in request(path="/cereora-runtime/assets/draw/duel.js")
+          assert entry.encode() in request(path="/cereora-runtime/assets/draw/invite.js")
+          print("Direct managed game entry, Copy link and invite paths confirmed")
+          try:
+              seat("create")
+              seat("join",code=seats[0]["code"])
+              s = call(0,"start",size=2)
+              assert s["phase"]=="ready" and len(s["players"])==2
+              print("Two guest clients joined an isolated private room")
+              began=time.monotonic()
+              turns=set()
+              phases=set()
+              while time.monotonic()-began < 110:
+                  a,b=call(0),call(1)
+                  assert not any(p["bot"] for p in b["players"])
+                  phase=b["phase"]
+                  if phase not in phases:
+                      print("Server phase", phase)
+                      phases.add(phase)
+                  if phase in ("ready","build") and b["round"] not in turns:
+                      i=b["architect"]
+                      assert i==b["round"]==len(turns)
+                      pts=[[6,0.5],[14,-0.6],[21,0.4],[30,0]]
+                      drawn=call(i,"move",op="draw",seq=1,points=pts,match=1,round=i)
+                      driven=call(1-i,"move",op="drive",seq=1,x=0.25,match=1,round=i)
+                      assert drawn["ack"]==driven["ack"]==1
+                      assert driven["road"]==drawn["road"] and driven["built"]==30
+                      assert call(i)["players"][1-i]["target"]==0.25
+                      print("Driver received road and Architect received steering on turn", i+1)
+                      turns.add(i)
+                  if phase=="end":
+                      a=call(0)
+                      assert turns=={0,1} and {"build","preview","race"}<=phases
+                      assert a["order"]==b["order"] and a["players"]==b["players"]
+                      assert len(a["road"])==61 and len(a["sections"])==2
+                      assert all(p["score"]>0 for p in a["players"])
+                      print("Combined revenge circuit and matching final results verified")
+                      call(0,"again",match=1)
+                      assert call(1,"again",match=1)["match"]==2
+                      print("Rematch started")
+                      break
+                  time.sleep(2)
+              else: raise RuntimeError("Private game did not finish")
+          finally:
+              for seat_info in seats:
+                  try:
+                      request(dict(seat_info, action="leave"))
+                      print("Guest left the test room")
+                  except Exception:
+                      print("Seat will expire automatically")
+          PY
