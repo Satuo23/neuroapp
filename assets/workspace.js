@@ -42,13 +42,14 @@ globalThis.NeuroforgeWorkspace = (() => {
     if (game.id===25) return "Offer objects to Sora. Change one trait at a time to discover its rule, then teach it yours.";
     return game.how;
   }
-  function render({games, activeGames=games, plan, all, progress, icon, esc, finish, resume, extra, events, duels="",first,canPlay=()=>true}) {
+  function render({games, activeGames=games, plan, all, progress, icon, esc, finish, resume, extra, events, duels="",first,gameMark,canPlay=()=>true}) {
     const stories=spotlight.map(([route,title,detail,id])=>{
       const {badge}=id?gameLink(id,canPlay):{};
       const dest=badge==="Pro"?"membership":route;
       return `<a class="arc-story arc-${route}" href="#/${dest}">
         <img alt="" src="./assets/${route}/showcase.webp" decoding="async">
-        <span><b>${title}</b><small>${badge==="Pro"?"Explore Pro":badge?"Try level 1":detail}</small></span>
+        <span><b>${title}</b><small>${badge==="Pro"?"View plans":badge?"Try level 1":detail}</small></span>
+        ${gameMark(id)}
         ${icon("arrow",18)}</a>`;
     }).join("");
     const selectors = features.map(([id],i) =>
@@ -69,7 +70,7 @@ globalThis.NeuroforgeWorkspace = (() => {
         </section>
         <nav class="arc-stories" aria-label="Featured adventures">${stories}</nav>
         ${first?"":`<section class="studio-programme" aria-label="Daily programme">
-          ${progress.programme(all,plan,games,icon,true)}</section>`}
+          ${progress.programme(all,plan,games,icon,true,gameMark)}</section>`}
       </div>
       ${resume}
       ${duels}
@@ -116,7 +117,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     const text=[game.name,game.edition,game.ability,lab.name,...game.modes].join(" ").toLowerCase();
     return words.every(w=>text.includes(w));
   }
-  function connect(root,{canPlay,mastery,games,activeGames=games,labs,icon,esc,art,read,write,all,progress,first,rooms}) {
+  function connect(root,{canPlay,gameMark,mastery,games,activeGames=games,labs,icon,esc,art,read,write,all,progress,first,rooms}) {
     const $ = selector=>root.querySelector(selector);
     progress.celebrate(root);
     const batch=8;
@@ -221,11 +222,14 @@ globalThis.NeuroforgeWorkspace = (() => {
       const append=Number.isInteger(focusIndex) && focusIndex===grid.children.length;
       const cards=matches.slice(append?focusIndex:0,limit).map(g=>{
         const {action,url,badge}=gameLink(g.id,canPlay);
-        const label=action+" "+esc(g.name)+(g.edition?" · "+esc(g.edition):"");
+        const mark=gameMark(g.id),locked=badge==="Pro";
+        const caption=locked?"View plans":action;
+        const label=caption+(locked?" for ":" ")+esc(g.name)+(g.edition?" · "+esc(g.edition):"")+(mark?" · Pro":"");
         return `<article data-tier="${mastery.get(g.id)?.tier||0}" class="arc-game card-type-${g.lab}">
         <a href="${url}" aria-label="${label}"><div class="arc-cover"><img class="ft-cover" alt="" src="./assets/sleeves/${g.id}.webp" loading="lazy" decoding="async">${engraving(mastery.get(g.id)?.tier)}</div>
-        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${badge||g.minutes+" min"}</span></div><h3>${esc(g.name)}</h3><p>${esc(g.edition || g.ability)}</p></div>${progressCard(g)}<span class="card-play">${icon(badge==="Pro"?"lock":"play",18)}</span></a>
-        <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(cardInstructions(g))}</p><a href="${url}" aria-label="${label}">${icon(badge==="Pro"?"lock":"play",13)} ${action}</a></div>
+        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${badge&&!locked?badge:g.minutes+" min"}</span></div><h3>${esc(g.name)}</h3><p>${esc(g.edition || g.ability)}</p></div>${progressCard(g)}<span class="card-play">${icon(locked?"lock":"play",18)}</span></a>
+        <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(cardInstructions(g))}</p><a href="${url}" aria-label="${label}">${icon(locked?"lock":"play",13)} ${caption}</a></div>
+        ${mark}
         <button class="card-flip" type="button" data-flip aria-expanded="false" title="Game details" aria-label="Show details for ${esc(g.name)}">${icon("info",17)}</button>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`;}).join("");
       if(append)grid.insertAdjacentHTML("beforeend",cards);

@@ -224,7 +224,7 @@ globalThis.NeuroforgeProgress = (() => {
       return `<div class="ability-trend" style="--category:${lab.color}"><strong>${lab.name}</strong>${charts}</div>`;
     }).join("")+'</div></section>';
   }
-  function programme(all,plan,games,icon,home=false){
+  function programme(all,plan,games,icon,home=false,gameMark=()=>""){
     const now=new Date(),today=dayKey(now),runs=ordered(all),days=new Set(runs.map(sessionDay));
     const done=new Set(runs.filter(s=>sessionDay(s)===today).map(s=>s.game));
     const count=plan.filter(id=>done.has(id)).length,next=plan.find(id=>!done.has(id));
@@ -243,7 +243,7 @@ globalThis.NeuroforgeProgress = (() => {
         </div>
         <div class="plan-list" data-length="${plan.length}">${plan.map((id,i)=>`<a class="arc-plan-row" href="#/exercise/${id}">
           <img alt="" src="./assets/sleeves/${id}.webp" decoding="async"><i>${done.has(id)?icon("check",14):String(i+1).padStart(2,"0")}</i>
-          <strong>${games[id-1].name}</strong><small>${done.has(id)?"Done":games[id-1].minutes+" min"}</small></a>`).join("")}</div>
+          <strong>${games[id-1].name}</strong><small>${done.has(id)?"Done":games[id-1].minutes+" min"}${gameMark(id)}</small></a>`).join("")}</div>
         ${last?`<p>Last run · ${games[last.game-1].name} · ${comparison(last,all)}</p>`:""}
         <div class="daily-actions"><a class="arc-play" href="${href}">${action}${icon("arrow",16)}</a>
           <a class="plan-edit" href="#/programme" aria-label="Edit programme" title="Edit programme">${icon("sliders",17)}</a></div></div>`;

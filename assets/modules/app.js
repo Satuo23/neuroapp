@@ -8,7 +8,7 @@ import {victory,connectVictory} from "./victory.js";
 import {campaignResult,courses} from "./campaign.js";
 import {caseInfo,caseEnding} from "./cases.js";
 import { universeLink,universeView,connectUniverse,expeditionReport } from "./universe.js";
-import { access,canPlay,canRace,coachPanel,connectCoach } from "./membership.js";
+import { access,canPlay,canRace,coachPanel,connectCoach,gameMark,headerTools } from "./membership.js";
 import { availablePlan, isActiveGame } from "./entitlements.js";
 import { comparisonPanel, connectTrends, trendGroups } from "./trends.js";
 import { badges, career, styleFor } from "./career.js";
@@ -117,9 +117,7 @@ function shell(content, title, active = route) {
           ${primary}${menu("nf-more","More "+icon("chev",14))}
         </nav>
         <div class="nf-tools">
-          ${active==="home"?`<a class="arc-offer" href="#/membership" aria-label="${access().mode==="preview"?"Preview Cereora Pro":access().full?"Manage Cereora Pro":"Explore Cereora Pro"}">${icon("star",16)}Pro</a>`:""}
-          <button class="arc-install" data-install aria-label="Install app">${icon("download",16)}<span>Install app</span></button>
-          <a class="nf-sign" aria-label="${esc(accounts.user?.name || "Sign in")}" href="#/account">${icon("user",16)}<span>${esc(accounts.user?.name || "Sign in")}</span></a>
+          ${headerTools(active==="home")}
           ${menu("nf-menu",icon("menu",22))}
         </div>
       </header>
@@ -183,7 +181,7 @@ function programmeRows(ids, done, baseline = false) {
         l.name +
         "<em>·</em>" +
         duration(id) +
-        ' min</small></div><span class="rowend ' +
+        ' min ' + gameMark(id) + '</small></div><span class="rowend ' +
         (done.includes(id) ? "completed" : "") +
         '">' +
         (done.includes(id) ? icon("check",15) : baseline ? String(i+1) : icon("arrow",15)) +
@@ -214,6 +212,7 @@ function dashboard() {
   const context = { read, write, games, activeGames, labs, plan: activePlan(), all:history(), progress, icon, esc, art: NFassets };
   const player = career(context.all);
   context.canPlay=canPlay;
+  context.gameMark=gameMark;
   context.finish = styleFor(settings.finish,player.level).id;
   context.mastery = player.gamesPlayed;
   homeExtras(context,player,fleet(player));
@@ -280,7 +279,7 @@ function exerciseLink(g, all) {
     g.id + (filter==="audio" && g.lab===0 && !g.audio ? "/audio" : "") +
     '" style="--accent:' +
     l.color + ";" + stageStyle(g.id) +
-    '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '"><div class="exercise-cover"><img loading="lazy" decoding="async" alt="" src="./assets/sleeves/' + g.id + '.webp">' +
+    '" data-art="' + artFamily(g) + '" data-cover="' + g.id + '">' + gameMark(g.id) + '<div class="exercise-cover"><img loading="lazy" decoding="async" alt="" src="./assets/sleeves/' + g.id + '.webp">' +
     '<span class="cover-duration">' + icon("clock", 12) +
     g.minutes + ' min</span></div><div class="exercise-copy"><h3>' +
     g.name +

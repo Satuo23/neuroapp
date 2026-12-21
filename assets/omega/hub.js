@@ -1,6 +1,6 @@
 import {games,history,esc} from "../modules/data.js";
 import {icon} from "../modules/icons.js";
-import {canPlay} from "../modules/membership.js";
+import {canPlay,gameMark} from "../modules/membership.js";
 import {sequence} from "./records.js";
 
 const hues=["#68f2ff","#6aabff","#71ffd9","#fa9fff","#ccb6ff","#ff9988","#ffd382"];
@@ -140,11 +140,11 @@ export function hub(el,memories,signal,reduced){
   const done=memories.filter(m=>m.save.cleared===5).length;
   hud.textContent="Flight recorder  /  "+done+" of 7 memories";
   const rows=memories.map((m,i)=>{
-    const n=m.save.cleared;
+    const n=m.save.cleared,playable=canPlay(m.id);
     return `<a class="om-tape" data-tape="${i}" href="${path(m)}" style="--tape:${hues[i]}">
       <span class="om-emblem">${icon(icons[i],19)}</span>
-      <span class="om-name"><b>${m.title}</b><small>${games[m.id-1].name}</small></span>
-      <span class="om-tally">${canPlay(m.id)?n===5?"Restored":m.save.run?"Resume "+m.save.run.level:n+" / 5":"Pro"}</span>
+      <span class="om-name"><b>${m.title}</b><small>${games[m.id-1].name} ${playable?gameMark(m.id):""}</small></span>
+      <span class="om-tally">${playable?n===5?"Restored":m.save.run?"Resume "+m.save.run.level:n+" / 5":gameMark(m.id)}</span>
       ${icon(n===5?"check":"chev",15)}</a>`;
   }).join("");
   const list=()=>{

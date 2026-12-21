@@ -219,3 +219,31 @@ body.high-contrast .studio-home button[aria-pressed=true] span{color:black}
  .arc-tabs span{font-size:11px}
  .arc-filters button{min-height:40px;font-size:13px}
 }
+
+/* One small mark for the game tier, independent of play and save controls. */
+#app .pro-mark{
+  display:inline-block;flex:none;vertical-align:middle;white-space:nowrap;
+  margin:0;padding:3px 5px 3px 6px;border-radius:5px;
+  font:650 9px/1 var(--sans);text-transform:uppercase;letter-spacing:.13em;
+  color:var(--gold);border:1px solid #edce976b;background:linear-gradient(120deg,#30291ef5,#151411f5);
+  text-shadow:none;pointer-events:none
+}
+#app .nf-manage .pro-mark{font-size:10px;background:#edce9710}
+#app .nf-manage:hover .pro-mark{border-color:currentColor}
+#app .arc-game>.pro-mark,#app .exerciseitem>.pro-mark,#app .arc-story>.pro-mark{
+  position:absolute;z-index:4;max-width:none
+}
+.arc-game>.pro-mark{left:50%;top:23px;transform:translateX(-50%)}
+.exerciseitem>.pro-mark{left:13px;top:13px}
+.arc-story>.pro-mark{right:14px;bottom:14px}
+#app .arc-plan-row .pro-mark{margin-left:6px}
+@media(max-width:670px){
+  .arc-game>.pro-mark{top:16px}
+}
+.as-list .arc-game>.pro-mark{left:10px;top:10px;transform:none}
+.as-list .is-flipped>.pro-mark{left:20px;top:18px}
+.as-list .is-flipped:has(>.pro-mark) .card-back .arc-category{padding-left:44px}
+@media(max-width:565px){
+  .as-list .is-flipped>.pro-mark{left:14px;top:16px}
+}
+body.high-contrast #app .pro-mark{color:white;background:black;border-color:white}

@@ -5,7 +5,7 @@ import { stamp } from "./pilot.js";
 import { icon } from "./icons.js";
 import { nextGames } from "./victory.js";
 import { stageStyle } from "./stages.js";
-import { canPlay } from "./membership.js";
+import { canPlay,gameMark } from "./membership.js";
 
 const paths={
   prix:["Grand Prix","Lightspeed",16],
@@ -71,7 +71,7 @@ export function homeExtras(context,player,f){
   const personal=last||latest?`<div class="ft-personal">
     <a class="ft-ride" href="#/hangar/ships">${sprite(ship+4)}<span><small>Equipped · ${ships[ship].name}</small><strong>${esc(badge)}</strong></span></a>
     ${pick&&canPlay(pick.id)?`<a class="ft-recommend" href="#/exercise/${pick.id}"><img src="./assets/sleeves/${pick.id}.webp" alt="">
-      <span><small>${pick.tag}</small><strong>${games[pick.id-1].name}</strong><p>${esc(pick.reason)}</p></span>${icon("arrow",16)}</a>`:""}</div>`:"";
+      <span><small>${pick.tag} ${gameMark(pick.id)}</small><strong>${games[pick.id-1].name}</strong><p>${esc(pick.reason)}</p></span>${icon("arrow",16)}</a>`:""}</div>`:"";
   context.events={count:Object.keys(paths).length,html:eventRow("",false,books)};
   context.extra=personal;
 }

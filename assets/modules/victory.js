@@ -1,6 +1,6 @@
 import { activeGames, games, esc, dayKey, settings } from "./data.js";
 import { sector,worlds } from "./universe.js";
-import { access,canPlay,canRace } from "./membership.js";
+import { access,canPlay,canRace,gameMark } from "./membership.js";
 import { icon } from "./icons.js";
 import { stageStyle } from "./stages.js";
 import { tiers,xpStep,levelFor } from "./career.js";
@@ -141,7 +141,7 @@ export function suggestionView({picks,progress,total,story,unlock}){
    <div class="vx-title"><h2 id="vx-prompt">${story||unlock?"More to play":"Choose your next game"}</h2>
     <a href="#/programme">${icon(progress===total?"check":"calendar",15)} Daily ${progress}/${total}</a></div>
    <div class="vx-grid">${others.map(({id,tag,reason},n)=>`<a class="vx-card" data-pick="${id}" href="#/exercise/${id}" style="${stageStyle(id,true)}">
-     <div class="vx-scene"></div><div class="vx-inner"><div class="vx-tag">${icon(["focus","atom","calendar"][n],15)} ${esc(tag)} · ${games[id-1].minutes} min</div>
+     <div class="vx-scene"></div><div class="vx-inner"><div class="vx-tag">${icon(["focus","atom","calendar"][n],15)} ${esc(tag)} · ${games[id-1].minutes} min ${gameMark(id)}</div>
      <h3>${esc(games[id-1].name)}</h3><p>${esc(reason)}</p></div><span class="vx-go">${icon("arrow",17)}</span>
    </a>`).join("")}</div>
    <div class="vx-links"><a href="#/home">Browse all ${activeGames.length} games ${icon("arrow",15)}</a><button type="button" data-recap>Run details ${icon("analytics",15)}</button></div>

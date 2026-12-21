@@ -1,5 +1,6 @@
 import { activeGames, games,labs,esc,settings } from "./data.js";
 import { icon } from "./icons.js";
+import { gameMark } from "./membership.js";
 import { badges,missions,nextMastery,rank,styleFor,styles,tiers,xpStep } from "./career.js";
 import { raceDock,raceHistory } from "./race-view.js";
 
@@ -78,7 +79,7 @@ function mastery(c) {
       const tier=r?.tier||0, color=["#96a8c8","#efa880","#d1e2f6","#ffda83","#88f4dc","#d6abff"][tier];
       return `<a href="#/exercise/${game.id}" data-mastery-lab="${game.lab}" style="--metal:${color}">
         ${tier?stamp(tier===5?"gem":tier>2?"crown":"stars",color):icon(labs[game.lab].icon,26)}
-        <div><small>${r?(r.best===null?"Practice":tiers[tier])+" · "+r.runs+(r.runs===1?" run":" runs"):"New game"}</small>
+        <div><small>${r?(r.best===null?"Practice":tiers[tier])+" · "+r.runs+(r.runs===1?" run":" runs"):"New game"} ${gameMark(game.id)}</small>
         <b>${esc(game.name)}</b><span>${nextMastery(r)}</span></div>${icon("chev",14)}</a>`;
     }).join("")}</div></section>`;
 }

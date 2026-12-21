@@ -224,3 +224,20 @@ body.high-contrast:not(.in-session) #main .pilot-hero::before{display:none}
  .workspace-home .nf-header .arc-offer{padding-inline:7px}
  .workspace-home .nf-header :is(.nf-sign,.arc-install){width:34px}
 }
+
+/* Keep the account and membership links together without repeating the offer. */
+.nf-member{display:flex;align-items:stretch;min-width:0;border:1px solid #edce9745;border-radius:26px;background:#edce9707}
+.nf-tools:has(.nf-member),.nf-member .nf-sign{min-width:0}
+.nf-header .nf-tools .nf-member .nf-sign{width:auto;padding:0 4px 0 14px;border:0;background:none}
+.nf-header .nf-member .nf-sign span{display:block}
+.nf-member .nf-manage{padding:0 11px 0 4px;min-height:38px;border-radius:0 26px 26px 0}
+.nf-member .nf-sign:hover{color:var(--gold)}
+.nf-member .nf-sign:focus-visible{border-radius:26px 0 0 26px}
+@media(max-width:590px),(min-width:991px) and (max-width:1100px){
+  .nf-header .nf-tools .nf-member .nf-sign{padding-inline:10px 2px}
+  .nf-header .nf-member .nf-sign svg{display:none}
+  .nf-member .nf-manage{padding-inline:4px 8px;min-height:34px}
+}
+@media(max-width:390px){
+  .nf-header:has(.nf-member) .nf-wordmark{font-size:16px;gap:3px}
+}

@@ -8,6 +8,8 @@ import {multiplayer, invitation, duelNames} from "../assets/modules/multiplayer.
 globalThis.NeuroforgeAccounts = { user: null };
 globalThis.matchMedia = () => ({ matches: false });
 const {games, activeGames, labs, esc} = await import("../assets/modules/data.js");
+const {gameMark,headerTools} = await import("../assets/modules/membership.js");
+const {coreGames,inPlan} = await import("../assets/modules/entitlements.js");
 const progress = globalThis.NeuroforgeProgress;
 const programme = (runs, plan = [16, 1, 6]) => progress.programme(runs, plan, games, icon, true);
 const run = game => ({
@@ -37,7 +39,7 @@ test("home programme links to setup for an empty plan and performance after comp
 
 test("first flight keeps the double and multiplayer visible and defers programme setup",()=>{
   const home=first=>globalThis.NeuroforgeWorkspace.render({
-    games,esc,progress,icon,plan:[16],all:[],first,finish:"classic",resume:"",extra:"",
+    gameMark,games,esc,progress,icon,plan:[16],all:[],first,finish:"classic",resume:"",extra:"",
     events:{count:0,html:""},duels:multiplayer()
   });
   const html=home(true);
@@ -48,7 +50,7 @@ test("first flight keeps the double and multiplayer visible and defers programme
 });
 test("the library opens first and preserves access to featured games, saved games and events", () => {
   const html = globalThis.NeuroforgeWorkspace.render({
-    games, esc, progress, icon, plan:[16], all:[], pilotLink:"", finish:"classic", resume:"", extra:"",
+    gameMark,games, esc, progress, icon, plan:[16], all:[], pilotLink:"", finish:"classic", resume:"", extra:"",
     events:{count:1,html:'<a href="#/circuit">Planetary Cups</a>'}
   });
   assert.equal(html.match(/data-feature=/g).length, 3);
@@ -59,7 +61,7 @@ test("the library opens first and preserves access to featured games, saved game
 
 test("the catalogue exposes each destination and keeps both layouts and search in reach", () => {
   const html = globalThis.NeuroforgeWorkspace.render({
-    games,esc,progress,icon,plan:[16,1,6],all:[],finish:"classic",resume:"",extra:"",
+    gameMark,games,esc,progress,icon,plan:[16,1,6],all:[],finish:"classic",resume:"",extra:"",
     events:{count:1,html:'<a href="#/prix">Grand Prix</a>'},
     duels:multiplayer()
   });
@@ -139,9 +141,9 @@ test("library explains Sora, keeps Classic instructions and reuses each progress
     });
     return nodes.get(selector);
   }
-  const visit=all=>NeuroforgeWorkspace.connect({querySelector:node,querySelectorAll:()=>[]},{
-    games,activeGames,labs,icon,esc,all,read:(_,fallback)=>fallback,mastery:new Map(),
-    canPlay:()=>true,progress:{celebrate(){},card(game,runs){calls.push(game.id);return runs.length?"new score":""}}
+  const visit=(all,canPlay=()=>true)=>NeuroforgeWorkspace.connect({querySelector:node,querySelectorAll:()=>[]},{
+    gameMark,games,activeGames,labs,icon,esc,all,read:(_,fallback)=>fallback,mastery:new Map(),
+    canPlay,progress:{celebrate(){},card(game,runs){calls.push(game.id);return runs.length?"new score":""}}
   });
   const grid=node(".arc-grid");
   let appended=0;
@@ -170,6 +172,23 @@ test("library explains Sora, keeps Classic instructions and reuses each progress
   assert.equal(calls.length,activeGames.length);
   visit([run(25)]);
   assert.match(grid.innerHTML,/new score/);
+  for(const full of [true,false]){
+    input.value="";
+    visit([],id=>inPlan(id,full));
+    for(let batch=1;batch<Math.ceil(activeGames.length/8);batch++){
+      grid.children.length=grid.innerHTML.match(/<article /g).length;
+      node("[data-more]").onclick();
+    }
+    const cards=grid.innerHTML.split("<article ").slice(1);
+    assert.equal(cards.length,activeGames.length);
+    for(const card of cards){
+      const id=Number(card.match(/data-save="(\d+)"/)[1]);
+      const paid=!coreGames.includes(id);
+      assert.equal((card.match(/class="pro-mark"/g)||[]).length,Number(paid),"Pro mark for game "+id);
+      assert.ok(card.includes('href="#/'+(paid&&!full&&id!==20?"membership":"exercise/"+id)+'"'));
+      if(id===20)assert.equal(card.includes("Level 1 free"),!full);
+    }
+  }
 });
 
 test("daily programme shows a useful initial status and identifies the last completed game",()=>{
@@ -177,4 +196,35 @@ test("daily programme shows a useful initial status and identifies the last comp
   assert.doesNotMatch(view([]),/0-day/);
   assert.match(view([run(16)]),/Last run · Lightspeed/);
   assert.match(view([run(1),run(6)]),/href="#\/analytics"/);
+});
+
+test("only a signed-in live Pro member gets a mark next to the account name", t=>{
+  const account=globalThis.NeuroforgeAccounts;
+  t.after(()=>{account.user=null;delete account.membership;});
+  for(const [mode,full,user,show] of [
+    ["live",true,null,false],["live",false,"Free",false],["preview",true,"Guest",false],
+    ["test",true,"Test",false],["live",true,"A & B",true]
+  ]){
+    account.user=user?{name:user}:null;
+    account.membership={mode,full,manage:true};
+    for(const home of [true,false]){
+      const html=headerTools(home);
+      assert.equal(html.includes('class="pro-mark"'),show);
+      assert.equal((html.match(/href="#\/membership"/g)||[]).length,Number(show||home));
+      assert.ok(html.includes('href="#/account"'));
+      if(show)assert.match(html,/A &amp; B, Pro member.*Manage Cereora Pro/);
+    }
+  }
+});
+
+test("the Pro label reflects the catalogue, including the first-level sample",()=>{
+  assert.equal(activeGames.filter(g=>gameMark(g.id)).length,activeGames.length-coreGames.length);
+  for(const id of [undefined,35,37,...coreGames])assert.equal(gameMark(id),"");
+  for(const full of [false,true]){
+    const html=NeuroforgeWorkspace.render({games,esc,progress,icon,gameMark,plan:[16,25],all:[],
+      first:false,finish:"classic",resume:"",extra:"",events:{count:0,html:""},canPlay:id=>inPlan(id,full)});
+    assert.equal((html.match(/class="pro-mark"/g)||[]).length,3);
+    assert.equal(html.includes("Try level 1"),!full);
+    assert.ok(html.includes('class="arc-story arc-alien" href="#/'+(full?"alien":"membership")+'"'));
+  }
 });

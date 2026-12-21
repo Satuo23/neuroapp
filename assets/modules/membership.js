@@ -4,6 +4,21 @@ import { inPlan,dailyRaces } from "./entitlements.js";
 const accounts=globalThis.NeuroforgeAccounts;
 export const access=()=>accounts?.membership||{mode:"preview",full:true};
 export const canPlay=id=>inPlan(id,access().full);
+// A game's tier stays the same when a player unlocks it.
+const proGames=new Set(activeGames.filter(g=>!inPlan(g.id,false)).map(g=>g.id));
+const mark='<span class="pro-mark">Pro</span>';
+export const gameMark=id=>proGames.has(id)?mark:"";
+
+export function headerTools(home){
+  const {mode,full}=access(),user=accounts.user;
+  const pro=user && mode==="live" && full===true;
+  const name=esc(user?.name||"Sign in");
+  const account=`<a class="nf-sign" aria-label="${name}${pro?", Pro member":""}" href="#/account">${icon("user",16)}<span>${name}</span></a>`;
+  const offer=home&&!pro?`<a class="arc-offer" href="#/membership" aria-label="${mode==="preview"?"Preview":full?"Manage":"Explore"} Cereora Pro">${icon("star",16)}Pro</a>`:"";
+  return `${offer}
+    <button class="arc-install" data-install aria-label="Install app">${icon("download",16)}<span>Install app</span></button>
+    ${pro?`<div class="nf-member">${account}<a class="nf-manage" href="#/membership" aria-label="Manage Cereora Pro" title="Manage membership">${mark}</a></div>`:account}`;
+}
 export const canRace=(id,sessions)=>canPlay(id)&&(access().full ||
  sessions.filter(s=>s.ghostId && s.completed===true && globalThis.NeuroforgeProgress.sessionDay(s)===dayKey()).length<dailyRaces);
 
@@ -43,7 +58,7 @@ export function connectCoach(root,player,refresh,toast){
   let plan;
   function suggest(){
     plan=tailoredPlan(player,focus.value,+count.value);
-    holder.innerHTML=plan.map(({g,reason})=>`<a href="#/exercise/${g.id}"><b>${esc(g.name)}</b><span>${reason} · ${g.minutes} min</span></a>`).join("");
+    holder.innerHTML=plan.map(({g,reason})=>`<a href="#/exercise/${g.id}"><b>${esc(g.name)} ${gameMark(g.id)}</b><span>${reason} · ${g.minutes} min</span></a>`).join("");
   }
   focus.onchange=count.onchange=suggest;
   suggest();
