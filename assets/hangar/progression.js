@@ -1,7 +1,8 @@
 import { activeGames } from "../modules/data.js";
+import { canPlay } from "../modules/membership.js";
 
 // The ship model and the reactor share this order. Within each system the
-// first unfinished game is the suggested way to recover another fragment.
+// first playable unfinished game is the suggested way to recover a fragment.
 const systems = [
   ["Thrusters",  "#ffb562", [16, 17, 19, 21, 24, 26]],
   ["Core",       "#6ef4cf", [40, 11, 3, 8, 9, 10, 22]],
@@ -32,11 +33,13 @@ export function deriveHangar(player) {
   }
   const upgrades = systems.map(([name, color, ids], index) => {
     const games = ids.filter(id => active.has(id));
+    // Access affects recommendations only. Keep the full history and fragment map.
+    const playable = games.filter(canPlay);
     const count = counts[index];
     const level = milestones.filter(goal => count >= goal).length;
     return {
       name, color, games, count, level, next: milestones[level] ?? null,
-      game: games.find(id => !played.has(id)) ?? games[0],
+      game: playable.find(id => !played.has(id)) ?? playable[0],
     };
   });
   const parts = activeGames.map(({id, name}) => ({

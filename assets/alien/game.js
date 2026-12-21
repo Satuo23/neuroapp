@@ -5,7 +5,7 @@ import * as states from "../modules/frontier-state.js";
 import {soundscape} from "../mimic/audio.js";
 import {create as software} from "./software.js";
 import {specimen,designer,describe} from "./specimen.js";
-import {levels,laws,traits,labels,candidates,previous,begin,streak,probe,answer,cleared} from "./model.js";
+import {levels,laws,traits,labels,candidates,previous,begin,streak,probe,answer,cleared,teachingLaw,ruleName} from "./model.js";
 const {adventure}=states.newSave.alien?states:await import("../modules/frontier-state.js?launch=alien");
 const num=i=>String(i).padStart(2,"0");
 const btn=(key,title,cls="ai-alt",extra="")=>`<button type="button" data-ai="${key}" class="${cls}" ${extra}>${title}</button>`;
@@ -134,7 +134,7 @@ export async function enter(root,signal,route,loadGameStyle){
     show(teaching?"teach":"predict",kicker(teaching?"Roles reversed  /  Sora’s experiment":"Prediction  /  "+n+" of 3 correct in a row")+
       '<div class="ai-progress"><i style="width:'+100*progress+'%"></i></div>'+
       "<h2>"+(teaching?"Would you accept this?":"Will Sora accept it?")+"</h2>"+
-      (teaching?note("Your private rule · <b>"+laws[r.law].name+"</b>"):level===3?note("Previous · "+describe(previous(r))):"")+
+      (teaching?note("Your private rule · <b>"+ruleName(r.law,r.first)+"</b>"):level===3?note("Previous · "+describe(previous(r))):"")+
       `<div class="ai-card">${mini(object,"asked")}<div><b>Specimen ${num(r.log.length+1)}</b><span>${describe(object)}</span></div></div>`+
       msg+pair(btn("no",teaching?"Refuse":"No, refuse"),btn("yes",teaching?"Accept":"Yes, accept","ai-go"))+
       (teaching?journal():pair(btn("lab","Experiment"),journal()))+
@@ -164,13 +164,7 @@ export async function enter(root,signal,route,loadGameStyle){
       kicker("First trait")+row("first",labels,first)+
       '<div class="ai-options">'+["single","and","or","xor"].map((v,i)=>select("op",v,["Only this","Both","Either","Exactly one"][i],v===op)).join("")+'</div>'+
       (op!=="single"?kicker("Second trait")+row("second",labels,second):"")+
-      note("Accept · "+(op==="xor"?"Exactly one of "+labels[first]+" and "+labels[second]:laws[custom()].name))+go("teach","Let Sora experiment"),"Listening");
-  }
-  function custom(){
-    if(op==="single")return first;
-    let a=Math.min(first,second),b=Math.max(first,second);
-    if(op==="xor"&&a%2){a^=1;b^=1}
-    return laws.findIndex(l=>l.a===a&&l.b===b&&l.op===op);
+      note("Accept · "+ruleName(teachingLaw(op,first,second),first))+go("teach","Let Sora experiment"),"Listening");
   }
   function finish(run){
     const teacher=level===5,decisions=run.log.filter(e=>e[2]!==2),found=teacher?candidates(run)[0]:run.law;
@@ -183,7 +177,7 @@ export async function enter(root,signal,route,loadGameStyle){
     audio.cue(teacher?"reveal":"clear",level);
     show("end",kicker(teacher?"Contact complete  /  05":"Contact "+num(level)+"  /  Decoded")+
       "<h2>"+(teacher?"Sora learned your law":"You read its mind")+"</h2>"+
-      note(laws[found].name,"good")+
+      note(ruleName(found,run.first),"good")+
       (teacher?`<p>“You taught me how to ask.”</p><p>From 110 possible laws, Sora isolated yours in ${run.log.length} experiments. It only saw your replies.</p>`:
       `<p>${run.log.length-decisions.length} experiments · ${decisions.filter(e=>e[1]===e[2]).length}/${decisions.length} predictions correct.</p><p>${levels[level][1]}</p>`)+
       go("next",teacher?"Create another law":"Next · "+levels[level][0])+(teacher?'<a class="ai-alt" href="#/omega">Memory restored · Open black box</a>':"")+btn("menu","Level select","ai-link"),teacher?"Architect recognised":"Contact established");
@@ -219,7 +213,7 @@ export async function enter(root,signal,route,loadGameStyle){
       case "first":first=+v;if((first>>1)===(second>>1))second=(first+2)%10;build();break;
       case "second":second=+v;build();break;
       case "op":op=v;build();break;
-      case "teach":sync({...save,run:begin(save,5,random(),uid(),custom())});msg="";audio.cue("boss",5);question();break;
+      case "teach":sync({...save,run:begin(save,5,random(),uid(),teachingLaw(op,first,second),first)});msg="";audio.cue("boss",5);question();break;
     }
   },{signal});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)audio.setScene(page==="teach"?"mirror":"idle",level)},{signal});

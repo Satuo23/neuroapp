@@ -7,7 +7,7 @@ import {multiplayer, invitation, duelNames} from "../assets/modules/multiplayer.
 
 globalThis.NeuroforgeAccounts = { user: null };
 globalThis.matchMedia = () => ({ matches: false });
-const {games, esc} = await import("../assets/modules/data.js");
+const {games, activeGames, labs, esc} = await import("../assets/modules/data.js");
 const progress = globalThis.NeuroforgeProgress;
 const programme = (runs, plan = [16, 1, 6]) => progress.programme(runs, plan, games, icon, true);
 const run = game => ({
@@ -125,6 +125,51 @@ test("the same launch destination and action describe each tier of game access",
   assert.deepEqual(gameLink(20,()=>false),{action:"Try level 1",url:"#/exercise/20",badge:"Level 1 free"});
   assert.deepEqual(gameLink(25,()=>false),{action:"Explore Pro",url:"#/membership",badge:"Pro"});
   assert.deepEqual(gameLink(25,()=>true),{action:"Play",url:"#/exercise/25",badge:""});
+});
+
+test("library explains Sora, keeps Classic instructions and reuses each progress chart per visit", t => {
+  const oldDocument=globalThis.document;
+  globalThis.document={baseURI:"https://example.com/"};
+  t.after(()=>{ if(oldDocument)globalThis.document=oldDocument; else delete globalThis.document; });
+  const nodes=new Map(), calls=[];
+  function node(selector) {
+    if(!nodes.has(selector))nodes.set(selector,{
+      value:"",children:[],dataset:{},classList:{toggle(){}},style:{setProperty(){}},
+      addEventListener(){},setAttribute(){},querySelectorAll(){return []}
+    });
+    return nodes.get(selector);
+  }
+  const visit=all=>NeuroforgeWorkspace.connect({querySelector:node,querySelectorAll:()=>[]},{
+    games,activeGames,labs,icon,esc,all,read:(_,fallback)=>fallback,mastery:new Map(),
+    canPlay:()=>true,progress:{celebrate(){},card(game,runs){calls.push(game.id);return runs.length?"new score":""}}
+  });
+  const grid=node(".arc-grid");
+  let appended=0;
+  grid.insertAdjacentHTML=(where,html)=>{
+    assert.equal(where,"beforeend");
+    assert.equal(html.match(/<article /g).length,8);
+    grid.innerHTML+=html;
+    appended++;
+  };
+  visit([]);
+  for(let i=0;i<4;i++){
+    grid.children.length=grid.innerHTML.match(/<article /g).length;
+    node("[data-more]").onclick();
+  }
+  assert.equal(appended,4);
+  assert.equal(grid.innerHTML.match(/<article /g).length,activeGames.length);
+  assert.equal(node("[data-more]").hidden,true);
+  assert.equal(calls.length,activeGames.length);
+  assert.equal(new Set(calls).size,activeGames.length);
+  const input=node(".arc-search input");
+  input.value="Alien Intelligence";
+  input.oninput();
+  assert.match(grid.innerHTML,/Offer objects to Sora.*one trait/);
+  assert.doesNotMatch(grid.innerHTML,/Sort each object/);
+  assert.match(games[24].how,/Sort each object/);
+  assert.equal(calls.length,activeGames.length);
+  visit([run(25)]);
+  assert.match(grid.innerHTML,/new score/);
 });
 
 test("daily programme shows a useful initial status and identifies the last completed game",()=>{

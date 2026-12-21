@@ -558,10 +558,12 @@ export const activePlan = () => {
   const plan = read("plan", [1, 18, 24]);
   return Array.isArray(plan) ? [...new Set(plan.filter(id => Number.isInteger(id) && games[id - 1]))].slice(0, 6) : [1, 18, 24];
 };
-export const todaySessions = () =>
-  history().filter(
-    (x) => x.completed !== false && !x.assessment && !x.practice && x.trials.length && globalThis.NeuroforgeProgress.sessionDay(x) === dayKey(),
+export const todaySessions = (sessions = history()) => {
+  const today = dayKey();
+  return sessions.filter(
+    (x) => x.completed !== false && !x.assessment && !x.practice && x.trials.length && globalThis.NeuroforgeProgress.sessionDay(x) === today,
   );
+};
 export function gameType(id) {
   if ([1, 2, 3, 4, 7, 9, 10, 16, 17, 21, 24, 26].includes(id))
     return "Experimental paradigm";

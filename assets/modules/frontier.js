@@ -32,8 +32,8 @@ export function bookList(){
     done:i===total||key==="revenge"&&state.wins&&i===0,
     name:paths[key][0],origin:paths[key][1],game:paths[key][2]}));
 }
-export function eventRow(filter="",heading=true){
-  const events=bookList().filter(item=>!filter||filter.split(" ").includes(item.key));
+export function eventRow(filter="",heading=true,books=bookList()){
+  const events=books.filter(item=>!filter||filter.split(" ").includes(item.key));
   return `<section class="ft-events">${heading?'<h2>Special events</h2>':""}<div class="ft-posters">${events.map(({key,origin,name,done,state,i,total,title})=>{
     const status=done?(key==="gauntlet"?"Endless Survival":key==="prix"?"Season standings":key==="circuit"?"Champion · 5 cups":key==="transmission"?endings[state.ending-1]+" · Reopen case":"Crown won · Rematch"):
       state.at?i+"/"+total+" · "+title:origin;
@@ -41,8 +41,8 @@ export function eventRow(filter="",heading=true){
       <span><small>${esc(status)}</small><strong>${name}</strong></span>${icon("arrow",16)}</a>`;
   }).join("")}</div></section>`;
 }
-export function resumePoint(player,collection){
-  const options=bookList().filter(b=>b.at&&!b.done);
+export function resumePoint(player,collection,books=bookList()){
+  const options=books.filter(b=>b.at&&!b.done);
   if(collection.stage){
     const {id,name,story}=journey[collection.stage];
     const run=player.runs.findLast(s=>collection.events.get(s.id)?.chapter===collection.stage-1);
@@ -53,9 +53,10 @@ export function resumePoint(player,collection){
 }
 export function homeExtras(context,player,f){
   const last=player.runs.at(-1),award=last&&player.awards.get(last.id);
-  const resume=resumePoint(player,f);
+  const books=bookList();
+  const resume=resumePoint(player,f,books);
   const {ship}=loadout(f,settings);
-  const latest=bookList().filter(b=>b.at).sort((a,b)=>b.at-a.at)[0];
+  const latest=books.filter(b=>b.at).sort((a,b)=>b.at-a.at)[0];
   const recent=latest&&(!last||latest.at>Date.parse(last.date))&&
     (latest.key==="prix"?latest.i+" / 5 Grands Prix":latest.key==="gauntlet"?latest.i+" / 6 bosses defeated":latest.key==="circuit"?latest.state.cups+" / 5 cups won":latest.key==="revenge"?
       (latest.state.wins?"Eclipse crest":"Phase "+(latest.i+1)):(latest.state.archive&6?"Archive detective":"Case · "+latest.i+"/5"));
@@ -71,7 +72,7 @@ export function homeExtras(context,player,f){
     <a class="ft-ride" href="#/hangar/ships">${sprite(ship+4)}<span><small>Equipped · ${ships[ship].name}</small><strong>${esc(badge)}</strong></span></a>
     ${pick&&canPlay(pick.id)?`<a class="ft-recommend" href="#/exercise/${pick.id}"><img src="./assets/sleeves/${pick.id}.webp" alt="">
       <span><small>${pick.tag}</small><strong>${games[pick.id-1].name}</strong><p>${esc(pick.reason)}</p></span>${icon("arrow",16)}</a>`:""}</div>`:"";
-  context.events={count:Object.keys(paths).length,html:eventRow("",false)};
+  context.events={count:Object.keys(paths).length,html:eventRow("",false,books)};
   context.extra=personal;
 }
 export function trophyCount(){

@@ -1,11 +1,45 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {answer,begin,candidates,cleared,laws,previous,probe,streak,teachCount} from "../assets/alien/model.js";
+import {answer,begin,candidates,cleared,labels,laws,previous,probe,ruleName,streak,teachCount,teachingLaw} from "../assets/alien/model.js";
 import {adventure,newSave,validAdventure} from "../assets/modules/frontier-state.js";
 
 const save=(cleared=0)=>({...newSave.alien(),cleared});
 const start=(level,custom=0)=>begin(save(level-1),level,73,"alien-test",custom);
 const truth=(r,n)=>+laws[r.law].test(n,previous(r));
+
+test("Teaching preserves ordered traits even when both XOR literals are inverted",()=>{
+  for(const op of ["and","or","xor"])for(const [a,left] of labels.entries())for(const [b,right] of labels.entries()){
+    if((a>>1)===(b>>1))continue;
+    const law=teachingLaw(op,a,b);
+    assert.equal(ruleName(law,a),op==="xor"?"Exactly one of "+left+" and "+right:left+" "+op+" "+right);
+    assert.equal(law,teachingLaw(op,b,a));
+    if(op==="xor")assert.equal(law,teachingLaw(op,a^1,b^1));
+  }
+});
+
+test("A teaching checkpoint keeps Cube and Blue through resume and Sora's reveal",()=>{
+  const state=save(4),law=teachingLaw("xor",1,3),chosen="Exactly one of Cube and Blue";
+  let r=begin(state,5,73,"alien-test",law,1);
+  const n=probe(r);
+  r=answer(r,n,truth(r,n)).r;
+  const checkpoint={...state,run:r};
+  assert.ok(validAdventure("alien",checkpoint));
+  r=adventure(()=>JSON.parse(JSON.stringify(checkpoint)),"alien").run;
+  assert.equal(ruleName(r.law,r.first),chosen);
+  assert.equal(probe(r),probe({...r,first:0}));
+  for(let step=0;step<32&&candidates(r).length>1;step++){
+    const next=probe(r);
+    r=answer(r,next,truth(r,next)).r;
+  }
+  assert.deepEqual(candidates(r),[law]);
+  assert.equal(ruleName(candidates(r)[0],r.first),chosen);
+  const legacy=start(5,law);
+  assert.ok(validAdventure("alien",{...state,run:legacy}));
+  assert.equal(ruleName(legacy.law,legacy.first),"Exactly one of Orb and Amber");
+  assert.equal(ruleName(law,9),laws[law].name);
+  for(const first of [-1,10,1.1,"1",null])assert.equal(validAdventure("alien",{...state,run:{...r,first}}),false);
+  assert.equal(validAdventure("alien",{...state,run:{...start(4),first:1}}),false);
+});
 
 test("Sora identifies all 110 authored laws from experiments alone",()=>{
   assert.equal(teachCount,110);

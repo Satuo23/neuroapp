@@ -166,8 +166,7 @@ function labCard(l, i) {
     "</div></div></a>"
   );
 }
-function programmeRows(ids, full = false, baseline) {
-  const done = (baseline?.done || todaySessions()).map((s) => s.game);
+function programmeRows(ids, done, baseline = false) {
   return ids
     .map((id, i) => {
       const g = games[id - 1],
@@ -187,7 +186,7 @@ function programmeRows(ids, full = false, baseline) {
         ' min</small></div><span class="rowend ' +
         (done.includes(id) ? "completed" : "") +
         '">' +
-        (done.includes(id) ? icon("check",15) : baseline ? String(i+1) : icon(full ? "arrow" : "chev",15)) +
+        (done.includes(id) ? icon("check",15) : baseline ? String(i+1) : icon("arrow",15)) +
         (baseline ? "</span></div>" : "</span></a>")
       );
     })
@@ -274,7 +273,7 @@ function lead(k, title, desc) {
     "</p></div>"
   );
 }
-function exerciseLink(g) {
+function exerciseLink(g, all) {
   const l = labs[g.lab];
   return (
     '<a class="exerciseitem panel" href="#/exercise/' +
@@ -290,14 +289,15 @@ function exerciseLink(g) {
     '</p><div class="ex-foot">' +
     gameType(g.id) +
     icon("arrow", 15) +
-    "</div></div>" + progress.card(g,history()) + "</a>"
+    "</div></div>" + progress.card(g,all) + "</a>"
   );
 }
 function labPage(id) {
   const i = labs.findIndex((l) => l.id === id);
   if (i < 0) return missing();
   const l = labs[i],
-    gs = labGames(i,filter);
+    gs = labGames(i,filter),
+    all = history();
   shell(
     '<div class="lab-banner illustrated-lab" data-art="' + (filter === "audio" && i === 0 ? "sonic" : artFamily(gs[0])) + '" data-lab="' + i + '" style="--lab-art:url(./ultra/lab-' + i + '.svg);--accent:' +
       l.color +
@@ -324,7 +324,7 @@ function labPage(id) {
           '" data-filter="audio">Auditory attention</button></div>'
         : "") +
       '<div class="exercisegrid">' +
-      gs.map(exerciseLink)
+      gs.map(g => exerciseLink(g, all))
         .join("") +
       "</div>",
     l.name,
@@ -582,14 +582,15 @@ async function intro(id) {
 
 function programme() {
   const plan = activePlan();
-  const done = plan.filter((id) => todaySessions().some((s) => s.game === id));
+  const all = history(), today = todaySessions(all);
+  const done = plan.filter((id) => today.some((s) => s.game === id));
   shell(
     lead(
       "TRAINING PLAN",
       "Daily programme",
       "Build a sequence of short sessions across the abilities you want to practise.",
     ) +
-      progress.programme(history(),plan,games,icon) +
+      progress.programme(all,plan,games,icon) +
       '<div class="split"><section class="panel article"><div class="panel-heading"><h2>Today’s sequence</h2><span class="mono">' +
       done.length +
       " / " +
@@ -597,7 +598,7 @@ function programme() {
       ' COMPLETE</span></div><div class="progressline"><i style="width:' +
       (100 * done.length) / Math.max(1,plan.length) +
       '%"></i></div>' +
-      programmeRows(plan, true) +
+      programmeRows(plan, done) +
       '<div class="row-actions">' +
       link(
         done.length===plan.length?"analytics":"exercise/"+plan.find(id=>!done.includes(id)),
@@ -628,7 +629,7 @@ function programme() {
     "Daily Programme",
   );
   progress.celebrate(root);
-  if(access().full)connectCoach(root,career(history()),programme,toast);
+  if(access().full)connectCoach(root,career(all),programme,toast);
 }
 function modal(title, body) {
   document.querySelector("dialog")?.remove();
@@ -720,7 +721,8 @@ function empty(title, desc) {
   );
 }
 function analytics() {
-  const ss = history().filter(
+  const all = history();
+  const ss = all.filter(
     (s) => filter === "all" || s.game === Number(filter),
   );
   const player=career(ss);
@@ -732,7 +734,7 @@ function analytics() {
       "Explore your recorded training performance and compare like-for-like sessions.",
     ) +
       '<label class="inlinefield">Exercise<select id="analytics-filter"><option value="all">All exercises</option>' +
-      [...new Set(history().map((s) => s.game))]
+      [...new Set(all.map((s) => s.game))]
         .map(
           (id) =>
             '<option value="' +
@@ -838,7 +840,7 @@ function assessmentPage() {
       "Establish a descriptive baseline across reaction time, selective attention and rule switching.",
     ) +
       '<div class="split"><section class="panel article"><h2>Baseline sequence</h2><p>Three standardised runs use fixed starting difficulty. Compare your own results under similar conditions.</p>' +
-      programmeRows(baselineIds, true, baseline) +
+      programmeRows(baselineIds, baseline.done.map(s => s.game), true) +
       '<button class="btn primary" data-action="assessment">' +
       icon("play", 14) +
       (assessment && baseline.next ? "Resume assessment" : "Begin assessment") +
@@ -1249,11 +1251,10 @@ async function resultsPage(s) {
       ? '<p class="savedreflection">' + esc(t.response) + "</p>"
       : "") +
     "</div>";
-  const baseline=s.assessment && baselineStatus(s.assessment,history());
+  const all=history(), today=todaySessions(all), plan=activePlan();
+  const baseline=s.assessment && baselineStatus(s.assessment,all);
   const nextAssess = s.assessment===assessment && baseline?.next;
-  const nextPlan = activePlan().find(
-    (id) => !todaySessions().some((s) => s.game === id),
-  );
+  const nextPlan = plan.find(id => !today.some(run => run.game === id));
   const edition = s.game === 32 && s.variant === "Night Edition";
   const detective=edition&&caseInfo(s.mode);
   const editionHeading = detective ? `<header class="edition-result nf-investigation"><small>Context Decoder · ${s.completed?"Case closed":"Investigation paused"}</small><h1>${esc(s.mode)}</h1><p>${s.trials.filter(t=>t.correct).length} / ${s.trials.length} clues solved first try</p>${s.completed?`<p>${esc(caseEnding(s))}</p>`:""}</header>` : edition ? '<header class="edition-result"><small>Context Decoder · ' +
@@ -1273,12 +1274,11 @@ async function resultsPage(s) {
   const missed = corrections.length ? `<details class="panel article answer-recap">
     <summary>Review missed answers · ${corrections.length}</summary>
     <ul>${corrections.join("")}</ul></details>` : "";
-  const all=history();
   const player=career(all);
   const award=player.awards.get(s.id);
   const review = progress.runReview(s,all);
   const collection=award&&[4,6,16,19].includes(s.game)?fleet(player):null;
-  const finale=award?victory(s,player,activePlan(),m,!!raceOptions(s,settings.colours),justFinished===s.id,collection):"";
+  const finale=award?victory(s,player,plan,m,!!raceOptions(s,settings.colours),justFinished===s.id,collection):"";
   const journeyReport=collection?missionCard(s,collection):"";
   if(justFinished===s.id&&award)accent(award.unlocks.length||award.level>award.prevLevel?"unlock":"finish",0,g.lab);
   justFinished=null;
@@ -1309,8 +1309,8 @@ async function resultsPage(s) {
       link("home", "Return home", "secondary") +
       "</div>" +
       ((!review && !s.ghostId && !s.assessment && s.trials.some(t => typeof t.correct === "boolean")) ? streakSummary(s.trials) : "") +
-      progress.best(s,history()) + (echoResult?.detail || "") + review + missed +
-      (todaySessions().some(x=>x.id===s.id) && activePlan().every(id=>todaySessions().some(x=>x.game===id)) ? progress.programme(history(),activePlan(),games,icon) : "") +
+      progress.best(s,all) + (echoResult?.detail || "") + review + missed +
+      (!nextPlan && today.some(x=>x.id===s.id) ? progress.programme(all,plan,games,icon) : "") +
       (accounts.user ? '<p class="note" role="status" data-sync-status>'+esc(accounts.status)+'</p>' : "") +
       stats([s]) +
       '<section class="panel article"><h2>Session measurements</h2>' +

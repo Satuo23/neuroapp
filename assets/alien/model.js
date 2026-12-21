@@ -10,13 +10,29 @@ export const levels=[
  ["The Architect","Create a secret rule. Sora will conduct experiments on you and try to discover it."]
 ];
 const literal=(n,a)=>((n>>(a>>1))&1)===(a&1);
+const pairName=(op,a,b)=>op==="xor"?"Exactly one of "+labels[a]+" and "+labels[b]:labels[a]+" "+op+" "+labels[b];
 export const laws=labels.map((name,a)=>({name,a,test:n=>literal(n,a)}));
 for(const op of ["and","or","xor"])for(let a=0;a<10;a++)for(let b=a+1;b<10;b++){
   if((a>>1)===(b>>1)||op==="xor"&&a%2)continue;
-  const name=op==="xor"?"Exactly one of "+labels[a]+" and "+labels[b]:labels[a]+" "+op+" "+labels[b];
+  const name=pairName(op,a,b);
   laws.push({a,b,op,name,test:n=>op==="and"?literal(n,a)&&literal(n,b):op==="or"?literal(n,a)||literal(n,b):literal(n,a)!==literal(n,b)});
 }
 export const teachCount=laws.length;
+export function teachingLaw(op,first,second){
+  if(op==="single")return first;
+  let a=Math.min(first,second),b=Math.max(first,second);
+  if(op==="xor"&&a%2){a^=1;b^=1}
+  return laws.findIndex(l=>l.a===a&&l.b===b&&l.op===op);
+}
+// The first chosen literal preserves order and disambiguates equivalent XOR pairs.
+export function ruleName(law,first){
+  const {name,op,a,b}=laws[law];
+  if(!op||first===undefined)return name;
+  const [left,right]=(first>>1)===(b>>1)?[b,a]:[a,b];
+  if(first===left)return pairName(op,left,right);
+  if(op==="xor"&&first===(left^1))return pairName(op,first,right^1);
+  return name;
+}
 for(const [i,name] of traits.entries())for(const change of [0,1]){
   laws.push({name:(change?"Change ":"Keep ")+name,test:(n,p)=>(((n^p)>>i)&1)===change});
 }
@@ -28,14 +44,16 @@ export function candidates(r){
   return domain(r.level).filter(i=>r.log.every(([n,result],j)=>+laws[i].test(n,j?r.log[j-1][0]:r.seed&31)===result));
 }
 const variation=r=>traits.map((_,i)=>r.log.reduce((s,[n,,call],j)=>s+Number(call===2&&!!j&&!!((n^r.log[j-1][0])&(1<<i))),0));
-export function begin(save,level,seed,id,custom=0){
+export function begin(save,level,seed,id,custom=0,first){
   if(level>5||level<1||level>save.cleared+1)return null;
   let pool=domain(level);
   if(level===4){
     const weakest=save.changes.indexOf(Math.min(...save.changes));
     pool=pool.filter(i=>[laws[i].a>>1,laws[i].b>>1].includes(weakest));
   }
-  return {level,id,seed,law:level===5?custom:pool[(seed>>>5)%pool.length],log:[]};
+  const run={level,id,seed,law:level===5?custom:pool[(seed>>>5)%pool.length],log:[]};
+  if(level===5&&first!==undefined)run.first=first;
+  return run;
 }
 export function streak(r){
   let n=0;

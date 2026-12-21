@@ -54,7 +54,9 @@ export function validAdventure(key,v){
   if(key==="alien"){
     const r=v.run;
     if(!bounded(v.cleared,5)||!Array.isArray(v.changes)||v.changes.length!==5||!v.changes.every(n=>bounded(n,1e6)))return false;
-    return r===null||!!r&&Object.keys(r).length===5&&bounded(r.level,Math.min(5,v.cleared+1))&&r.level>0&&
+    const hasFirst=r!=null&&Object.hasOwn(r,"first");
+    return r===null||!!r&&Object.keys(r).length===(hasFirst?6:5)&&(!hasFirst||r.level===5&&bounded(r.first,9))&&
+      bounded(r.level,Math.min(5,v.cleared+1))&&r.level>0&&
       typeof r.id==="string"&&/^alien-[a-z0-9-]{1,52}$/.test(r.id)&&bounded(r.seed,4294967295)&&
       bounded(r.law,[0,9,89,119,109,109][r.level])&&r.law>=[0,0,10,110,10,0][r.level]&&
       Array.isArray(r.log)&&r.log.length<=120&&r.log.every(e=>Array.isArray(e)&&e.length===3&&

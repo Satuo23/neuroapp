@@ -126,17 +126,16 @@ export async function enter(root,signal,route,style){
   }
   function timelines(){
     const {full,mode}=access();
-    const sample=mode==="preview"&&route!=="other/timelines"&&save.path<2&&!save.steps.some(Boolean);
-    if(!full||sample){
+    if(!full){
       const opponent=simulate(profile,"instinct",trained(save,0));
-      show("paths",tag(sample?"Parallel timelines · Preview":"Parallel timelines · Free")+"<h2>Meet Instinct</h2>"+
+      show("paths",tag("Parallel timelines · Free")+"<h2>Meet Instinct</h2>"+
         "<p>What if you reacted faster? Try this simulated rival, then compare it with your original double.</p>"+
         '<div class="oy-note">'+line("Projected accuracy",pct(opponent.accuracy))+line("Response time",Math.round(opponent.rt)+" ms")+"</div>"+
         '<div class="oy-options">'+["Original","Instinct"].map((name,i)=>btn("select",name,"oy-alt",`data-i="${i}" aria-pressed="${save.path===i}"`)).join("")+"</div>"+
         go("duel","Duel "+["Original","Instinct","Precision","Harmony"][save.path])+
         (save.path>1?"<small>Your selected rival is saved. Switching away requires Pro to select it again.</small>":"")+
         '<div class="oy-note"><h3>Train your rivals</h3><p>Unlock Precision and Harmony with Pro. Train all three rivals and see how their speed and accuracy change.</p></div>'+
-        '<a href="#/membership" class="oy-alt">'+(sample?"Preview Pro for free":"Explore Pro")+'</a>'+back());
+        '<a href="#/membership" class="oy-alt">Explore Pro</a>'+back());
       return;
     }
     const rows=paths.map((path,i)=>{
@@ -148,7 +147,8 @@ export async function enter(root,signal,route,style){
     }).join("");
     show("paths",tag("Parallel timelines")+"<h2>Three futures</h2><p>Train one strategy, then select its name to use it in your next duel.</p>"+
       rows+'<small>Simulated trade-offs based on '+(profile.n?"your recent games":"a starter profile")+'. These are fictional opponents. Training does not change your actual results.</small>'+
-      '<div class="oy-row">'+btn("select","Original","oy-alt",'data-i="0"')+go("duel","Duel")+'</div>'+back());
+      '<div class="oy-row">'+btn("select","Original","oy-alt",'data-i="0"')+go("duel","Duel")+'</div>'+
+      (mode==="preview"?'<a href="#/membership" class="oy-text">About the Pro preview</a>':"")+back());
   }
   const localVoice=()=>window.speechSynthesis?.getVoices().find(v=>v.localService&&v.lang.startsWith("en"));
   function talk(text){

@@ -38,6 +38,27 @@ test("hangar offers one fragment per active game and no inaccessible routes", ()
   }
 });
 
+test("ship evolution recommends playable games and keeps every fragment across plan changes", t => {
+  const account = globalThis.NeuroforgeAccounts;
+  t.after(() => { delete account.membership; });
+  const suggested = h => h.systems.map(s => s.game);
+  const fresh = career([]);
+  const returning = career([run(6), run(18), run(7)]);
+  account.membership = {mode: "preview", full: true};
+  assert.deepEqual(suggested(deriveHangar(fresh)), [16, 40, 28, 7, 4, 29]);
+  const preview = deriveHangar(returning);
+  account.membership = {mode: "test", full: false};
+  assert.deepEqual(suggested(deriveHangar(fresh)), [16, 40, 6, 18, 4, 29]);
+  const free = deriveHangar(returning);
+  // Navigation still has an unplayed game, while Memory can replay its only Free game.
+  assert.deepEqual(suggested(free), [16, 40, 42, 18, 4, 29]);
+  assert.deepEqual(free.parts, preview.parts);
+  assert.deepEqual(free.levels, preview.levels);
+  assert.equal(free.found, 3);
+  account.membership = {mode: "test", full: true};
+  assert.deepEqual(deriveHangar(returning), preview);
+});
+
 test("hangar derives a stable timeline, preserving older runs and excluding unfinished sessions", () => {
   const legacy = run(40, 1, {completed: undefined, trials: [{correct: null}]});
   const flight = run(16, 2);

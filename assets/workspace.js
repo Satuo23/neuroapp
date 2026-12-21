@@ -37,6 +37,11 @@ globalThis.NeuroforgeWorkspace = (() => {
     return {url:full||sample?"#/exercise/"+id:"#/membership",
       action:full?"Play":sample?"Try level 1":"Explore Pro",badge:full?"":sample?"Level 1 free":"Pro"};
   }
+  // The library opens the adventure. The Classic launch screen still uses game.how.
+  function cardInstructions(game) {
+    if (game.id===25) return "Offer objects to Sora. Change one trait at a time to discover its rule, then teach it yours.";
+    return game.how;
+  }
   function render({games, activeGames=games, plan, all, progress, icon, esc, finish, resume, extra, events, duels="",first,canPlay=()=>true}) {
     const stories=spotlight.map(([route,title,detail,id])=>{
       const {badge}=id?gameLink(id,canPlay):{};
@@ -121,6 +126,12 @@ globalThis.NeuroforgeWorkspace = (() => {
     const curated = [6,32,17,4,16,29,2,18];
     const ordered = [...curated.map(id=>games[id-1]),...activeGames.filter(g=>!curated.includes(g.id))];
     const input=$(".arc-search input"),grid=$(".arc-grid");
+    // Reuse chart markup only while this library and its history snapshot are mounted.
+    const charts = new Map();
+    function progressCard(game) {
+      if (!charts.has(game.id)) charts.set(game.id,progress.card(game,all,mastery.get(game.id)?.tier));
+      return charts.get(game.id);
+    }
     function save(id) {
       saved.has(id)?saved.delete(id):saved.add(id);
       const stored=write("savedGames",[...saved]);
@@ -206,15 +217,19 @@ globalThis.NeuroforgeWorkspace = (() => {
       list.hidden=!extras.length;
       list.innerHTML=extras.map(([id,title,kind])=>`<a href="#/${id}">${icon(rooms?.[id]?"players":"network",20)}<span>${esc(title)}<small>${kind}</small></span>${icon("arrow",17)}</a>`).join("");
       const matches=ordered.filter(g=>(lab===-1 || (lab===5 ? saved.has(g.id) : g.lab===lab)) && matchesGame(g,labs[g.lab],words));
-      grid.innerHTML=matches.slice(0,limit).map(g=>{
+      // Load more keeps existing cards, focus targets and open details in place.
+      const append=Number.isInteger(focusIndex) && focusIndex===grid.children.length;
+      const cards=matches.slice(append?focusIndex:0,limit).map(g=>{
         const {action,url,badge}=gameLink(g.id,canPlay);
         const label=action+" "+esc(g.name)+(g.edition?" · "+esc(g.edition):"");
         return `<article data-tier="${mastery.get(g.id)?.tier||0}" class="arc-game card-type-${g.lab}">
         <a href="${url}" aria-label="${label}"><div class="arc-cover"><img class="ft-cover" alt="" src="./assets/sleeves/${g.id}.webp" loading="lazy" decoding="async">${engraving(mastery.get(g.id)?.tier)}</div>
-        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${badge||g.minutes+" min"}</span></div><h3>${esc(g.name)}</h3><p>${esc(g.edition || g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${icon(badge==="Pro"?"lock":"play",18)}</span></a>
-        <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.how)}</p><a href="${url}" aria-label="${label}">${icon(badge==="Pro"?"lock":"play",13)} ${action}</a></div>
+        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${badge||g.minutes+" min"}</span></div><h3>${esc(g.name)}</h3><p>${esc(g.edition || g.ability)}</p></div>${progressCard(g)}<span class="card-play">${icon(badge==="Pro"?"lock":"play",18)}</span></a>
+        <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(cardInstructions(g))}</p><a href="${url}" aria-label="${label}">${icon(badge==="Pro"?"lock":"play",13)} ${action}</a></div>
         <button class="card-flip" type="button" data-flip aria-expanded="false" title="Game details" aria-label="Show details for ${esc(g.name)}">${icon("info",17)}</button>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`;}).join("");
+      if(append)grid.insertAdjacentHTML("beforeend",cards);
+      else grid.innerHTML=cards;
       $("[data-more]").hidden=matches.length<=limit;
       $(".arc-empty").hidden=!!(extras.length||matches.length);
       $(".arc-empty p").textContent=lab===5 && !saved.size ? "Bookmark a game to add it to your saved collection." : "Try another search or category.";
