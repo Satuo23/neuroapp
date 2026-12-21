@@ -52,6 +52,7 @@ const navGroups = [
       ["skyspell","Skyspell","star"],
       ["rift","Rift Duel","bolt"],
       ["universe","Universe","atom"],
+      ["other","The Other You","network"],
       ["hangar","Hangar","layers"],
       ["omega","The Omega Paradox","atom"],
       ["profile", "Player profile", "star"],

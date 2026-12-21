@@ -6,6 +6,12 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
 .studio-home button{font-family:var(--sans);cursor:pointer}
 #main .studio-home :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .studio-home>:not(.studio-lead,.sr-only),.studio-programme{margin-inline:var(--gutter)}
+.arc-other{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 10px;margin-block:12px;border:1px solid #504574;border-radius:16px;background:radial-gradient(circle at 36px 70%,#493783,transparent 180px),linear-gradient(110deg,#201d39,#101827);color:#d4d5ed;font-size:13px;line-height:1.4}
+.arc-other:hover{border-color:#b6adff}
+.arc-other img{border-radius:50%;box-shadow:0 0 18px #ac99ff59}
+.arc-other b{display:block;font-size:18px;color:white}
+.arc-other strong{display:flex;align-items:center;gap:4px;margin-left:auto;color:var(--gold);font-size:15px}
+@media(max-width:380px){.arc-other{gap:8px;padding:8px;font-size:12px}.arc-other strong{font-size:13px;gap:0}}
 .studio-lead{display:flex;flex-direction:column}
 .studio-feature {position:relative;isolation:isolate;overflow:hidden}
 .arc-spot {
