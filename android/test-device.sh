@@ -19,3 +19,8 @@ fi
 mkdir -p "$RUNNER_TEMP/device-screens"
 adb pull /sdcard/Android/data/com.cereora.arcade.preview/files/screens/. "$RUNNER_TEMP/device-screens/"
 ls -lh "$RUNNER_TEMP/device-screens/"
+
+cd "$RUNNER_TEMP/device-screens"
+files=(*.png)
+test "${#files[@]}" -eq 5
+test "$(sha256sum *.png | cut -d ' ' -f1 | sort -u | wc -l)" -eq 5

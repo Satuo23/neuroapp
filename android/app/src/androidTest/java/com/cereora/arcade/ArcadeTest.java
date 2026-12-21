@@ -39,8 +39,18 @@ public class ArcadeTest {
         } while (SystemClock.elapsedRealtime()<end);
         fail(expression+" absent. Page: "+eval(scene,"document.body?.innerText.slice(0,280)"));
     }
-    static void screen(String name) throws Exception {
-        SystemClock.sleep(1200);
+    static void screen(ActivityScenario<MainActivity> scene, String name) throws Exception {
+        // The DOM can update several frames before the emulator paints it.
+        eval(scene,"window.captureReady=false;document.fonts.ready.then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.captureReady=true)));void 0");
+        expect(scene,"window.captureReady");
+        java.util.concurrent.CountDownLatch drawn = new java.util.concurrent.CountDownLatch(1);
+        scene.onActivity(a -> a.arcade.postVisualStateCallback(1L, new android.webkit.WebView.VisualStateCallback() {
+            @Override public void onComplete(long requestId) {
+                a.arcade.postOnAnimation(() -> a.arcade.postOnAnimation(drawn::countDown));
+            }
+        }));
+        assertTrue("WebView did not draw "+name,drawn.await(25,TimeUnit.SECONDS));
+        SystemClock.sleep(2800);
         android.app.Instrumentation instr = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation();
         android.graphics.Bitmap image = instr.getUiAutomation().takeScreenshot();
         java.io.File dir = new java.io.File(instr.getTargetContext().getExternalFilesDir(null),"screens");
@@ -54,12 +64,12 @@ public class ArcadeTest {
         try (ActivityScenario<MainActivity> scene = ActivityScenario.launch(MainActivity.class)) {
             expect(scene, "document.querySelector('.studio-feature .arc-play')");
             assertEquals("false",eval(scene,"!!document.querySelector('[data-install]')"));
-            screen("04-arcade");
+            screen(scene,"04-arcade");
             eval(scene,"location.hash='/exercise/18'");
             expect(scene,"document.querySelector('[data-quick][data-start]')");
             eval(scene,"document.querySelector('[data-quick][data-start]').click()");
             expect(scene,"document.querySelector('.cipher-machine') && document.querySelectorAll('#responses [data-choice]').length===4");
-            screen("01-symbol-cipher");
+            screen(scene,"01-symbol-cipher");
             scene.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
             expect(scene,"document.querySelector('[data-resume]')");
             eval(scene,"document.querySelector('[data-resume]').click()");
@@ -69,11 +79,12 @@ public class ArcadeTest {
                 expect(scene,"document.querySelector('[data-quick][data-start=\""+id+"\"]')");
                 eval(scene,"document.querySelector('[data-quick][data-start]').click()");
                 expect(scene,"document.querySelectorAll('#responses [data-choice]').length===4");
-                screen(id.equals("1")?"02-chromatic-conflict":"03-orbital-balance");
+                expect(scene,id.equals("1")?"document.querySelector('#stim .bigstim')":"document.querySelector('.mass-board')");
+                screen(scene,id.equals("1")?"02-chromatic-conflict":"03-orbital-balance");
             }
             eval(scene,"location.hash='/multiplayer'");
             expect(scene,"document.querySelectorAll('.mp-poster').length===6");
-            screen("05-multiplayer");
+            screen(scene,"05-multiplayer");
             eval(scene,"location.hash='/account'");
             expect(scene,"document.querySelector('#android-privacy') && !!globalThis.CereoraSave");
             eval(scene,"location.hash='/membership'");
