@@ -185,3 +185,42 @@ body.high-contrast:not(.in-session) #main .pilot-hero::before{display:none}
 @media(max-width:390px){
   #app .ft-nav a{font-size:10px}
 }
+
+.nf-header .arc-offer{
+  gap:5px;justify-content:center;color:var(--gold);font:600 14px var(--sans);
+  min-height:38px;padding:0 15px;border-radius:25px;
+  border:1px solid #eac58861;background:linear-gradient(115deg,#edc1801c,#efc48408)
+}
+.nf-header .arc-offer .icon{fill:currentColor}
+.nf-header .arc-offer:hover{color:#ffe3b8;border-color:var(--gold)}
+#main [data-account-form]{display:grid;gap:14px}
+#main [data-account-form] .field{margin:0}
+#main [data-account-tip]:empty{display:none}
+#main [data-account-form] button{min-height:44px}
+@media(min-width:991px) and (max-width:1340px){
+ .workspace-home .nf-tools{gap:10px}
+ .workspace-home .nf-header .arc-install span{display:none}
+ .workspace-home .nf-header .arc-install{width:35px}
+ .workspace-home .nf-primary{gap:clamp(12px,1.4vw,19px)}
+}
+@media(min-width:991px) and (max-width:1130px){
+ .workspace-home .nf-header .nf-sign{width:40px;padding:0}
+ .workspace-home .nf-header .nf-sign span{display:none}
+ .workspace-home .nf-header .arc-offer{padding-inline:10px}
+}
+@media(max-width:590px){
+ .nf-header .arc-offer{font-size:13px;min-height:36px;padding-inline:11px;gap:3px}
+ .workspace-home .nf-header .nf-sign{padding-inline:10px}
+}
+@media(max-width:425px){
+ .workspace-home .nf-header .nf-sign{width:38px;padding:0}
+ .workspace-home .nf-header .nf-sign span{display:none}
+ .workspace-home .nf-header .nf-sign svg{display:block}
+ .workspace-home .nf-tools{gap:1px}
+ .workspace-home .nf-wordmark{font-size:18px}
+}
+@media(max-width:355px){
+ .workspace-home .nf-wordmark{font-size:16px;gap:3px}
+ .workspace-home .nf-header .arc-offer{padding-inline:7px}
+ .workspace-home .nf-header :is(.nf-sign,.arc-install){width:34px}
+}

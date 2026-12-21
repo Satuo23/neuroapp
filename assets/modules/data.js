@@ -560,7 +560,7 @@ export const activePlan = () => {
 };
 export const todaySessions = () =>
   history().filter(
-    (x) => x.completed !== false && !x.assessment && x.trials.length && globalThis.NeuroforgeProgress.sessionDay(x) === dayKey(),
+    (x) => x.completed !== false && !x.assessment && !x.practice && x.trials.length && globalThis.NeuroforgeProgress.sessionDay(x) === dayKey(),
   );
 export function gameType(id) {
   if ([1, 2, 3, 4, 7, 9, 10, 16, 17, 21, 24, 26].includes(id))

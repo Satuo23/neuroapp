@@ -89,8 +89,9 @@
 .pilot-styles b {font-size:18px}
 .pilot-styles span {font-size:14px;line-height:1.4;color:var(--muted)}
 .pilot-styles strong {display:block;text-align:center;margin-top:auto;font-size:13px;line-height:1.4;background:#213951;color:var(--ice);border-radius:9px;padding:11px 5px}
-.pilot-styles .foil-sample {position:relative;display:grid;overflow:hidden;place-items:center;aspect-ratio:1.55;border:1px solid #4b617d;border-radius:12px;background:radial-gradient(ellipse,#284565,#131629);color:var(--card-primary)}
-.foil-sample svg {position:relative;z-index:1;width:120%;max-width:none;filter:drop-shadow(0 4px 8px #02030a)}
+.pilot-styles .foil-sample {position:relative;display:grid;overflow:hidden;place-items:center;aspect-ratio:1.55;border:1px solid #4b617d;border-radius:12px;background:var(--ink);isolation:isolate}
+.foil-sample img{position:absolute;width:100%;height:100%;object-fit:cover}
+.pilot-styles button:not([data-finish="classic"]) .foil-sample img{mix-blend-mode:luminosity;opacity:.68}
 .pilot-filter,.pilot-loot,.pace-repeat {display:flex;gap:9px;flex-wrap:wrap}
 .pilot-filter {margin:16px 0}
 .pilot-filter button,.pace-scrub button {

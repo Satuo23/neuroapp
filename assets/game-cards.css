@@ -204,3 +204,18 @@ body.high-contrast .arc-game :is(button,.card-play){border-color:white}
 body.high-contrast .arc-grid:not(.as-list) .arc-game>a{padding-top:66px}
 body.high-contrast .studio-home button[aria-pressed=true]{background:white;color:black}
 body.high-contrast .studio-home button[aria-pressed=true] span{color:black}
+
+/* Adventure and room matches appear before the solo grid. */
+.arc-results:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px;margin-bottom:18px}
+.arc-results a{display:flex;align-items:center;gap:13px;padding:14px 18px;min-height:70px;color:var(--gold);background:var(--surface);border-radius:14px;border:1px solid var(--rule)}
+.arc-results a:hover{border-color:currentColor}
+.arc-results a span{flex:1;color:var(--paper);font-size:16px;font-weight:570}
+.arc-results small{display:block;font-size:13px;color:var(--soft);font-weight:420;margin-top:3px}
+#main .arc-tabs button{font:400 clamp(30px,2.85vw,47px)/1.06 var(--nf-display);letter-spacing:-.025em}
+.arc-tabs span{font-size:13px}
+@media(max-width:670px){
+ #main .arc-tabs button{font-size:clamp(21px,6.25vw,31px)}
+ .arc-tabs{gap:clamp(12px,5vw,28px)}
+ .arc-tabs span{font-size:11px}
+ .arc-filters button{min-height:40px;font-size:13px}
+}

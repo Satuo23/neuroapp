@@ -46,6 +46,7 @@ const navGroups = [
     [
       ["home", "Cognitive Lab", "gamepad"],
       ["multiplayer","Multiplayer","players"],
+      ["draw",duelNames.draw,"players"],
       ["heist","Mind Heist","cube"],
       ["sunfall","Sunfall","sun"],
       ["mine","MINE!","star"],
@@ -116,6 +117,7 @@ function shell(content, title, active = route) {
           ${primary}${menu("nf-more","More "+icon("chev",14))}
         </nav>
         <div class="nf-tools">
+          ${active==="home"?`<a class="arc-offer" href="#/membership" aria-label="${access().mode==="preview"?"Preview Cereora Pro":access().full?"Manage Cereora Pro":"Explore Cereora Pro"}">${icon("star",16)}Pro</a>`:""}
           <button class="arc-install" data-install aria-label="Install app">${icon("download",16)}<span>Install app</span></button>
           <a class="nf-sign" aria-label="${esc(accounts.user?.name || "Sign in")}" href="#/account">${icon("user",16)}<span>${esc(accounts.user?.name || "Sign in")}</span></a>
           ${menu("nf-menu",icon("menu",22))}
@@ -219,7 +221,7 @@ function dashboard() {
   context.first=route==="home"&&!context.all.length&&!context.resume;
   countEvent("visit");
   if(context.first)countEvent("first");
-  context.offer=access().mode==="preview"?"Preview Pro":!access().full?"Explore Pro":"";
+  context.rooms=duelNames;
   context.duels=multiplayer();
   shell(workspace.render(context), route==="multiplayer" ? "Multiplayer" : "Cognitive Lab", "home");
   workspace.connect(root, context);
@@ -584,7 +586,7 @@ function programme() {
   shell(
     lead(
       "TRAINING PLAN",
-      "Daily Programme",
+      "Daily programme",
       "Build a sequence of short sessions across the abilities you want to practise.",
     ) +
       progress.programme(history(),plan,games,icon) +
@@ -598,8 +600,8 @@ function programme() {
       programmeRows(plan, true) +
       '<div class="row-actions">' +
       link(
-        "exercise/" + (plan.find((id) => !done.includes(id)) || plan[0]),
-        icon("play", 15) + "Start training",
+        done.length===plan.length?"analytics":"exercise/"+plan.find(id=>!done.includes(id)),
+        done.length===plan.length?icon("analytics",15)+"View performance":icon("play",15)+(done.length?"Continue training":"Start training"),
         "primary",
       ) +
       '<button class="btn secondary" data-action="edit-plan">' +

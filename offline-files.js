@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "bab15b21a684b8a0",
+  "version": "26711b7311f52b7e",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -84,6 +84,7 @@ self.offlineFiles = {
     "assets/alien/model.js",
     "assets/alien/organism.js",
     "assets/alien/scene.css",
+    "assets/alien/showcase.webp",
     "assets/alien/software.js",
     "assets/alien/specimen.css",
     "assets/alien/specimen.js",
@@ -274,6 +275,7 @@ self.offlineFiles = {
     "assets/mimic/model.js",
     "assets/mimic/organism.js",
     "assets/mimic/scene.css",
+    "assets/mimic/showcase.webp",
     "assets/mimic/software.js",
     "assets/mine/0.webp",
     "assets/mine/1.webp",
@@ -397,6 +399,7 @@ self.offlineFiles = {
     "assets/other/model.js",
     "assets/other/plans.css",
     "assets/other/portrait.webp",
+    "assets/other/showcase.webp",
     "assets/other/software.js",
     "assets/other/state.js",
     "assets/other/trial.css",

@@ -244,13 +244,13 @@ globalThis.NeuroforgeProgress = (() => {
         <div class="plan-list" data-length="${plan.length}">${plan.map((id,i)=>`<a class="arc-plan-row" href="#/exercise/${id}">
           <img alt="" src="./assets/sleeves/${id}.webp" decoding="async"><i>${done.has(id)?icon("check",14):String(i+1).padStart(2,"0")}</i>
           <strong>${games[id-1].name}</strong><small>${done.has(id)?"Done":games[id-1].minutes+" min"}</small></a>`).join("")}</div>
-        ${last?`<p>${games[last.game-1].name} · ${comparison(last,all)}</p>`:""}
+        ${last?`<p>Last run · ${games[last.game-1].name} · ${comparison(last,all)}</p>`:""}
         <div class="daily-actions"><a class="arc-play" href="${href}">${action}${icon("arrow",16)}</a>
           <a class="plan-edit" href="#/programme" aria-label="Edit programme" title="Edit programme">${icon("sliders",17)}</a></div></div>`;
     }
-    return `<section class="daily-focus ${complete?"is-complete":""}"><div><span class="training-streak"><span aria-hidden="true">🔥</span> ${streak}-day training streak</span><h2>${complete?"Programme complete!":count?"Continue today’s programme":"Start today’s programme"} <small>${count}/${plan.length}</small></h2>
+    return `<section class="daily-focus ${complete?"is-complete":""}"><div><span class="training-streak">${icon(streak?"bolt":"clock",14)} ${streak?streak+"-day training streak":"Daily training"}</span><h2>${complete?"Programme complete!":count?"Continue today’s programme":"Start today’s programme"} <small>${count}/${plan.length}</small></h2>
       <div class="daily-segments" aria-hidden="true">${plan.map(id=>'<i class="'+(done.has(id)?'done':'')+'"></i>').join("")}</div>
-      <p>${last?games[last.game-1].name+" · "+comparison(last,all):"Choose a game to begin today’s sequence."}</p></div>
+      <p>${last?"Last run · "+games[last.game-1].name+" · "+comparison(last,all):"Choose a game to begin today’s sequence."}</p></div>
       <a class="arc-play" href="${next?'#/exercise/'+next:complete?'#/analytics':'#/programme'}">${icon(next?"play":"arrow",15)} ${next?games[next-1].name:complete?"View performance":"Choose games"}</a></section>`;
   }
   function celebrate(root){

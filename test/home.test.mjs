@@ -108,3 +108,28 @@ test("room codes stay in the chosen game and an invite link selects its own game
     assert.equal(invitation("mine",value),null,value);
   }
 });
+
+test("search opens the original Omega hub, the double and each named multiplayer room",()=>{
+  const targets=q=>NeuroforgeWorkspace.findExtras(q,duelNames).map(([path])=>path);
+  assert.deepEqual(targets("The Omega Paradox"),["omega"]);
+  assert.deepEqual(targets("Doppelgänger"),["other"]);
+  assert.deepEqual(targets("The Other You"),["other"]);
+  assert.deepEqual(targets("The"),[]);
+  assert.deepEqual(targets(""),[]);
+  assert.deepEqual(targets("draw or die"),["draw"]);
+  for(const [id,title] of Object.entries(duelNames))assert.deepEqual(targets(title),[id]);
+});
+
+test("the same launch destination and action describe each tier of game access",()=>{
+  const {gameLink}=NeuroforgeWorkspace;
+  assert.deepEqual(gameLink(20,()=>false),{action:"Try level 1",url:"#/exercise/20",badge:"Level 1 free"});
+  assert.deepEqual(gameLink(25,()=>false),{action:"Explore Pro",url:"#/membership",badge:"Pro"});
+  assert.deepEqual(gameLink(25,()=>true),{action:"Play",url:"#/exercise/25",badge:""});
+});
+
+test("daily programme shows a useful initial status and identifies the last completed game",()=>{
+  const view=runs=>progress.programme(runs,[1,6],games,icon);
+  assert.doesNotMatch(view([]),/0-day/);
+  assert.match(view([run(16)]),/Last run · Lightspeed/);
+  assert.match(view([run(1),run(6)]),/href="#\/analytics"/);
+});

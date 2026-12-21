@@ -6,17 +6,68 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
 .studio-home button{font-family:var(--sans);cursor:pointer}
 #main .studio-home :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .studio-home>:not(.studio-lead,.sr-only),.studio-programme{margin-inline:var(--gutter)}
-.arc-other{display:flex;align-items:center;gap:12px;padding:8px 16px 8px 10px;margin-block:12px;border:1px solid #504574;border-radius:16px;background:radial-gradient(circle at 36px 70%,#493783,transparent 180px),linear-gradient(110deg,#201d39,#101827);color:#d4d5ed;font-size:13px;line-height:1.4}
-.studio-home .arc-offer{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;min-height:44px;color:var(--gold);margin-top:-8px}
-.arc-offer:hover{text-decoration:underline}
-.arc-other:hover{border-color:#b6adff}
-.arc-other img{border-radius:50%;box-shadow:0 0 18px #ac99ff59}
-.arc-other b{display:block;font-size:18px;color:white}
-.arc-other strong{display:flex;align-items:center;gap:4px;margin-left:auto;color:var(--gold);font-size:15px}
-@media(max-width:380px){.arc-other{gap:8px;padding:8px;font-size:12px}.arc-other strong{font-size:13px;gap:0}}
+/* Game portraits use stills from the three in-game renderers. */
+.arc-stories{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.35vw,24px);
+  padding:4px var(--gutter) 6px;position:relative
+}
+.arc-story{
+  display:flex;flex-direction:column;align-items:start;justify-content:space-between;
+  position:relative;isolation:isolate;overflow:hidden;min-height:clamp(124px,9.7vw,162px);
+  border-radius:18px;padding:clamp(18px,1.6vw,27px);color:#fff;
+  border:1px solid color-mix(in srgb,var(--light) 29%,transparent);
+  background:radial-gradient(ellipse at 84% 80%,var(--glow),transparent 76%),linear-gradient(130deg,var(--shade),#090c14);
+  box-shadow:inset 0 1px #ffffff0d,0 6px 22px -16px #000
+}
+.arc-other{--light:#cbbeff;--glow:#332b67;--shade:#1b1932}
+.arc-mimic{--light:#ffd29a;--glow:#68331b;--shade:#291b1c}
+.arc-alien{--light:#82ece6;--glow:#11494a;--shade:#0e2229}
+.arc-story img{
+  position:absolute;top:0;right:-3%;width:54%;height:100%;object-fit:cover;object-position:50% 47%;
+  z-index:-1;mix-blend-mode:screen;mask-image:linear-gradient(90deg,transparent,#000 32%)
+}
+.arc-mimic img{object-position:50% 36%}
+.arc-other img{object-position:50% 45%}
+.arc-story span{display:grid;gap:6px;max-width:68%;text-shadow:0 2px 9px #050914}
+.arc-story b{font:610 clamp(19px,1.52vw,26px)/1.13 var(--sans);letter-spacing:-.035em;text-wrap:balance}
+.arc-story small{font:440 clamp(13px,1vw,16px)/1.35 var(--sans);color:color-mix(in srgb,var(--light) 50%,white)}
+.arc-story .icon{color:var(--light);margin-top:10px;width:21px}
+.arc-stories+.studio-programme{margin-top:16px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body:not(.reduced-motion) .arc-story :is(img,.icon){transition:transform .36s ease}
+ body:not(.reduced-motion) .arc-story:hover img{transform:scale(1.055)}
+ body:not(.reduced-motion) .arc-story:hover .icon{transform:translateX(5px)}
+}
+.arc-story:hover{border-color:var(--light)}
+@media(max-width:1080px){
+ .arc-story{padding:16px}
+ .arc-story img{right:-7%;width:57%}
+ .arc-story span{max-width:65%}
+ .arc-story b{font-size:18px}
+ .arc-story small{font-size:12px}
+}
+@media(max-width:860px){
+ .arc-stories{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gutter);scrollbar-width:none;overscroll-behavior-x:contain;padding-block:7px}
+ .arc-story{flex:none;width:clamp(246px,76vw,335px);scroll-snap-align:start;min-height:108px;padding:15px 16px}
+ .arc-story img{right:-4%;width:51%}
+ .arc-story b{font-size:clamp(17px,4.8vw,20px)}
+ .arc-story span{gap:4px}
+ .arc-story small{font-size:13px}
+ .arc-story .icon{margin:10px 0 0}
+ .arc-stories::-webkit-scrollbar{display:none}
+}
+@media(prefers-contrast:more),(forced-colors:active){.arc-story img{display:none}}
+body.high-contrast .arc-story{background:black;border-color:white}
+body.high-contrast .arc-story img{display:none}
+body.high-contrast .arc-story small{color:white}
 .studio-lead{display:flex;flex-direction:column}
 .arc-hero-actions [data-first].arc-play{width:auto;display:flex;justify-content:center}
-.arc-hero-actions a[href="#/home/games"]{padding:12px 4px;color:var(--paper);font-size:14px}
+.arc-hero-actions a[href="#/home/games"]{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding-inline:19px;border:1px solid #ffffff40;border-radius:26px;color:var(--paper);background:#0d101797;font:540 14px var(--sans)}
+.arc-hero-actions a[href="#/home/games"]:hover{border-color:var(--gold)}
+.studio-feature .arc-hero-actions .arc-play{box-shadow:0 4px 30px -9px #eab86a77;background:linear-gradient(105deg,#ffe4af,#eac380)}
+.studio-feature .arc-hero-actions .arc-play:hover{background:#ffe5b5}
+@media(max-width:670px){.arc-hero-actions a[href="#/home/games"]{padding-inline:16px;min-height:46px}}
+@media(max-width:365px){.arc-hero-actions a[href="#/home/games"]{padding-inline:13px;font-size:13px}}
 .studio-feature .feature-picker[hidden]{display:none}
 .studio-feature {position:relative;isolation:isolate;overflow:hidden}
 .arc-spot {
@@ -138,7 +189,7 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
 }
 @media(max-width:740px){
  body.workspace-home #main{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
- .studio-home.returning .studio-programme{order:-1;margin-block:14px}
+ .studio-home.returning .studio-programme{margin-block:9px 0}
  .studio-home .ft-resume{padding:48px 16px 16px;margin-top:12px}
  .studio-home .ft-topline{left:15px;right:auto;top:11px}
  #main .studio-home .ft-copy h2{font-size:24px}
@@ -150,7 +201,7 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
  .daily-actions .plan-edit{display:none}
 }
 @media(max-width:670px){
- .studio-feature .arc-spot{min-height:0;display:block;padding:clamp(147px,42vw,255px) var(--gutter) 24px}
+ .studio-feature .arc-spot{min-height:0;display:block;padding:clamp(141px,41vw,255px) var(--gutter) 17px}
  .arc-spot::before,.arc-spot[data-poster="16"]::before{bottom:auto;height:56vw;background-position:81% 50%;background-size:cover}
  .arc-spot[data-poster="32"]::before{background-position:14% 50%}
  .arc-spot[data-poster="29"]::before{background-position:50% 50%;left:0;mask-image:none}
@@ -165,7 +216,7 @@ body.workspace-home #main {padding:0 0 58px;max-width:none;margin:0;background:v
  .arc-caption{position:relative}
  .arc-hero-actions>span{position:absolute;top:0;left:149px;height:16px;color:#e2e2e2;font-size:12px;gap:5px}
  .arc-feature-tag::after{width:11px}
- .feature-picker{bottom:26px}
+ .feature-picker{bottom:19px}
  .feature-picker [data-direction]{display:none}
  .feature-picker [data-feature]{width:28px}
  .studio-home .daily-focus{padding:15px 14px;gap:0 9px;border-radius:15px}

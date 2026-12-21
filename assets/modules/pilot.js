@@ -85,13 +85,12 @@ function mastery(c) {
 
 function collection(c) {
   const current=styleFor(settings.finish,c.level);
-  const library=globalThis.NeuroforgeWorkspace;
   return `<section class="pilot-shelf"><h2>Card finishes</h2><p>Choose how your collection looks in the Cognitive Lab. Each new finish unlocks for all ${activeGames.length} games.</p>
     <div class="pilot-styles">${styles.map((style,i)=>{
       const active=current===style,locked=c.level<style.level;
-      const g=games[[15,5,17,28][i]],palette=library.cardPalette(g.id);
+      const g=games[[15,5,17,28][i]];
       return `<button type="button" data-finish="${style.id}" aria-pressed="${active}" ${locked?"disabled":""}>
-        <span class="foil-sample" style="--card-primary:${palette.primary};--card-secondary:${palette.secondary}">${library.cardArt(g)}</span>
+        <span class="foil-sample"><img src="./assets/sleeves/${g.id}.webp" alt="" loading="lazy"></span>
         <b>${style.name}</b><span>${style.description}</span>
         <strong>${active?"✓ Equipped":locked?"Unlock at level "+style.level:"Equip finish"}</strong></button>`;
     }).join("")}</div><a class="pilot-more" href="#/home">View game library ${icon("arrow",16)}</a>
