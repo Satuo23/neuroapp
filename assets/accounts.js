@@ -103,6 +103,7 @@ globalThis.NeuroforgeAccounts = (() => {
       <p>We count visits, first flights, returns and Pro interest. This browser remembers what it counted. Only event names go to daily totals, without your account, answers or scores.</p>
       <label><input type="checkbox" data-no-pulse> Turn off usage counts on this browser</label>
       <small data-pulse-info role="status"></small>
+      <div data-analytics-settings></div>
       <h3>Your training data</h3>
       <p>Guests save sessions on this device. Signed-in players sync records, answers, written reflections and preferences to the Cereora server. A login cookie lasts up to 30 days. Unsynced changes can remain on this device until saved. Keep your exports private.</p>
       <p>Adding a recovery email is optional. We store it for account verification and password recovery. You can remove it from your account.</p>

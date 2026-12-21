@@ -1576,3 +1576,10 @@ window.addEventListener("pagehide", () => {
   stopAudio();
 });
 render();
+
+// Optional and independent of game startup, including on offline installations.
+if (location.origin === "https://cereora.com") {
+  import("./site-analytics.js").then(({startAnalytics}) => {
+    startAnalytics({activeGames, labs, duelNames});
+  }).catch(() => {});
+}

@@ -231,6 +231,16 @@ cd "$HOME/cereora-service" && DATA_DIR="$PWD/data" node current/scripts/launch-r
 
 Counts are grouped by UTC day. Each browser reports an event at most once until site data is cleared. The events cover an initial home visit, seeing the first flight prompt, finishing that flight from the prompt, first return to the home screen on a later local day, opening Pro, and interest in each plan. A browser can consider both plans. The app stores daily counts only, without joining them to accounts or game history. Offline visits can be missed and browsers are not unique people. Treat the totals as estimates of interest. They do not measure paid conversion or retention for a particular cohort.
 
+## Optional Google Analytics
+
+The arcade on `https://cereora.com` loads Google Tag Manager container `GTM-K8QGLF3R` only after the visitor opts in. Its published Google tag sends to GA4 stream `G-ND4KXPDJ6M`. Keep this as the only installer. Adding another Google tag to the page can duplicate visits.
+
+The home prompt and **Account → Privacy & data** control this browser's choice. Turning off usage counts also withdraws Google Analytics consent. Do Not Track, Global Privacy Control and unavailable browser storage take precedence. The existing first-party totals above remain separate.
+
+The optional module loads the tag in an empty same-origin document, so the tag's automatic form and history listeners see no arcade forms or navigation. The app supplies public page names from its catalogue and strips referral paths and queries. Account, checkout, personal performance and result pages are excluded. Review any container change before publishing because the container runs with same-origin access.
+
+To verify a release, start with a fresh browser profile. Check for no Google requests before choosing **Allow**, one page view on the home screen, then one on opening a game. Confirm the stream in Analytics Realtime. Withdraw consent in Account and check that the Cereora analytics cookies disappear and further navigation makes no Google requests.
+
 ## Player profile and ghost races
 
 Open **Player profile** to track weekly missions, mastery and XP. Every completed training session earns 40 XP plus up to 40 for accuracy. The first daily session earns 10 extra XP, each weekly mission earns 30, and a ghost win earns 20. Every 200 XP grants a level. Missions reset on Monday using local training dates. Players can pin badges and choose card finishes. Both selections sync with account settings.

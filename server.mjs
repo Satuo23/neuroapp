@@ -371,6 +371,14 @@ const appCsp=[
   "frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://link.com https://*.link.com",
   "img-src 'self' data: blob: https://*.stripe.com https://*.link.com"
 ].join('; ');
+// Only the empty measurement document may run the Google tag. Keep the
+// arcade, checkout, account pages, API and worker policies unchanged.
+const measurementCsp=[
+  "default-src 'none'", "base-uri 'none'", "frame-ancestors 'self'", "form-action 'none'",
+  "script-src https://www.googletagmanager.com",
+  "connect-src https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com",
+  "img-src https://www.googletagmanager.com https://*.google-analytics.com"
+].join('; ');
 dispatch = async function(req,res){
   res.setHeader('Content-Security-Policy',localCsp);
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
@@ -396,6 +404,11 @@ dispatch = async function(req,res){
     const info=await stat(file);if(!info.isFile())reject(404,'Not found.');
     const page=name==='index.html'?await appDocument(requestOrigin):null;
     if(page)res.setHeader('Content-Security-Policy',appCsp);
+    if(name==='assets/measurement.html'){
+      res.setHeader('Content-Security-Policy',measurementCsp);
+      res.setHeader('X-Frame-Options','SAMEORIGIN');
+      res.setHeader('Referrer-Policy','no-referrer');
+    }
     const etag=page?'"'+digest(page)+'"':'W/"'+info.size.toString(16)+'-'+Math.trunc(info.mtimeMs).toString(16)+'"';
     res.setHeader('ETag',etag);
     res.setHeader('Cache-Control','no-cache');

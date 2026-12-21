@@ -72,7 +72,7 @@ test('managed launcher requires an existing database and serves only the destina
   assert.equal(homePage.status,200);
   assert.equal((await call('/cereora-runtime/index.html','HEAD')).headers[policy],csp);
   assert.equal(homePage.headers['X-Frame-Options'],'DENY');
-  const sources=name=>csp.split('; ').find(rule=>rule.startsWith(name+' '))?.split(' ').slice(1);
+  const sources=(name,policyValue=csp)=>policyValue.split('; ').find(rule=>rule.startsWith(name+' '))?.split(' ').slice(1);
   assert.deepEqual(sources('script-src'),["'self'",'https://js.stripe.com','https://*.js.stripe.com','https://checkout.stripe.com']);
   assert.deepEqual(sources('worker-src'),["'self'"]);
   assert.deepEqual(sources('frame-ancestors'),["'none'"]);
@@ -83,6 +83,25 @@ test('managed launcher requires an existing database and serves only the destina
   const asset=await call('/assets/modules/entitlements.js','HEAD');
   assert.equal(asset.status,200);
   for(const res of [asset,account])assert.doesNotMatch(res.headers[policy],/stripe\.com|link\.com/);
+
+  // Only the dedicated measurement document loads Google scripts.
+  const measurement=await call('/assets/measurement.html','HEAD');
+  assert.equal(measurement.status,200);
+  assert.equal(measurement.headers['X-Frame-Options'],'SAMEORIGIN');
+  assert.equal(measurement.headers['Referrer-Policy'],'no-referrer');
+  const metrics=measurement.headers[policy];
+  assert.deepEqual(sources('frame-ancestors',metrics),["'self'"]);
+  assert.deepEqual(sources('default-src',metrics),["'none'"]);
+  assert.deepEqual(sources('form-action',metrics),["'none'"]);
+  assert.deepEqual(sources('script-src',metrics),['https://www.googletagmanager.com']);
+  assert.ok(sources('connect-src',metrics).includes('https://*.google-analytics.com'));
+  assert.ok(sources('img-src',metrics).includes('https://*.google-analytics.com'));
+  assert.ok(sources('frame-src').includes("'self'"));
+  for(const res of [homePage,asset,account,await call('/sw.js','HEAD')]){
+    assert.equal(res.headers['X-Frame-Options'],'DENY');
+    assert.deepEqual(sources('frame-ancestors',res.headers[policy]),["'none'"]);
+    assert.doesNotMatch(res.headers[policy],/googletagmanager|google-analytics|analytics\.google/);
+  }
 
   // The public rewrite list forwards /assets and /api, but not /draw.
   // Request the exact path produced by Copy link through the managed app.

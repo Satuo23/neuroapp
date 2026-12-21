@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "f1d8fbd350cd0e55",
+  "version": "8a2c0755352fae0f",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -26,6 +26,7 @@ self.offlineFiles = {
     "assets/holographic.css",
     "assets/install.js",
     "assets/lab-home.css",
+    "assets/measurement.html",
     "assets/media-map.js",
     "assets/media/geist.woff2",
     "assets/media/instrument-serif.woff2",
@@ -343,6 +344,7 @@ self.offlineFiles = {
     "assets/modules/pricing.js",
     "assets/modules/pulse.js",
     "assets/modules/reports.js",
+    "assets/modules/site-analytics.js",
     "assets/modules/specials.js",
     "assets/modules/transmission.js",
     "assets/modules/trials.js",
