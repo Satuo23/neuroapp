@@ -23,6 +23,12 @@ function prices(){
   }));
 }
 const listing=(data=prices())=>Response.json({data,has_more:false});
+function session(price,id='cs_live_fixture'){
+  return {id,client_secret:id+'_secret_example',customer:'cus_a',client_reference_id:'a',livemode:true,
+    mode:'subscription',ui_mode:'elements',status:'open',payment_status:'unpaid',automatic_tax:{enabled:true},
+    return_url:origin+'/#/membership/success',currency:'aud',amount_total:price.unit_amount,
+    metadata:{plan:price.id},line_items:{data:[{quantity:1,price}],has_more:false}};
+}
 
 test('first live startup stays in preview without valid restricted credentials and a matching product pair',async t=>{
   const {db,start}=setup(t);
@@ -77,7 +83,13 @@ for(const [i,plan] of ['monthly','annual'].entries())test('Cereora live '+plan+'
     assert.equal(opts.body.get('line_items[0][price]'),offers[i].id);
     assert.equal(opts.body.get('automatic_tax[enabled]'),'true');
     assert.equal(opts.body.get('customer_update[address]'),'auto');
-    return Response.json({url:'https://checkout.stripe.com/example'});
+    assert.equal(opts.body.get('return_url'),origin+'/#/membership/success');
+    assert.equal(opts.body.get('ui_mode'),'elements');
+    assert.equal(opts.body.get('billing_address_collection'),'auto');
+    assert.equal(opts.body.get('currency'),'aud');
+    assert.equal(opts.body.get('expand[]'),'line_items');
+    for(const key of ['success_url','cancel_url','redirect_on_completion'])assert.ok(!opts.body.has(key));
+    return Response.json(session(offers[i]));
   },{STRIPE_PRICE_ID:'price_ignored',STRIPE_PORTAL_CONFIGURATION_ID:'bpc_ignored',STRIPE_AUTOMATIC_TAX:'false'});
   assert.equal(requests,1);
   assert.deepEqual(billing.membership(),{mode:'live',full:false,manage:false,annualAvailable:true});
@@ -86,9 +98,75 @@ for(const [i,plan] of ['monthly','annual'].entries())test('Cereora live '+plan+'
   offers[i].tax_behavior='exclusive';
   await assert.rejects(billing.payment('a','checkout',plan),{status:409});
   offers[i].tax_behavior='inclusive';
-  assert.equal((await billing.payment('a','checkout',plan)).url,'https://checkout.stripe.com/example');
+  assert.deepEqual(await billing.payment('a','checkout',plan),{clientSecret:session(offers[i]).client_secret});
   assert.equal(billing.membership('a').full,false);
   assert.equal((await billing.payment('a','portal')).url,'https://billing.stripe.com/example');
+});
+
+test('live checkout resumes, replaces hosted sessions, switches plans and never returns a stale secret',async t=>{
+  const {db,start}=setup(t);
+  const offers=prices();
+  let current={...session(offers[0],'cs_live_old'),ui_mode:'hosted_page',client_secret:null,
+    success_url:origin+'/#/membership/success',cancel_url:origin+'/#/membership/cancel'};
+  const keys=new Set(), expired=[];
+  const billing=await start((url,opts)=>{
+    const {pathname,searchParams}=new URL(url);
+    if(pathname==='/v1/prices')return listing();
+    if(pathname.startsWith('/v1/prices/'))return Response.json(offers.find(p=>pathname.endsWith(p.id)));
+    if(pathname==='/v1/subscriptions')return listing([]);
+    if(pathname==='/v1/checkout/sessions' && opts.method==='GET'){
+      assert.equal(searchParams.get('expand[]'),'data.line_items');
+      return listing([current]);
+    }
+    if(pathname==='/v1/checkout/sessions/'+current.id+'/expire'){
+      assert.equal(opts.method,'POST');
+      expired.push(current.id);
+      return Response.json({id:current.id,status:'expired'});
+    }
+    assert.equal(pathname,'/v1/checkout/sessions');
+    const key=opts.headers['Idempotency-Key'];
+    assert.ok(key && !keys.has(key));
+    keys.add(key);
+    current=session(offers.find(p=>p.id===opts.body.get('line_items[0][price]')),'cs_live_'+keys.size);
+    return Response.json(current);
+  });
+  db.exec("INSERT INTO customers VALUES('a','live','cus_a')");
+  for(const [plan,i] of [['monthly',1],['monthly',1],['annual',2],['monthly',3]]){
+    assert.deepEqual(await billing.payment('a','checkout',plan),{clientSecret:'cs_live_'+i+'_secret_example'});
+  }
+  assert.deepEqual(expired,['cs_live_old','cs_live_1','cs_live_2']);
+});
+
+test('unrelated or inconsistent sessions cannot be used or expired, and webhook lag cannot duplicate subscriptions',async t=>{
+  const {db,start}=setup(t);
+  const [month,year]=prices();
+  let pending,subscriptions=[];
+  const billing=await start((url,opts)=>{
+    const {pathname}=new URL(url);
+    assert.equal(opts.method,'GET');
+    if(pathname==='/v1/prices')return listing();
+    if(pathname==='/v1/prices/'+month.id)return Response.json(month);
+    if(pathname==='/v1/subscriptions')return listing(subscriptions);
+    assert.equal(pathname,'/v1/checkout/sessions');
+    return listing(pending);
+  });
+  db.exec("INSERT INTO customers VALUES('a','live','cus_a')");
+  for(const change of [{client_reference_id:'b'},{customer:'cus_b'},{status:'complete'},{mode:'payment'},
+    {livemode:false},{currency:'usd'},{payment_status:'paid'},{subscription:'sub_existing'},
+    {automatic_tax:{enabled:false}},{line_items:session(year).line_items},{metadata:{plan:'price_other'}},
+    {id:'../other'},{ui_mode:'hosted_page'}]){
+    pending=[{...session(month),...change}];
+    await assert.rejects(billing.payment('a','checkout'),{status:409});
+  }
+  for(const change of [{amount_total:12},{return_url:'https://example.com'},{client_secret:null},
+    {client_secret:'cs_live_someone_else_secret_fixture'}]){
+    pending=[{...session(month),...change}];
+    await assert.rejects(billing.payment('a','checkout'),{status:502});
+  }
+  pending=[session(month),session(year)];
+  await assert.rejects(billing.payment('a','checkout'),{status:409});
+  pending=[session(month)];subscriptions=[{status:'active'}];
+  await assert.rejects(billing.payment('a','checkout'),{status:409});
 });
 
 test('cached prices preserve paid access, webhook sync and portal during startup failure, never authorising checkout',async t=>{

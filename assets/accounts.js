@@ -5,7 +5,7 @@ globalThis.NeuroforgeAccounts = (() => {
   const queuePrefix=()=> "nf.pending."+user.id+".";
   async function request(route,data){
     const response=await fetch("./api/"+route,{method:data?"POST":"GET",credentials:"same-origin",cache:"no-store",
-      headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(10000)});
+      headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(route==="checkout"?30000:10000)});
     if(!response.headers.get("content-type")?.includes("application/json"))throw Error("Accounts require the Cereora server.");
     const result=await response.json();
     if(!response.ok)throw Error(result.error || "The server could not save this change.");
@@ -185,20 +185,20 @@ globalThis.NeuroforgeAccounts = (() => {
       }catch(err){note.textContent=err.message;}
     };
   }
-  function view(esc){
+  function view(esc,checkout=false){
     if(user)return `<section class="panel article account-panel"><h1>${esc(user.name)}</h1><p data-sync-status role="status">${esc(status)}</p>
       <div class="row-actions"><button class="btn secondary" data-sync>Sync now</button><button class="btn secondary" data-import>Import guest progress from this device</button><button class="btn outline" data-logout>Sign out</button></div><p data-account-message role="status"></p></section>`;
-    return `<section class="panel article account-panel"><h1>Your training account</h1><p>Save your records and pick up training on another device.</p>
+    return `<section class="panel article account-panel">${checkout?'<h2>Training account</h2><p>Sign in or create an account to link Pro to your progress.</p>':'<h1>Your training account</h1><p>Save your records and pick up training on another device.</p>'}
       <div class="row-actions"><button class="btn primary" data-auth-mode="login" aria-pressed="true">Sign in</button><button class="btn secondary" data-auth-mode="register" aria-pressed="false">Create account</button></div>
       <form data-account-form><label class="field">Username<input name="username" autocapitalize="none" spellcheck="false" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_.\\-]{2,31}" required></label>
       <label class="field">Password<input type="password" name="password" autocomplete="current-password" required></label><small data-account-tip></small>
       <button class="btn primary" type="submit">Sign in</button></form><p data-account-message role="status">${available?"":"The account service is unavailable. Guest training is available on this device."}</p>
-      <a href="#/home">Continue as guest</a></section>`;
+      ${checkout?'<a href="#/account">Need help signing in?</a>':'<a href="#/home">Continue as guest</a>'}</section>`;
   }
-  function connect(root){
+  function connect(root,checkout=false){
     const message=root.querySelector("[data-account-message]");
-    const reloadIdentity=()=>{try{localStorage.setItem("nf.identity-change",crypto.randomUUID());}catch{}location.replace(location.pathname+location.search+"#/home");location.reload();};
-    connectPrivacy(root,reloadIdentity);
+    const reloadIdentity=()=>{try{localStorage.setItem("nf.identity-change",crypto.randomUUID());}catch{}if(!checkout)location.replace(location.pathname+location.search+"#/home");location.reload();};
+    if(!checkout)connectPrivacy(root,reloadIdentity);
     const form=root.querySelector("[data-account-form]");
     if(form){
       let mode="login";

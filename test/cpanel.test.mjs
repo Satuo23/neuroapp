@@ -61,8 +61,28 @@ test('managed launcher requires an existing database and serves only the destina
   const status=await call('/cereora-runtime/status');
   assert.equal(status.status,200);
   assert.equal(JSON.parse(status.body).mode,'live');
-  assert.equal((await call('/api/me')).status,200);
+  const account=await call('/api/me');
+  assert.equal(account.status,200);
+  assert.equal(account.headers['Cache-Control'],'no-store');
   assert.equal((await call('/cereora-runtime/api/me')).status,200);
+
+  const policy='Content-Security-Policy';
+  const homePage=await call('/');
+  const csp=homePage.headers[policy];
+  assert.equal(homePage.status,200);
+  assert.equal((await call('/cereora-runtime/index.html','HEAD')).headers[policy],csp);
+  assert.equal(homePage.headers['X-Frame-Options'],'DENY');
+  const sources=name=>csp.split('; ').find(rule=>rule.startsWith(name+' '))?.split(' ').slice(1);
+  assert.deepEqual(sources('script-src'),["'self'",'https://js.stripe.com','https://*.js.stripe.com','https://checkout.stripe.com']);
+  assert.deepEqual(sources('worker-src'),["'self'"]);
+  assert.deepEqual(sources('frame-ancestors'),["'none'"]);
+  assert.deepEqual(sources('form-action'),["'self'"]);
+  for(const site of ['js.stripe.com','*.js.stripe.com','hooks.stripe.com','checkout.stripe.com','link.com','*.link.com'])
+    assert.ok(sources('frame-src').includes('https://'+site));
+  assert.ok(sources('connect-src').includes('https://api.stripe.com'));
+  const asset=await call('/assets/modules/entitlements.js','HEAD');
+  assert.equal(asset.status,200);
+  for(const res of [asset,account])assert.doesNotMatch(res.headers[policy],/stripe\.com|link\.com/);
 
   // The public rewrite list forwards /assets and /api, but not /draw.
   // Request the exact path produced by Copy link through the managed app.
@@ -75,6 +95,7 @@ test('managed launcher requires an existing database and serves only the destina
   assert.equal(drawInvite('http://localhost:3000','ABC234'),'http://localhost:3000/draw#/draw/ABC234');
   const game=await call(shared.pathname);
   assert.equal(game.status,200);
+  assert.equal(game.headers[policy],csp);
   assert.equal(game.headers['Cache-Control'],'no-store');
   assert.ok(game.body.includes('src="./assets/draw/launch.js"'));
   assert.equal(new URL('./api/me',shared).pathname,'/cereora-runtime/api/me');

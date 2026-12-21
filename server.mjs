@@ -249,6 +249,7 @@ async function api(req,res,route){
     }finally{authJobs--;}
   }
   if(!user||data.owner!==user.id)reject(401,'Sign in to the same account to save these changes.');
+  if(route==='membership')return json(res,billing.membership(user.id));
   if(route==='checkout'||route==='portal'){
     throttle('billing:'+user.id,20);
     return json(res,await billing.payment(user.id,route,data.plan));
@@ -300,8 +301,21 @@ const entries = new Map([
   ['/omega','./assets/omega/launch.js'],
   ['/other','./assets/other/launch.js'],
 ]);
+// Membership is a hash route in every app document. Only those documents
+// need Stripe.js, Checkout, bank authentication and Link. The service worker
+// and other resources retain the same-origin policy.
+const sharedCsp="default-src 'self'; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
+const localCsp=sharedCsp+"; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:";
+const appCsp=[
+  sharedCsp,
+  "worker-src 'self'",
+  "script-src 'self' https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com",
+  "connect-src 'self' https://api.stripe.com https://checkout.stripe.com https://link.com https://*.link.com",
+  "frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://link.com https://*.link.com",
+  "img-src 'self' data: blob: https://*.stripe.com https://*.link.com"
+].join('; ');
 dispatch = async function(req,res){
-  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'");
+  res.setHeader('Content-Security-Policy',localCsp);
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','DENY');
   try{
@@ -314,6 +328,7 @@ dispatch = async function(req,res){
     // The distinct document and entry URL bypass its cached route table.
     if(entries.has(url.pathname)){
       const page=await appDocument(requestOrigin,entries.get(url.pathname));
+      res.setHeader('Content-Security-Policy',appCsp);
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       return res.end(req.method==='HEAD'?undefined:page);
     }
@@ -323,6 +338,7 @@ dispatch = async function(req,res){
     if(!type || name.includes('..'))reject(404,'Not found.');
     const info=await stat(file);if(!info.isFile())reject(404,'Not found.');
     const page=name==='index.html'?await appDocument(requestOrigin):null;
+    if(page)res.setHeader('Content-Security-Policy',appCsp);
     const etag=page?'"'+digest(page)+'"':'W/"'+info.size.toString(16)+'-'+Math.trunc(info.mtimeMs).toString(16)+'"';
     res.setHeader('ETag',etag);
     res.setHeader('Cache-Control','no-cache');

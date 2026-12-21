@@ -13,3 +13,77 @@
 body:not(.in-session) #main .nf-plans .nf-mast .btn.primary{background:var(--gold);color:#17130b;border-color:var(--gold);border-radius:26px;box-shadow:none}
 #main .nf-plans .nf-mast .btn.secondary{border-radius:26px}
 @media(max-width:540px){#main .nf-plans .nf-mast p{font-size:15px}#main .nf-plans .nf-mast h1{margin:11px 0}}
+
+/* Pro checkout shares the arcade’s type, artwork and theme tokens. */
+#main .launch-offer .co-gst{margin:-6px 0 17px;color:var(--soft);font:400 14px/1.45 var(--sans)}
+.launch-options a[data-plan]{gap:9px}
+.launch-options a[data-plan=annual]{background:var(--gold);color:#1d160a}
+.launch-options a[data-plan=annual]:hover{background:#ffe2af}
+#main .co{max-width:1024px;margin:0 auto 60px;color:var(--paper);font:400 15px/1.5 var(--sans)}
+#main .co [hidden]{display:none}
+.co a,.co button{touch-action:manipulation}
+.co :focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.co-top,.co-total,.co-progress,.co-stripe,.co-top>a,.co-top>span,.co-label,.co-progress span,.co-summary li,.co-action{
+  display:flex;align-items:center;gap:8px
+}
+.co-top,.co-total{justify-content:space-between}
+.co-top{margin:0 0 18px;color:var(--soft);font-size:14px}
+.co-top a,.co-top a:visited{padding:9px 0;min-height:44px;color:var(--gold);text-decoration:none}
+.co-top a:hover{text-decoration:underline}
+.co-layout{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);align-items:start;gap:clamp(20px,3vw,38px)}
+.co-layout>section{min-width:0;border-radius:22px;border:1px solid var(--rule);background:var(--surface)}
+.co-order{overflow:hidden}
+.co-image{display:flex;align-items:end;padding:30px;min-height:212px;background:linear-gradient(0deg,#0a0b10f5,#0708111f 85%),linear-gradient(90deg,#1a1014ab,transparent 72%),url('../worlds/gate.webp') 65% 46%/cover}
+.co-label{font-size:12px;line-height:1.4;letter-spacing:.115em;text-transform:uppercase;font-weight:600;color:#ffe0a9}
+body:not(.in-session) #main .co h1,body:not(.in-session) #main .co h2{
+  font:400 clamp(48px,5.2vw,72px)/1.02 var(--nf-display);letter-spacing:-.032em;color:var(--paper);margin:10px 0 0
+}
+#main .co h1 em{color:var(--gold);font-weight:400}
+.co-summary,.co-payment{padding:clamp(22px,2.6vw,34px)}
+#main .co p,#main .co small{font:400 14px/1.55 var(--sans);margin:6px 0 0;color:#b9bdc6;overflow-wrap:anywhere}
+.co-total{font-size:16px;font-weight:500}
+.co-total strong{color:var(--paper);font:400 clamp(34px,4vw,48px)/1.05 var(--nf-display);letter-spacing:-.02em}
+#main .co p.co-saving{color:var(--gold)}
+#main .co ul{display:grid;gap:12px;margin:22px 0;padding:21px 0;border-block:1px solid var(--rule);list-style:none}
+#main .co li{font:450 14px/1.5 var(--sans);color:var(--paper);gap:10px;margin:0}
+.co li svg,.co-current,.co-progress svg{color:var(--gold);flex-shrink:0}
+.co-progress{color:var(--soft);font:500 13px/1.4 var(--sans);margin-bottom:26px;gap:14px}
+.co-progress i{height:1px;background:#ffffff24;flex:1}
+body:not(.in-session) #main .co h2{font-size:clamp(36px,3.8vw,46px);margin-top:0}
+#main .co p b{color:var(--paper);font-weight:550}
+#main .co form{display:grid;gap:17px;margin:21px 0 0;padding:0;min-width:0;grid-template-columns:minmax(0,1fr)}
+.co [data-contact]{overflow-wrap:anywhere}
+#main .co form>:empty:not([data-contact],[data-method]),#main .co [data-account-message]:empty{display:none}
+#main .co [data-co-status],#main .co [data-account-message]{color:#ffe0b3;font-size:14px}
+#main .co p.co-fine{margin:0;font-size:13px;line-height:1.55}
+#main .co .co-action,#main .co .account-panel form .btn{
+  width:100%;min-height:52px;justify-content:center;background:var(--gold);color:#1b1308;border:0;
+  font:630 16px/1.35 var(--sans);letter-spacing:-.01em;border-radius:28px;padding:12px 16px;cursor:pointer;box-shadow:none
+}
+#main .co .co-action:disabled{opacity:.57;cursor:wait}
+#main .co .co-action:hover:enabled,#main .co .account-panel form .btn:hover:enabled{background:#ffe2af}
+.co-stripe{margin-top:24px;justify-content:center;color:var(--soft);font-size:13px}
+body:not(.in-session) #main .co .account-panel{border:none;padding:0;margin:0;max-width:none;width:100%;background:none;box-shadow:none}
+#main .co .account-panel .row-actions{display:flex;gap:3px;margin:20px 0 0;padding:4px;background:#0d1014;border-radius:28px}
+body:not(.in-session) #main .co .account-panel .row-actions .btn{
+  flex:1 1 0;min-width:0;margin:0;min-height:42px;border-radius:24px;border:0;padding:8px 5px;
+  font:500 14px/1.3 var(--sans);color:#bdc1ca;background:transparent;box-shadow:none
+}
+body:not(.in-session) #main .co .account-panel .row-actions [aria-pressed=true].btn{background:#2c2e32;color:#ffe0a9}
+#main .co .account-panel label.field{display:grid;gap:7px;font:500 14px/1.4 var(--sans);color:var(--paper);margin:0}
+#main .co .account-panel .field input{box-sizing:border-box;width:100%;min-width:0;min-height:47px;font:400 16px var(--sans);padding:9px 12px}
+#main .co .account-panel>a{display:inline-block;margin-top:14px;font-size:14px}
+@media(max-width:760px){
+  #main .co{max-width:510px;margin-bottom:26px}
+  .co-layout{grid-template-columns:100%;gap:15px}
+  .co-top{font-size:13px;margin:0 0 9px}
+  .co-image{min-height:126px;padding:20px;background-position:65% 49%}
+  .co-summary{padding:16px 20px 18px}
+  .co-payment{padding:21px 19px}
+  #main .co ul{display:none}
+  .co-progress{margin-bottom:16px}
+  #main .co .co-summary p{font-size:13px;margin-top:5px}
+  #main .co .co-action{font-size:15px}
+  .co-label{font-size:11px}
+}
+@media(max-width:355px){.co-top{font-size:12px}.co-top>*{gap:4px}.co-payment,.co-summary{padding:16px 13px}}

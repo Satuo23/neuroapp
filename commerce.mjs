@@ -124,6 +124,45 @@ function billingService(db,origin,env,send,catalog){
     busy.add(owner);
     try{return await action();}finally{busy.delete(owner);}
   }
+  // Verify the account, actual line item and price before disclosing a session
+  // secret, or closing an unpaid checkout when a player changes plan.
+  function ownedSession(s,owner,customer){
+    const item=s?.line_items?.data?.[0];
+    return /^cs_live_\w+$/.test(s?.id) && s.livemode===true && s.mode==='subscription' &&
+      s.customer===customer && s.client_reference_id===owner && s.status==='open' &&
+      s.payment_status==='unpaid' && !s.subscription && s.currency==='aud' &&
+      s.automatic_tax?.enabled===true && acceptedPrices.has(s.metadata?.plan) &&
+      !s.line_items?.has_more && s.line_items?.data?.length===1 && item.quantity===1 &&
+      item.price?.id===s.metadata.plan;
+  }
+  function checkoutResult(s,owner,customer,plan,price){
+    if(!ownedSession(s,owner,customer) || s.ui_mode!=='elements' || s.metadata.plan!==price ||
+       s.amount_total!==launchPricing[plan] || s.return_url!==origin+'/#/membership/success' ||
+       typeof s.client_secret!=='string' || !s.client_secret.startsWith(s.id+'_secret_'))
+      fail(502,'Could not verify this checkout. Refresh your membership and try again.');
+    return {clientSecret:s.client_secret};
+  }
+  async function liveAttempt(owner,customer,price){
+    const path='checkout/sessions?customer='+encodeURIComponent(customer);
+    const pending=await stripe(path+'&status=open&limit=2&expand[]=data.line_items');
+    const prior=pending.data[0];
+    if(pending.has_more || pending.data.length>1 || (prior && !ownedSession(prior,owner,customer)))
+      fail(409,'Another checkout is in progress. Refresh your membership before trying again.');
+    if(prior){
+      if(prior.ui_mode==='elements' && prior.metadata.plan===price)return {prior};
+      const hosted=['hosted_page','hosted'].includes(prior.ui_mode) &&
+        prior.success_url===origin+'/#/membership/success' && prior.cancel_url===origin+'/#/membership/cancel';
+      if(!hosted && !(prior.ui_mode==='elements' && prior.return_url===origin+'/#/membership/success'))
+        fail(409,'Another checkout is in progress.');
+      const expired=await stripe('checkout/sessions/'+prior.id+'/expire',{});
+      if(expired.id!==prior.id || expired.status!=='expired')fail(409,'Refresh to check your subscription status.');
+      return {after:prior.id};
+    }
+    // A retry after an interrupted switch must use the same new key, even
+    // when switching back to a price selected earlier this half hour.
+    const latest=await stripe(path+'&status=expired&limit=1');
+    return {after:latest.data[0]?.id||'first'};
+  }
   async function payment(owner,kind,plan='monthly'){
     if(mode==='preview')fail(409,'Payments are off during preview.');
     let customer=customerFor(owner);
@@ -149,24 +188,31 @@ function billingService(db,origin,env,send,catalog){
       customer=customerFor(owner);
       if(!customer)fail(409,'Billing profile could not be linked.');
     }
-    // Reuse open sessions and refuse duplicate subscriptions during webhook delivery.
+    // Check subscriptions after reading the pending session, so a completed
+    // checkout cannot slip between the two reads while its webhook is in flight.
+    const embedded=catalog && await liveAttempt(owner,customer,price);
     const subscriptions=await stripe('subscriptions?customer='+encodeURIComponent(customer)+'&status=all&limit=100');
     if(subscriptions.has_more||subscriptions.data.some(s=>!['canceled','incomplete_expired'].includes(s.status)))
       fail(409,'A subscription already exists. Refresh to check its status.');
-    const pending=await stripe('checkout/sessions?customer='+encodeURIComponent(customer)+'&status=open&limit=5');
-    const prior=pending.data.find(s=>s.mode==='subscription' && s.metadata?.plan===price && !!s.automatic_tax?.enabled===tax);
-    if(prior)return {url:prior.url};
-    if(pending.data.length)fail(409,'An earlier checkout is still open. Wait for it to expire.');
+    if(embedded?.prior)return checkoutResult(embedded.prior,owner,customer,plan,price);
+    if(!embedded){
+      const pending=await stripe('checkout/sessions?customer='+encodeURIComponent(customer)+'&status=open&limit=5');
+      const prior=pending.data.find(s=>s.mode==='subscription' && s.metadata?.plan===price && !!s.automatic_tax?.enabled===tax);
+      if(prior)return {url:prior.url};
+      if(pending.data.length)fail(409,'An earlier checkout is still open. Wait for it to expire.');
+    }
     // Keep the identifier stable across retries with the same idempotency key.
-    const attempt='checkout-'+owner+'-'+price+'-'+Number(tax)+'-'+Math.floor(stamp()/1800);
+    const attempt='checkout-'+owner+'-'+price+'-'+Number(tax)+'-'+Math.floor(stamp()/1800)+
+      (embedded?'-elements-'+embedded.after:'');
     const tag=Array.from(createHmac('sha256',secret).update(attempt).digest().subarray(0,8),n=>String.fromCharCode(97+n%26)).join('');
     const checkout=await stripe('checkout/sessions',{customer,mode:'subscription',
       integration_identifier:'cereora_'+tag,
       ...(tax?{'automatic_tax[enabled]':'true','customer_update[address]':'auto'}:{}),
       'line_items[0][price]':price,'line_items[0][quantity]':'1','metadata[plan]':price,
       'subscription_data[metadata][account]':owner,client_reference_id:owner,
-      success_url:back+'/success',cancel_url:back+'/cancel'},attempt);
-    return {url:checkout.url};
+      ...(embedded?{ui_mode:'elements',currency:'aud',billing_address_collection:'auto',
+        return_url:back+'/success','expand[]':'line_items'}:{success_url:back+'/success',cancel_url:back+'/cancel'})},attempt);
+    return embedded?checkoutResult(checkout,owner,customer,plan,price):{url:checkout.url};
   }
   // Reconcile money movements to the correct subscription. A partial refund or
   // warning is a review item, not an instruction to cancel a player's contract.

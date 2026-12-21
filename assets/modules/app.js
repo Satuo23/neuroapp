@@ -1025,7 +1025,7 @@ async function membership(part) {
     const [plans]=await Promise.all([import("./plans.js"),loadGameStyle("other/plans.css")]);
     if(ctrl.signal.aborted)return;
     shell(plans.plansView(part),"Membership","membership");
-    plans.connectPayment(root);
+    plans.connectPayment(root,ctrl.signal);
     if(route.split("/")[0]==="membership"&&!part)countEvent("pro");
   }catch{
     if(!ctrl.signal.aborted)shell('<p>Reconnect to see membership options.</p>'+link("home","Return home"),"Membership","membership");

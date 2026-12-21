@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "88011facbeb9d504",
+  "version": "b500ac3309447704",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -328,6 +328,7 @@ self.offlineFiles = {
     "assets/missions/vocab.js",
     "assets/missions/vocab/archive.svg",
     "assets/modules/apex.js",
+    "assets/modules/checkout.js",
     "assets/modules/choice-controls.js",
     "assets/modules/competition.js",
     "assets/modules/content.js",
@@ -402,6 +403,7 @@ self.offlineFiles = {
     "assets/other/showcase.webp",
     "assets/other/software.js",
     "assets/other/state.js",
+    "assets/other/stripe-publishable.txt",
     "assets/other/trial.css",
     "assets/other/trial.js",
     "assets/other/view.css",
