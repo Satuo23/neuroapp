@@ -1,0 +1,11 @@
+.gradle/
+**/build/
+.idea/
+local.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+*.aab
+*.apk
+play-output/

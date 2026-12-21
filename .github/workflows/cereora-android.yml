@@ -14,21 +14,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - name: Verify Cereora offline game assets
         run: |
           node scripts/update-offline.mjs --check
           node android/check-assets.mjs
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.13'
           cache-disabled: true
@@ -36,3 +36,30 @@ jobs:
         run: |
           gradle --version
           ls "$ANDROID_HOME/platforms"
+  arcade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Prepare the Android copy and validate scripts
+        run: |
+          node android/stage.mjs
+          for f in accounts install modules/app modules/plans modules/pulse; do
+            node --check "android/app/build/generated/arcade/assets/$f.js"
+          done
+      - name: Exercise games and render listing previews without a server
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mobile" --ignore-scripts --no-audit playwright@1.56.1
+          "$RUNNER_TEMP/mobile/node_modules/.bin/playwright" install chromium --only-shell
+          NODE_PATH="$RUNNER_TEMP/mobile/node_modules" node android/play/previews.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cereora-Play-graphics
+          path: android/play-output/
+          if-no-files-found: error
+          retention-days: 30
