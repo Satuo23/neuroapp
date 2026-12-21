@@ -2,7 +2,7 @@
 
 ## Current release
 
-**Keep `NF_BILLING_MODE=preview` for the public preview.** Preview is the default. It opens all 40 games, personalised plans, advanced comparisons, unlimited ghost races and the Celestial Vault. The server refuses checkout, billing portal and webhook requests in preview. The page shows planned prices of A$9.99 per month and A$46.99 per year. Choosing a preference in the preview only records interest. Billing credentials stay on the server.
+Preview is the default until the host explicitly enables billing. It opens all 40 games, personalised plans, advanced comparisons, unlimited ghost races and the Celestial Vault. The server refuses checkout, billing portal and webhook requests in preview. The page shows planned prices of A$9.99 per month and A$46.99 per year. Choosing a preference in the preview only records interest. Billing credentials stay on the server.
 
 The proposed Free plan includes 15 games, the first level of The Mimic, the original double and Instinct, multiplayer, the six campaigns, five main worlds, daily training, baseline assessment, basic results and one completed ghost race per local day. Pro adds all three trainable timelines, the rest of the library, advanced comparisons, personalised plans, unlimited races, the Vault and its Eclipse trail. The selection and limit are in `assets/modules/entitlements.js`. Existing history remains available after a downgrade. A saved programme temporarily uses its accessible games or a three-game fallback.
 
@@ -20,6 +20,12 @@ The proposed Free plan includes 15 games, the first level of The Mimic, the orig
 ### Limits of access control
 
 The server owns membership state. It checks signed-in launches, the selected game and completed race count. Guest limits are local to each browser. The game code, art, offline data and trend calculations run on the device. Session upload accepts historical and queued records, and the daily count uses the player's local date. This design permits modified clients, unsynced races or simultaneous launches to bypass usage limits. Decide whether strict paid quotas require server-issued race reservations and server-hosted Pro content. Offline starts use guest training until sign-in is available. Signed-in progress queued offline may remain on the original device until it syncs. Clear device data separately when retiring a shared device.
+
+### Live Stripe on Cereora
+
+Activate the live site only after configuring the Stripe account, tax registrations, product, self-service portal and signed event destination. Set `STRIPE_SECRET_KEY` to the restricted live key, `STRIPE_WEBHOOK_SECRET` to the live endpoint signing secret and `NF_BILLING_MODE` to `live` in the application's private environment. Restart the app. Never paste credentials into the repository, tickets or logs.
+
+The server resolves `cereora_pro_monthly_aud` and `cereora_pro_annual_aud` on startup. The prices must belong to the same product and be active, licensed, tax-inclusive AUD 9.99 per month and AUD 46.99 per year. Stripe Tax and the default live billing portal are used. Subscribe to the events listed below in live mode, independently of any sandbox endpoint. If the first lookup fails, billing remains in preview. If a later lookup fails, the previous verified price IDs preserve paid access and new checkout pauses until a successful restart. Do not switch to preview for maintenance after customers have subscribed.
 
 ### Stripe test environment
 

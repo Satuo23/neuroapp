@@ -56,7 +56,7 @@ if(!db.prepare('PRAGMA table_info(prefs)').all().some(c=>c.name==='revision')){
   db.exec("ALTER TABLE prefs ADD COLUMN revision TEXT NOT NULL DEFAULT ''");
 }
 db.exec('CREATE TABLE IF NOT EXISTS recovery(owner TEXT PRIMARY KEY, code TEXT NOT NULL, FOREIGN KEY(owner) REFERENCES users(id) ON DELETE CASCADE)');
-const billing=siteBilling(db,origin.origin,dataDir);
+const billing=await siteBilling(db,origin.origin,dataDir);
 // Aggregate counts only. No account, address, session, or per-visit records.
 const pulseEvents=new Set(['visit','first','finish','return','pro','annual','monthly']);
 db.exec(`CREATE TABLE IF NOT EXISTS first_flight_counts(

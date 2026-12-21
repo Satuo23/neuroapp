@@ -1,14 +1,18 @@
-// Run the sandbox on Cereora's existing origin without copying player data or
-// writing test subscriptions into the training database. No live key is valid.
+// Cereora's sandbox never writes test subscriptions into the training database.
 import {DatabaseSync} from 'node:sqlite';
 import path from 'node:path';
-import {createBilling} from './commerce.mjs';
+import {createBilling,createLiveBilling} from './commerce.mjs';
 
 export function siteBilling(db,origin,directory,env=process.env,send=fetch){
-  if(origin!=='https://cereora.com'||env.NF_BILLING_MODE!=='test')
-    return createBilling(db,origin,env,send);
+  if(origin!=='https://cereora.com')return createBilling(db,origin,env,send);
+  if(env.NF_BILLING_MODE==='live')return createLiveBilling(db,origin,env,send);
 
   const preview=createBilling(db,origin,{NF_BILLING_MODE:'preview'},send);
+  if(env.NF_BILLING_MODE!=='test'){
+    if(env.NF_BILLING_MODE && env.NF_BILLING_MODE!=='preview')
+      console.warn('Invalid billing mode. Public preview retained.');
+    return preview;
+  }
   let sandbox;
   try{
     if(!env.STRIPE_SECRET_KEY?.startsWith('rk_test_') ||

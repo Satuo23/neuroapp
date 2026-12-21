@@ -3,6 +3,59 @@ import {launchPricing} from './assets/modules/pricing.js';
 
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
 const stamp=()=>Math.floor(Date.now()/1000);
+const stripeVersion='2026-12-16.endive';
+const lookup={monthly:'cereora_pro_monthly_aud',annual:'cereora_pro_annual_aud'};
+
+function validOffer(offer,plan,live,tax){
+  return /^price_\w+$/.test(offer?.id) && offer.active===true && offer.livemode===live &&
+    (!tax || offer.tax_behavior===(live?'inclusive':'exclusive')) &&
+    offer.currency==='aud' && offer.unit_amount===launchPricing[plan] &&
+    offer.type==='recurring' && offer.recurring?.interval===(plan==='annual'?'year':'month') &&
+    offer.recurring.interval_count===1 && offer.recurring.usage_type==='licensed' && !offer.transform_quantity;
+}
+
+// The public site never accepts a price ID from the browser or the sandbox.
+// Only previously verified price pairs, never credentials, survive a restart.
+export async function createLiveBilling(db,origin,env,send=fetch){
+  if(origin!=='https://cereora.com' || env.NF_BILLING_MODE!=='live')
+    throw Error('Unexpected live billing origin or mode.');
+  const key=/^rk_live_[a-zA-Z0-9_]+$/.test(env.STRIPE_SECRET_KEY||'')?env.STRIPE_SECRET_KEY:null;
+  const secret=/^whsec_[a-zA-Z0-9_]+$/.test(env.STRIPE_WEBHOOK_SECRET||'')?env.STRIPE_WEBHOOK_SECRET:null;
+  let catalog,verified=false;
+  try{
+    db.exec('CREATE TABLE IF NOT EXISTS cereora_live_prices(monthly TEXT,annual TEXT,product TEXT,PRIMARY KEY(monthly,annual))');
+    const previous=db.prepare('SELECT monthly,annual,product FROM cereora_live_prices ORDER BY rowid DESC LIMIT 1').get();
+    if(previous && /^price_\w+$/.test(previous.monthly) && /^price_\w+$/.test(previous.annual) &&
+       previous.monthly!==previous.annual && /^prod_\w+$/.test(previous.product))catalog=previous;
+    if(!key || !secret)throw Error();
+    const query=new URLSearchParams({active:'true'});
+    for(const name of Object.values(lookup))query.append('lookup_keys[]',name);
+    const response=await send('https://api.stripe.com/v1/prices?'+query,{
+      method:'GET',signal:AbortSignal.timeout(3000),
+      headers:{Authorization:'Bearer '+key,'Stripe-Version':stripeVersion}
+    });
+    if(!response.ok)throw Error();
+    const {data,has_more}=await response.json();
+    if(has_more || !Array.isArray(data) || data.length!==2)throw Error();
+    const monthly=data.find(p=>p.lookup_key===lookup.monthly);
+    const annual=data.find(p=>p.lookup_key===lookup.annual);
+    if(!validOffer(monthly,'monthly',true,true) || !validOffer(annual,'annual',true,true) ||
+       monthly.id===annual.id || !/^prod_\w+$/.test(monthly.product) || monthly.product!==annual.product ||
+       (catalog && catalog.product!==monthly.product))throw Error();
+    if(catalog?.monthly!==monthly.id || catalog?.annual!==annual.id){
+      db.prepare('INSERT OR REPLACE INTO cereora_live_prices VALUES(?,?,?)').run(monthly.id,annual.id,monthly.product);
+      catalog={monthly:monthly.id,annual:annual.id,product:monthly.product};
+    }
+    verified=true;
+  }catch{
+    console.warn(catalog?'Stripe live setup unavailable. Existing memberships retained, checkout paused.':
+      'Stripe live setup unavailable. Public preview retained.');
+  }
+  if(!catalog)return createBilling(db,origin,{NF_BILLING_MODE:'preview'},send);
+  return billingService(db,origin,{NF_BILLING_MODE:'live',STRIPE_SECRET_KEY:key,STRIPE_WEBHOOK_SECRET:secret,
+    STRIPE_PRICE_ID:catalog.monthly,STRIPE_ANNUAL_PRICE_ID:catalog.annual,STRIPE_AUTOMATIC_TAX:'true'},
+    send,{product:catalog.product,verified});
+}
 
 export function signedEvent(raw,header,secret,now=stamp()){
   const parts=(header||'').split(',').map(x=>x.trim().split('='));
@@ -14,6 +67,10 @@ export function signedEvent(raw,header,secret,now=stamp()){
 }
 
 export function createBilling(db,origin,env=process.env,send=fetch){
+  return billingService(db,origin,env,send,null);
+}
+
+function billingService(db,origin,env,send,catalog){
   const mode=env.NF_BILLING_MODE||'preview';
   const key=env.STRIPE_SECRET_KEY,secret=env.STRIPE_WEBHOOK_SECRET;
   const monthly=env.STRIPE_PRICE_ID,annual=env.STRIPE_ANNUAL_PRICE_ID||null;
@@ -22,7 +79,10 @@ export function createBilling(db,origin,env=process.env,send=fetch){
   const portal=env.STRIPE_PORTAL_CONFIGURATION_ID;
   if(!['preview','test','live'].includes(mode))throw Error('Unknown billing mode.');
   const validKey=new RegExp('^[sr]k_'+mode+'_[a-zA-Z0-9_]+$').test(key||'');
-  if(mode!=='preview' && (!validKey || !secret?.startsWith('whsec_')||!/^price_\w+$/.test(monthly||'') || (live && !origin.startsWith('https://'))))
+  if(live && origin==='https://cereora.com' && !catalog)throw Error('Cereora requires verified live prices.');
+  const paused=catalog?.verified===false;
+  if(mode!=='preview' && ((!paused && (!validKey || !secret?.startsWith('whsec_'))) ||
+     !/^price_\w+$/.test(monthly||'') || (live && !origin.startsWith('https://'))))
     throw Error('Set Stripe credentials and a recurring price for the selected billing mode.');
   if(mode!=='preview' && ((portal && !/^bpc_\w+$/.test(portal)) ||
      ![undefined,'true','false'].includes(env.STRIPE_AUTOMATIC_TAX)))
@@ -33,17 +93,25 @@ export function createBilling(db,origin,env=process.env,send=fetch){
     CREATE TABLE IF NOT EXISTS subscriptions(id TEXT PRIMARY KEY,customer TEXT,status TEXT,until INTEGER,price TEXT,updated INTEGER,FOREIGN KEY(customer) REFERENCES customers(customer) ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS stripe_events(id TEXT PRIMARY KEY,created INTEGER);`);
   const customerFor=owner=>db.prepare('SELECT customer FROM customers WHERE owner=? AND mode=?').get(owner,mode)?.customer;
+  const acceptedPrices=new Set([monthly,annual].filter(Boolean));
+  // A lookup key can move to a new price while a paid renewal still uses the old ID.
+  if(catalog)for(const pair of db.prepare('SELECT monthly,annual FROM cereora_live_prices WHERE product=?').all(catalog.product)){
+    acceptedPrices.add(pair.monthly);
+    acceptedPrices.add(pair.annual);
+  }
   function membership(owner){
     if(mode==='preview')return {mode,full:true,manage:false};
     const customer=owner && customerFor(owner);
-    const active=customer && db.prepare("SELECT 1 FROM subscriptions WHERE customer=? AND price IN (?,?) AND status IN ('active','trialing') AND until>?").get(customer,monthly,annual,stamp());
+    const active=customer && db.prepare("SELECT price FROM subscriptions WHERE customer=? AND status IN ('active','trialing') AND until>?")
+      .all(customer,stamp()).some(row=>acceptedPrices.has(row.price));
     const manage=customer && db.prepare("SELECT 1 FROM subscriptions WHERE customer=? AND status NOT IN ('canceled','incomplete_expired')").get(customer);
     return {mode,full:!!active,manage:!!manage,annualAvailable:!!annual};
   }
   async function stripe(path,params,idempotency){
+    if(!validKey)fail(503,'Billing is temporarily unavailable.');
     const reply=await send('https://api.stripe.com/v1/'+path,{
       method:params?'POST':'GET',signal:AbortSignal.timeout(8500),
-      headers:{Authorization:'Bearer '+key,'Stripe-Version':'2026-12-16.endive',...(idempotency?{'Idempotency-Key':idempotency}:{})},
+      headers:{Authorization:'Bearer '+key,'Stripe-Version':stripeVersion,...(idempotency?{'Idempotency-Key':idempotency}:{})},
       body:params?new URLSearchParams(params):undefined
     });
     if(!reply.ok)fail(502,'Stripe could not complete this request. Try again later.');
@@ -66,16 +134,14 @@ export function createBilling(db,origin,env=process.env,send=fetch){
       return {url};
     }
     if(kind!=='checkout'||(plan!=='monthly' && plan!=='annual'))fail(400,'Choose a monthly or annual plan.');
+    if(paused)fail(503,'Checkout is temporarily unavailable.');
     const price=plan==='annual'?annual:monthly;
     if(!price)fail(409,'The annual plan is unavailable.');
     if(membership(owner).manage)fail(409,'Manage your existing subscription instead.');
     // Check the server-selected price before creating a customer or reusing a session.
     const offer=await stripe('prices/'+price);
-    if(offer.id!==price || offer.active!==true || offer.livemode!==live ||
-       (tax && offer.tax_behavior!=='exclusive') ||
-       offer.currency!=='aud' || offer.unit_amount!==launchPricing[plan] ||
-       offer.type!=='recurring' || offer.recurring?.interval!==(plan==='annual'?'year':'month') ||
-       offer.recurring.interval_count!==1 || offer.recurring.usage_type!=='licensed' || offer.transform_quantity)
+    if(!validOffer(offer,plan,live,tax) || offer.id!==price ||
+       (catalog && (offer.product!==catalog.product || offer.lookup_key!==lookup[plan])))
       fail(409,'The checkout price does not match the advertised plan. Please try again later.');
     if(!customer){
       const created=await stripe('customers',{'metadata[account]':owner},'customer-'+mode+'-'+owner);
@@ -150,6 +216,7 @@ export function createBilling(db,origin,env=process.env,send=fetch){
   }
   async function webhook(req){
     if(mode==='preview')fail(404,'Billing is disabled.');
+    if(!validKey || !secret)fail(503,'Billing is temporarily unavailable.');
     const chunks=[];let n=0;
     for await (const part of req){n+=part.length;if(n>512000)fail(413,'Event too large.');chunks.push(part);}
     const event=signedEvent(Buffer.concat(chunks),req.headers['stripe-signature'],secret);
@@ -173,7 +240,7 @@ export function createBilling(db,origin,env=process.env,send=fetch){
     // Re-read Stripe's current state so delayed or out-of-order events cannot re-enable a cancelled plan.
     const sub=await stripe('subscriptions/'+id+'?expand[]=latest_invoice');
     if(sub.customer!==obj.customer || sub.id!==id || sub.livemode!==live || sub.metadata?.account!==owner)return;
-    const item=sub.items?.data?.find(item=>item.price?.id===monthly || (annual && item.price?.id===annual));
+    const item=sub.items?.data?.find(item=>acceptedPrices.has(item.price?.id));
     const paid=sub.status==='trialing' || sub.latest_invoice?.status==='paid';
     const until=paid?Number(item?.current_period_end??sub.current_period_end??0):0;
     db.exec('BEGIN IMMEDIATE');
