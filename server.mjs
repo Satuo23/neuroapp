@@ -6,6 +6,7 @@ import {createArena} from './rift.mjs';
 import * as heist from './assets/heist/rules.js';
 import * as sunfall from './assets/sunfall/rules.js';
 import {createMine} from './mine.mjs';
+import {createBody} from './body.mjs';
 import {createDraw} from './draw.mjs';
 import * as skyspell from './assets/skyspell/rules.js';
 import {createRecovery,localDelivery} from './recovery.mjs';
@@ -73,6 +74,7 @@ const arenas=sharedRooms ? createSqliteRooms(new DatabaseSync(path.join(dataDir,
   ["skyspell",createArena({rules:skyspell})],
   ["mine",createMine()],
   ["draw",createDraw()],
+  ["body",createBody()],
   ["heist",createArena({rules:heist,capacity:80})],
   ["sunfall",createArena({rules:sunfall,capacity:80})],
 ]);
@@ -352,6 +354,7 @@ const entries = new Map([
   ['/sunfall','./assets/launch.js'],
   ['/mind-heist','./assets/heist/launch.js'],
   ['/mine','./assets/mine/launch.js'],
+  ['/body','./assets/body/launch.js'],
   ['/draw','./assets/draw/launch.js'],
   ['/mimic','./assets/mimic/launch.js'],
   ['/alien','./assets/alien/launch.js'],

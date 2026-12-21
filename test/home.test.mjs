@@ -73,12 +73,13 @@ test("the catalogue exposes each destination and keeps both layouts and search i
   assert.ok(html.indexOf('class="mp-stage"') < html.indexOf('class="arc-library"'));
   assert.match(html, /<section class="mp-stage" aria-labelledby="mp-heading">/);
   assert.match(html, /aria-haspopup="dialog">.*Join with code/);
-  assert.equal(html.match(/class="mp-poster /g).length,6);
-  for (const game of ["draw","mine","heist","sunfall","skyspell","rift"]) {
+  assert.equal(html.match(/class="mp-poster /g).length,7);
+  for (const game of ["body","draw","mine","heist","sunfall","skyspell","rift"]) {
     assert.equal(html.split('href="#/'+game+'"').length,2);
     assert.ok(html.includes('src="./assets/'+game+'/card.webp"'));
     assert.ok(html.includes('aria-label="'+duelNames[game]+', '));
   }
+  assert.match(html,/ONE BODY, Mech co-op, 2–4 players/);
   assert.match(html,/DRAW OR DIE!, Draw & race, 2–6 players/);
   assert.match(html,/MINE!, Bluff & steal, 2–6 players/);
   for(const mode of ["grid","list"])assert.ok(html.includes('data-view="'+mode+'"'));

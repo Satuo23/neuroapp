@@ -1,6 +1,6 @@
 # Cereora Cognitive Lab
 
-Cereora is an installable web arcade with 40 training games and six multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
+Cereora is an installable web arcade with 40 training games and seven multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
 
 ## Brand assets
 
@@ -12,7 +12,7 @@ To build a current source ZIP from a committed revision, run `git archive --form
 
 ## Multiplayer
 
-Open **Multiplayer** from the navigation bar or visit `/#/multiplayer` to jump to all six games. On a phone, swipe the covers or use the arrows below them. Select a game to invite friends. To accept an invitation, select **Join with code** and paste the link, or choose the game and enter its six-character code. Skyspell and Rift Duel ask you to confirm inside the game. Online rooms require a connection.
+Open **Multiplayer** from the navigation bar or visit `/#/multiplayer` to jump to all seven games. On a phone, swipe the covers or use the arrows below them. Select a game to invite friends. To accept an invitation, select **Join with code** and paste the link, or choose the game and enter its six-character code. ONE BODY, Skyspell and Rift Duel ask you to confirm inside the game. Online rooms require a connection.
 
 ## Run locally
 
@@ -59,6 +59,14 @@ Watch for the exact order of three symbols. Press **1** for Present or **2** for
 Each of the five encounters has three opening scans and three boss calls. Get at least two boss calls right and finish with energy to collect a specimen. The fingerprint uses up to 96 recent campaign decisions to choose decoys. It shows your misses, false alarms and median time on correct, unassisted calls. Each complete set of six goes into training history under **The Mimic**.
 
 Find your specimens in **Hangar → Neural Reactor**. Defeat The Mirror to open Bay 07 and inspect Omega. Flying the ship still requires the 40 fragments earned across the lab.
+
+## ONE BODY · Cooperative bridge crossing
+
+Choose **Multiplayer → ONE BODY** or [open the game](https://cereora.com/cereora-runtime/body). Two to four pilots share a robot. Use **Invite friends** to host a private room and send the link or six-character code. The host can start when two pilots are present. **Quick match** pairs two people automatically. Bots cover unoccupied parts. **Two on one screen** and **Practise solo** work locally.
+
+Cross 24 beats in three increasingly fast sectors. The first sector shows the matching moves. Choose before the bar empties. A clear road needs a step, a low barrier a high step. Shield against missiles and punch through steel walls. Scan in fog and zap drones. Tap **Brace** on a rest beat to halve the damage of one missed cue. A perfect beat restores 4 stability. At zero stability the run ends.
+
+Use the touch controls or press **1** or **2** to act and **Space** to brace. On one screen the first player uses **A / D** and braces with **S**. The second uses **J / L** and braces with **K**. Rematches rotate parts. Online players can reload in the same tab to return within 35 seconds. A bot covers a disconnected seat after 12 seconds. Matches stay separate from training history.
 
 ## DRAW OR DIE! · Stage 3 · Chaos Circuit
 

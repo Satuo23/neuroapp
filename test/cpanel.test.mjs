@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {DatabaseSync} from 'node:sqlite';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {drawInvite} from '../assets/draw/invite.js';
+import {bodyInvite} from '../assets/body/invite.js';
 import {invitation} from '../assets/modules/multiplayer-rooms.js';
 import {retiredSource} from '../scripts/source-cutover.mjs';
 
@@ -105,6 +106,14 @@ test('managed launcher requires an existing database and serves only the destina
 
   // The public rewrite list forwards /assets and /api, but not /draw.
   // Request the exact path produced by Copy link through the managed app.
+  const crew=new URL(bodyInvite('https://cereora.com','ABC234'));
+  assert.equal(crew.pathname,'/cereora-runtime/body');
+  assert.equal(invitation(null,crew.href),'#/body/ABC234');
+  assert.equal(bodyInvite('http://localhost:3000','ABC234'),'http://localhost:3000/body#/body/ABC234');
+  const entry=await call(crew.pathname);
+  assert.equal(entry.status,200);
+  assert.equal(entry.headers['Cache-Control'],'no-store');
+  assert.ok(entry.body.includes('src="./assets/body/launch.js"'));
   const shared=new URL(drawInvite('https://cereora.com','ABC234'));
   assert.equal(shared.origin,'https://cereora.com');
   assert.equal(shared.pathname,'/cereora-runtime/draw');

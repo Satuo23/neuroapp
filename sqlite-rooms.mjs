@@ -5,6 +5,7 @@ import { serialize, deserialize } from 'node:v8';
 import { performance } from 'node:perf_hooks';
 import { createArena } from './rift.mjs';
 import { createMine } from './mine.mjs';
+import { createBody } from './body.mjs';
 import { createDraw, nextDrawFrame } from './draw.mjs';
 import * as skyspell from './assets/skyspell/rules.js';
 import * as heist from './assets/heist/rules.js';
@@ -15,6 +16,7 @@ const games = [
   ['skyspell', createArena, 300, skyspell],
   ['mine', createMine, 80],
   ['draw', createDraw, 80],
+  ['body', createBody, 80],
   ['heist', createArena, 80, heist],
   ['sunfall', createArena, 80, sunfall],
 ];
@@ -109,7 +111,7 @@ export function createSqliteRooms(db, { clock = Date.now, pollMs = 50 } = {}) {
   }
 
   return new Map(games.map(([name, factory, capacity, rules]) => {
-    const group = name === 'mine' || name === 'draw';
+    const group = name === 'body' || name === 'mine' || name === 'draw';
     function persist(room, now) {
       const {expires, available, next} = timing(room, group, now, name === 'draw');
       save.run(name, room.code, serialize(room), expires, available, next);

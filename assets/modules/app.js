@@ -1,6 +1,6 @@
 import {tapes} from "../omega/catalog.js";
 import {gameLaunch,connectPreviews} from "./game-frame.js";
-import {multiplayer, connectMultiplayer, duelNames} from "./multiplayer-rooms.js";
+import {multiplayer, connectMultiplayer, duelNames} from "./multiplayer-crew.js";
 import { homeExtras,eventRow,eventFor,mobileNav,trophyCount,trophyShelf } from "./frontier.js";
 import { fleet,loadout } from "./fleet.js";
 import { hangarView,connectHangar,shortLink,missionCard,photoFinish } from "./hangar.js";
@@ -46,6 +46,7 @@ const navGroups = [
     [
       ["home", "Cognitive Lab", "gamepad"],
       ["multiplayer","Multiplayer","players"],
+      ["body",duelNames.body,"players"],
       ["draw",duelNames.draw,"players"],
       ["heist","Mind Heist","cube"],
       ["sunfall","Sunfall","sun"],
