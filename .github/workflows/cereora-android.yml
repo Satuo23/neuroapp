@@ -64,13 +64,15 @@ jobs:
       - name: Test the installed preview on an offline Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: 35
           emulator-boot-timeout: 260
-          target: google_apis
+          target: default
+          ram-size: 4096M
+          heap-size: 512M
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -camera-back none -no-metrics
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -camera-back none -no-metrics -no-snapshot-save
           script: bash android/test-device.sh
       - uses: actions/upload-artifact@v4
         if: success()
