@@ -20,6 +20,10 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+      - name: Verify the Android version and support contact
+        run: |
+          grep -F "targetSdk 36" android/app/build.gradle
+          grep -qF "devs@cereora.com" android/play/privacy.html
       - name: Verify Cereora offline game assets
         run: |
           node scripts/update-offline.mjs --check
@@ -61,12 +65,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
-          emulator-boot-timeout: 240
+          emulator-boot-timeout: 260
           target: google_apis
           arch: x86_64
-          profile: pixel_5
+          profile: pixel_2
           disable-animations: true
-          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader -camera-back none
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -camera-back none -no-metrics
           script: bash android/test-device.sh
       - uses: actions/upload-artifact@v4
         if: success()
@@ -88,6 +92,7 @@ jobs:
       - name: Prepare the Android copy and validate scripts
         run: |
           node android/stage.mjs
+          node --experimental-vm-modules android/play/check-access.cjs android/app/build/generated/arcade
           for f in accounts install modules/app modules/plans modules/pulse; do
             node --check "android/app/build/generated/arcade/assets/$f.js"
           done

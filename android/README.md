@@ -16,6 +16,6 @@ The preview APK uses com.cereora.arcade.preview and a temporary debug signing id
 
 ## Verification
 
-The workflow runs browser tests against staged assets with all network calls mocked. The instrumentation tests run on a disposable Android 16 emulator. The test-device script turns off that emulator's network and changes its screen size. Do not run this script on a personal device. The account, export and multiplayer service flows still need end-to-end device testing before release. Preserve the first-party API allowlist and the separation from Stripe checkout when updating the web code. Check Android-specific replacements in stage.mjs after every merge.
+The workflow runs browser tests against staged assets with all network calls mocked. The instrumentation tests run on a disposable Android 16 emulator. The test-device script turns off that emulator's network. Do not run this script on a personal device. The account, export and multiplayer service flows still need end-to-end device testing before release. Preserve the first-party API allowlist and the separation from Stripe checkout when updating the web code. Check Android-specific replacements in stage.mjs after every merge.
 
 Before uploading, review the public privacy policy and account deletion pages, health declaration, Data safety, reviewer access, account type, store listing, rating, target countries and the current Play requirements with the publisher.
