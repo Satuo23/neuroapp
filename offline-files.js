@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "3ecc6f9abf5fd8be",
+  "version": "e040c9a4b7f38fcd",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -26,7 +26,6 @@ self.offlineFiles = {
     "assets/holographic.css",
     "assets/install.js",
     "assets/lab-home.css",
-    "assets/lexical-reactor.css",
     "assets/media-map.js",
     "assets/media/geist.woff2",
     "assets/media/instrument-serif.woff2",
@@ -80,6 +79,14 @@ self.offlineFiles = {
     "manifest.webmanifest"
   ],
   "extras": [
+    "assets/alien/game.js",
+    "assets/alien/launch.js",
+    "assets/alien/model.js",
+    "assets/alien/organism.js",
+    "assets/alien/scene.css",
+    "assets/alien/software.js",
+    "assets/alien/specimen.css",
+    "assets/alien/specimen.js",
     "assets/apex.css",
     "assets/apex/12.webp",
     "assets/apex/14.webp",
@@ -242,6 +249,7 @@ self.offlineFiles = {
     "assets/holo-field.svg",
     "assets/holo-mesh.svg",
     "assets/launch.js",
+    "assets/lexical-reactor.css",
     "assets/lexical-reactor.js",
     "assets/media/brain.webp",
     "assets/media/clock.mp3",

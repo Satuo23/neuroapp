@@ -338,17 +338,9 @@ let engine;
 function loadEngine() {
   return import("./engine.js").then(module => (engine = module));
 }
-let fieldStyle;
 function loadField(id){
-  if(!voyages[id])return;
-  return fieldStyle??=new Promise((resolve,reject)=>{
-    const sheet=document.createElement("link");
-    sheet.rel="stylesheet";
-    sheet.href="./assets/odyssey.css";
-    sheet.onload=resolve;
-    sheet.onerror=()=>{sheet.remove();fieldStyle=null;reject(new Error("Scene unavailable"));};
-    document.head.append(sheet);
-  });
+  if(id===29)return loadGameStyle("lexical-reactor.css");
+  if(voyages[id])return loadGameStyle("odyssey.css");
 }
 const gameStyles = new Map();
 function loadGameStyle(file) {
@@ -409,6 +401,7 @@ async function intro(id) {
   }
   if (!canPlay(id)) return membership();
   if (!engine) void loadEngine().catch(() => {});
+  if(id===29)void loadField(id).catch(()=>{});
   const baseline=inBaseline(id);
   const l = labs[g.lab],
     d = domainScience[g.lab],
@@ -523,7 +516,8 @@ async function intro(id) {
     root.querySelector("#mode").disabled=true;
     root.querySelector(".entry-play").insertAdjacentHTML("beforebegin",'<p class="note">Baseline assessment · Fixed mode and starting level</p>');
   }
-  if(id===20&&!baseline)root.querySelector(".entry-play").insertAdjacentHTML("afterend",'<a class="btn secondary" href="#/mimic">Play The Mimic '+icon("arrow",16)+'</a>');
+  const edition=encounters[id];
+  if(edition&&!baseline)root.querySelector(".entry-play").insertAdjacentHTML("afterend",link(edition.path,"Play "+edition.name+" "+icon("arrow",16)));
   if(!baseline && !g.audio && !auditory)score(g.lab);
   const hangar = [4,16].includes(id) && !baseline ? fleet(career(history())) : null;
   connectPreviews(root);
@@ -1012,19 +1006,24 @@ function membership(part) {
 }
 let stopEvent, eventCSS;
 const duelStyles=new Map();
-async function openMimic(){
-  if(!canPlay(20))return membership();
+const encounters={
+  20:{path:"mimic",name:"The Mimic",classic:"Classic Scanner",load:()=>import("../mimic/game.js")},
+  25:{path:"alien",name:"Alien Intelligence",classic:"Classic Rule Architect",load:()=>import("../alien/game.js")}
+};
+async function openEncounter(id){
+  if(!canPlay(id))return membership();
+  const edition=encounters[id];
   const controller=new AbortController(),signal=controller.signal;
   stopEvent=()=>controller.abort();
   document.body.classList.remove("workspace-home");
-  root.innerHTML='<p role="status">Waking the scanner…</p>';
+  root.innerHTML='<p role="status">Opening '+edition.name+'…</p>';
   try{
-    const m=await import("../mimic/game.js");
+    const m=await edition.load();
     if(!signal.aborted)await m.enter(root,signal,route,loadGameStyle);
   }catch(err){
     if(signal.aborted)return;
     console.error(err);
-    shell('<p role="status">The Mimic could not load. Reconnect or open Classic Scanner.</p>'+link("exercise/20/classic","Classic Scanner"),"Neural Scanner");
+    shell('<p role="status">'+edition.name+' could not load. Reconnect and try again.</p>'+link("exercise/"+id+"/classic",edition.classic),games[id-1].name);
   }
 }
 async function duel(page,part){
@@ -1140,7 +1139,8 @@ function render() {
   else if(Object.hasOwn(duelNames,page))duel(page,part);
   else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);
-  else if (page==="mimic"||route==="exercise/20") openMimic();
+  else if (page==="mimic"||route==="exercise/20") openEncounter(20);
+  else if (page==="alien"||route==="exercise/25") openEncounter(25);
   else if (page === "exercise") intro(Number(part));
   else if (page === "universe") openUniverse(part);
   else if (page === "hangar") openHangar(part);
@@ -1448,7 +1448,7 @@ document.addEventListener("click", async (e) => {
       opt.assessment = assessment;
     }
     const checkAccess=accounts.user&&access().mode!=="preview";
-    if (!engine || race || checkAccess || voyages[id] || id === 16 || courses[id] || missionFiles[id]) {
+    if (!engine || race || checkAccess || voyages[id] || id === 29 || id === 16 || courses[id] || missionFiles[id]) {
       const buttons = [...root.querySelectorAll("[data-start],[data-race]")];
       buttons.forEach(button => { button.disabled = true; });
       if ((games[id - 1].audio || opt.mode.includes("Auditory")) && settings.volume) void unlock();

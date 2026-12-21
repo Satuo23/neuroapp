@@ -24,6 +24,14 @@ node server.mjs
 
 Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
 
+## Rule Architect · Alien Intelligence
+
+Open [Alien Intelligence](https://cereora.com/cereora-runtime/alien) or select **Rule Architect** in Cognitive Flexibility. Classic sorting remains at `/#/exercise/25/classic`.
+
+Build a specimen by changing shape, colour, size, motion or charge. Offer two specimens, compare decisions in the notebook, then make three correct predictions in a row. Try changing only one trait between tests. Sora starts with a single rule, combines two traits in Hidden Laws and compares each object with the last in Evolution. In Intelligence, Sora uses your least explored trait and tests shortcuts suggested by your predictions.
+
+In The Architect, build a secret rule using one or two traits. Sora chooses a specimen that splits the possible rules, then narrows them down using only your replies. The game checks for accidental contradictions before passing them on. The solver runs on your device. Submitted experiments save automatically, and completed encounters appear under Alien Intelligence in training history.
+
 ## Neural Scanner · The Mimic
 
 Open [The Mimic](https://cereora.com/cereora-runtime/mimic) or choose **Neural Scanner** in the lab. Classic Scanner remains available from the title screen and at `/#/exercise/20/classic`.

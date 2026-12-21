@@ -12,6 +12,7 @@ export const endings = ["Cold case","Under seal","Front page"];
 export const monthKey=(date=new Date())=>date.getUTCFullYear()*12+date.getUTCMonth();
 export const heistMilestones=[0,160,480,1050,1900,3000];
 export const newSave = {
+  alien:()=>({at:0,cleared:0,changes:[0,0,0,0,0],run:null}),
   mimic:()=>({at:0,cleared:0,best:[0,0,0,0,0],recent:[],run:null}),
   mine:()=>({at:0,kept:0,broken:0,hero:0,gold:false,games:0,wins:0,best:0,totals:Array(6).fill(0),recent:[]}),
   heist:()=>({at:0,xp:0,runs:0,wins:0,best:0,collection:0,recent:[],site:0,style:0}),
@@ -28,6 +29,15 @@ export function validAdventure(key,v){
   if(key==="mine"&&!Object.hasOwn(v,"kept")&&!Object.hasOwn(v,"broken"))v={...v,kept:0,broken:0};
   const keys=Object.keys(newSave[key]());
   if(Object.keys(v).length!==keys.length||!keys.every(k=>Object.hasOwn(v,k))||!bounded(v.at,8640000000000000))return false;
+  if(key==="alien"){
+    const r=v.run;
+    if(!bounded(v.cleared,5)||!Array.isArray(v.changes)||v.changes.length!==5||!v.changes.every(n=>bounded(n,1e6)))return false;
+    return r===null||!!r&&Object.keys(r).length===5&&bounded(r.level,Math.min(5,v.cleared+1))&&r.level>0&&
+      typeof r.id==="string"&&/^alien-[a-z0-9-]{1,52}$/.test(r.id)&&bounded(r.seed,4294967295)&&
+      bounded(r.law,[0,9,89,119,109,109][r.level])&&r.law>=[0,0,10,110,10,0][r.level]&&
+      Array.isArray(r.log)&&r.log.length<=120&&r.log.every(e=>Array.isArray(e)&&e.length===3&&
+        bounded(e[0],31)&&bounded(e[1],1)&&bounded(e[2],2));
+  }
   if(key==="mimic"){
     const event=e=>Array.isArray(e)&&e.length===8&&e.every((n,i)=>bounded(n,[5,15,15,1,1,3600000,1,6][i]))&&e[1]!==e[2];
     if(!bounded(v.cleared,5)||!Array.isArray(v.best)||v.best.length!==5||
