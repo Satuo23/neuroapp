@@ -172,7 +172,7 @@ The Render Blueprint is historical. Do not provision a fresh copy for the live d
 - An active signed-in game can queue results during a network interruption. The app retries when connectivity returns. **Training account → Sync now** refreshes the account on demand. A fresh offline launch uses guest training until the server is reachable.
 - Personal records compare completed scored runs of the same game, mode and setup. Higher accuracy wins. Faster median correct response time breaks a tie. Partial sessions still appear in Training History. Baseline assessments stay separate from training records.
 - **Training History → Export CSV** downloads trial measurements. The **Install app** button uses the supported browser’s install prompt or displays device instructions.
-- Open **Training account → Recovery & privacy** to generate a single-use recovery code. Store it separately. Resetting a password requires this code and signs out every device. Account recovery by email is unavailable. This screen also offers a private JSON export and account deletion.
+- Choose **Forgot password?** at sign-in, including during checkout, or visit `/#/account/recover`. Save the single-use backup code offered at registration or first sign-in without one. In **Training account**, confirm your current password to replace the code or set up a recovery email. When local mail is available, verify the address in the same browser within 15 minutes. An email reset code also expires after 15 minutes. Successful resets invalidate outstanding codes and sign out every device. Sign in again to resume your saved progress and membership. **Privacy & data** includes export and account deletion.
 
 ## Universe and the six campaigns
 

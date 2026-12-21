@@ -8,6 +8,7 @@ import * as sunfall from './assets/sunfall/rules.js';
 import {createMine} from './mine.mjs';
 import {createDraw} from './draw.mjs';
 import * as skyspell from './assets/skyspell/rules.js';
+import {createRecovery,localDelivery} from './recovery.mjs';
 import {siteBilling} from './stripe-sandbox.mjs';
 import {inPlan,isActiveGame,dailyRaces} from './assets/modules/entitlements.js';
 import {isIP} from 'node:net';
@@ -56,6 +57,7 @@ if(!db.prepare('PRAGMA table_info(prefs)').all().some(c=>c.name==='revision')){
   db.exec("ALTER TABLE prefs ADD COLUMN revision TEXT NOT NULL DEFAULT ''");
 }
 db.exec('CREATE TABLE IF NOT EXISTS recovery(owner TEXT PRIMARY KEY, code TEXT NOT NULL, FOREIGN KEY(owner) REFERENCES users(id) ON DELETE CASCADE)');
+const recovery=createRecovery(db,localDelivery(origin.origin));
 const billing=await siteBilling(db,origin.origin,dataDir);
 // Aggregate counts only. No account, address, session, or per-visit records.
 const pulseEvents=new Set(['visit','first','finish','return','pro','annual','monthly']);
@@ -89,9 +91,14 @@ async function body(req,limit=2*1024*1024){
 function cookie(req){return (req.headers.cookie||'').split(/;\s*/).find(x=>x.startsWith(tokenName+'='))?.slice(tokenName.length+1)||'';}
 function setCookie(res,token,ttl){res.setHeader('Set-Cookie',tokenName+'='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+ttl+(secure?'; Secure':''));}
 function throttle(key,maximum){
-  const t=Date.now(),entry=db.prepare('SELECT * FROM attempts WHERE key=?').get(key);
-  if(entry && entry.expires>t && entry.n>=maximum)reject(429,'Too many attempts. Try again in 15 minutes.');
-  db.prepare('INSERT OR REPLACE INTO attempts VALUES (?,?,?)').run(key,entry?.expires>t?entry.n+1:1,entry?.expires>t?entry.expires:t+900000);
+  // Share the same persistent limit across concurrent Passenger workers.
+  const t=Date.now();
+  const hit=db.prepare(`INSERT INTO attempts(key,n,expires) VALUES(?,1,?)
+    ON CONFLICT(key) DO UPDATE SET
+      n=CASE WHEN attempts.expires>? THEN attempts.n+1 ELSE 1 END,
+      expires=CASE WHEN attempts.expires>? THEN attempts.expires ELSE excluded.expires END
+    WHERE attempts.expires<=? OR attempts.n<?`).run(key,t+900000,t,t,t,maximum);
+  if(!hit.changes)reject(429,'Too many attempts. Try again in 15 minutes.');
 }
 function clientAddress(req){
   const peer=req.socket.remoteAddress;
@@ -153,6 +160,20 @@ async function privateAction(req,res,user,route,data){
   if(reset && user)reject(409,'Sign out before recovery.');
   const name=reset?String(data.name||'').trim().toLowerCase():user.name;
   const pw=data.password;
+  const session=digest(cookie(req));
+  const credential=()=>db.prepare('SELECT users.hash FROM users JOIN logins ON owner=users.id WHERE users.id=? AND token=? AND expires>?')
+    .get(user.id,session,Date.now());
+  if(route==='recovery-email-confirm'){
+    throttle('bind-confirm:'+user.id,10);
+    let old;
+    transaction(()=>{
+      if(!credential())reject(401,'Sign in again.');
+      old=recovery.address(user.id);
+      recovery.confirm(user.id,session,data.code);
+    });
+    if(old!==recovery.address(user.id))recovery.notify(old,'recovery email was changed');
+    return json(res,{ok:true,recovery:recovery.status(user.id)});
+  }
   if(!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(name)||typeof pw!=='string'||pw.length<12||Buffer.byteLength(pw)>256)
     reject(400,'Enter your username and a password of 12 or more characters.');
   throttle('privacy-ip:'+clientAddress(req),50);throttle('privacy:'+name,10);
@@ -163,23 +184,37 @@ async function privateAction(req,res,user,route,data){
     const salt=reset||!record?randomBytes(16):record.salt;
     const hash=await kdf(pw,salt);
     if(reset){
-      const value=digest(String(data.code||'').trim());
+      let email;
       transaction(()=>{
-        if(!record||!db.prepare('DELETE FROM recovery WHERE owner=? AND code=?').run(record.id,value).changes)
-          reject(400,'Invalid username or recovery code.');
+        if(!record||!recovery.consume(record.id,data.code))
+          reject(400,'Check your username and recovery code. Temporary codes expire after 15 minutes.');
+        email=recovery.address(record.id);
         db.prepare('UPDATE users SET salt=?,hash=? WHERE id=?').run(salt,hash,record.id);
         db.prepare('DELETE FROM logins WHERE owner=?').run(record.id);
-        db.prepare('DELETE FROM attempts WHERE key=?').run('name:'+name);
+        db.prepare('DELETE FROM attempts WHERE key IN (?,?,?)').run('name:'+name,'privacy:'+name,'bind-confirm:'+record.id);
       });
+      recovery.notify(email,'password was reset');
       return json(res,{ok:true});
     }
-    const active=db.prepare('SELECT users.hash FROM users JOIN logins ON owner=users.id WHERE users.id=? AND token=? AND expires>?')
-      .get(user.id,digest(cookie(req)),Date.now());
-    if(!active||!timingSafeEqual(active.hash,hash))reject(403,'Check your current password.');
-    if(route==='recovery'){
-      const code=randomBytes(24).toString('base64url');
-      db.prepare('INSERT OR REPLACE INTO recovery VALUES(?,?)').run(user.id,digest(code));
-      return json(res,{code});
+    // Recheck the session and password under the same lock as any credential change.
+    let code,send,old;
+    transaction(()=>{
+      const active=credential();
+      if(!active||!timingSafeEqual(active.hash,hash))reject(403,'Check your current password.');
+      if(route==='recovery')code=recovery.generate(user.id,true);
+      if(route==='recovery-email-start'){
+        throttle('bind-ip:'+clientAddress(req),12);
+        send=recovery.start(user.id,session,data.email,throttle);
+      }
+      if(route==='recovery-email-remove'){
+        old=recovery.address(user.id);
+        recovery.remove(user.id);
+      }
+    });
+    if(route!=='delete-account'){
+      if(send)await send();
+      if(old)recovery.notify(old,'recovery email was removed');
+      return json(res,{ok:true,code,recovery:recovery.status(user.id)});
     }
     if(route==='delete-account'){
       if(data.confirm!==name)reject(400,'Type your username to confirm.');
@@ -212,16 +247,28 @@ async function api(req,res,route){
   const user=db.prepare('SELECT u.id,u.name FROM logins l JOIN users u ON u.id=l.owner WHERE l.token=? AND l.expires>?').get(digest(cookie(req)),Date.now());
   if(route==='me' && req.method==='GET'){
     const membership=billing.membership(user?.id);
-    if(!user)return json(res,{user:null,membership});
+    if(!user)return json(res,{user:null,membership,recovery:recovery.status()});
     const saved=db.prepare('SELECT key,body,revision FROM prefs WHERE owner=?').all(user.id);
     const prefs=Object.fromEntries(saved.map(p=>[p.key,JSON.parse(p.body)]));
     const lastWrite=saved.reduce((value,p)=>Math.max(value,Number(p.revision.slice(0,16))),0);
     const sessions=db.prepare('SELECT body FROM sessions WHERE owner=? ORDER BY at DESC,id DESC').all(user.id).map(s=>JSON.parse(s.body));
-    return json(res,{user,prefs,sessions,lastWrite,membership});
+    return json(res,{user,prefs,sessions,lastWrite,membership,recovery:recovery.status(user.id)});
   }
   if(req.method!=='POST')reject(405,'Unsupported method.');
   const data=await body(req);
-  if(['reset-password','recovery','delete-account'].includes(route))return privateAction(req,res,user,route,data);
+  if(route==='forgot-password'){
+    recovery.requireDelivery();
+    const name=typeof data.name==='string'?data.name.trim().toLowerCase():'';
+    if(!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(name))reject(400,'Enter a valid username.');
+    throttle('forgot-ip:'+clientAddress(req),35);
+    throttle('forgot-name:'+digest(name),3);
+    json(res,{ok:true});
+    // Lookup, quota checks and delivery happen only after returning the same response.
+    setImmediate(()=>void recovery.forgot(name,throttle).catch(()=>{}));
+    return;
+  }
+  if(['reset-password','recovery','delete-account','recovery-email-start','recovery-email-confirm','recovery-email-remove'].includes(route))
+    return privateAction(req,res,user,route,data);
   if(route==='register'||route==='login'){
     if(user)reject(409,'Sign out before switching accounts.');
     const name=String(data.name||'').trim().toLowerCase(),pw=data.password;
@@ -233,19 +280,22 @@ async function api(req,res,route){
       const existing=db.prepare('SELECT * FROM users WHERE name=?').get(name);
       const salt=route==='login'&&existing?existing.salt:randomBytes(16);
       const hashed=await kdf(pw,salt);
-      let owner;
-      if(route==='register'){
-        owner=randomUUID();
-        const r=db.prepare('INSERT OR IGNORE INTO users VALUES(?,?,?,?)').run(owner,name,salt,hashed);
-        if(!r.changes)reject(409,'That username is unavailable.');
-      }else{
-        if(!existing || !timingSafeEqual(existing.hash,hashed) || !db.prepare("SELECT 1 FROM users WHERE id=? AND hash=?").get(existing.id,hashed))reject(401,'Incorrect username or password.');
-        owner=existing.id;
-      }
-      db.prepare('DELETE FROM attempts WHERE key=?').run('name:'+name);
+      let owner,code;
       const token=randomBytes(32).toString('hex'),ttl=30*86400;
-      db.prepare('INSERT INTO logins VALUES(?,?,?)').run(digest(token),owner,Date.now()+ttl*1000);
-      setCookie(res,token,ttl);return json(res,{user:{id:owner,name}});
+      transaction(()=>{
+        if(route==='register'){
+          owner=randomUUID();
+          const r=db.prepare('INSERT OR IGNORE INTO users VALUES(?,?,?,?)').run(owner,name,salt,hashed);
+          if(!r.changes)reject(409,'That username is unavailable.');
+        }else{
+          if(!existing || !timingSafeEqual(existing.hash,hashed) || !db.prepare("SELECT 1 FROM users WHERE id=? AND hash=?").get(existing.id,hashed))reject(401,'Incorrect username or password.');
+          owner=existing.id;
+        }
+        db.prepare('DELETE FROM attempts WHERE key=?').run('name:'+name);
+        db.prepare('INSERT INTO logins VALUES(?,?,?)').run(digest(token),owner,Date.now()+ttl*1000);
+        if(data.setupRecovery===true)code=recovery.generate(owner);
+      });
+      setCookie(res,token,ttl);return json(res,{user:{id:owner,name},code});
     }finally{authJobs--;}
   }
   if(!user||data.owner!==user.id)reject(401,'Sign in to the same account to save these changes.');
@@ -282,7 +332,10 @@ async function api(req,res,route){
   }else reject(404,'Unknown request.');
   json(res,{ok:true});
 }
-setInterval(()=>{for(const table of ['logins','attempts'])db.prepare('DELETE FROM '+table+' WHERE expires<=?').run(Date.now());},900000).unref();
+setInterval(()=>{
+  recovery.purge();
+  for(const table of ['logins','attempts'])db.prepare('DELETE FROM '+table+' WHERE expires<=?').run(Date.now());
+},900000).unref();
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.ttf':'font/ttf','.woff2':'font/woff2','.mp3':'audio/mpeg','.webmanifest':'application/manifest+json','.txt':'text/plain'};
 // Link previews need an absolute URL on both the home page and game invitations.
 // Resolve it from the deployment's configured origin, never from forwarded headers.

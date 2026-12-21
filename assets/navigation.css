@@ -241,3 +241,9 @@ body.high-contrast:not(.in-session) #main .pilot-hero::before{display:none}
 @media(max-width:390px){
   .nf-header:has(.nf-member) .nf-wordmark{font-size:16px;gap:3px}
 }
+
+#main .recovery-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 20px}
+#main .recovery-links :is(button,a){display:inline-flex;align-items:center;min-height:42px;color:var(--gold);font:550 14px var(--sans);background:none;border:0;padding:0}
+#main .recovery-links a{color:var(--soft)}
+#main .recovery-links :is(button,a):hover{text-decoration:underline;text-underline-offset:4px}
+#main .account-panel [hidden]{display:none!important}

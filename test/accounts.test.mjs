@@ -1,3 +1,5 @@
+import {createRecovery} from '../recovery.mjs';
+import {createHash,randomBytes} from 'node:crypto';
 import test from 'node:test';
 import { newSave } from '../assets/modules/frontier-state.js';
 import assert from 'node:assert/strict';
@@ -215,4 +217,108 @@ test('accounts keep independent records and preferences across retries and resta
   for(const [key,value] of Object.entries(books))assert.deepEqual(recoveredState.prefs[key],value);
   assert.equal((await post('session',{owner,value:{...session,id:'after-restore'}},restoredToken)).status,200);
   assert.equal((await me(restoredToken)).sessions.length,2);
+});
+
+test('first sign-in setup, signed-in-only changes and expiring private recovery keep account identity',async t=>{
+  const {origin,directory}=await testServer(t);
+  const post=(route,data,Cookie='')=>fetch(origin+'/api/'+route,{
+    method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie},body:JSON.stringify(data)
+  });
+  const me=async(Cookie='')=>(await fetch(origin+'/api/me',{headers:{Cookie}})).json();
+  const creds={name:'player-two',password:'local test password',setupRecovery:true};
+  const registration=await post('register',creds);
+  const token=registration.headers.getSetCookie()[0].split(';')[0];
+  const {code,user:{id:owner}}=await registration.json();
+  assert.match(code,/^[A-Za-z0-9_-]{32}$/);
+  assert.deepEqual((await me()).recovery,{emailAvailable:false});
+  assert.deepEqual((await me(token)).recovery,{emailAvailable:false,hasCode:true,verified:false});
+  assert.equal((await (await post('login',creds)).json()).code,undefined);
+  assert.equal((await post('forgot-password',{name:creds.name})).status,503);
+  const request={owner,email:'test@example.invalid',password:creds.password};
+  for(const route of ['recovery-email-start','recovery-email-remove','recovery-email-confirm']){
+    assert.equal((await post(route,request)).status,401);
+    assert.equal((await post(route,{...request,owner:'another'},token)).status,401);
+  }
+  assert.equal((await post('recovery-email-start',{...request,password:'a wrong password'},token)).status,403);
+  assert.equal((await post('recovery-email-start',request,token)).status,503);
+  const db=new DatabaseSync(path.join(directory,'training.sqlite'));
+  t.after(()=>db.close());
+  const temp=randomBytes(24).toString('base64url');
+  db.prepare('INSERT INTO support_recovery VALUES(?,?,?)').run(owner,createHash('sha256').update(temp).digest('hex'),Date.now()-1);
+  const updated={...creds,password:'updated local password'};
+  const reset=value=>post('reset-password',{...updated,code:value});
+  assert.equal((await reset(temp)).status,400);
+  assert.equal((await me(token)).recovery.hasCode,true);
+  db.prepare('UPDATE support_recovery SET expires=? WHERE owner=?').run(Date.now()+900000,owner);
+  const attempts=await Promise.all([reset(temp),reset(temp)]);
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,400]);
+  assert.equal((await me(token)).user,null);
+  assert.equal((await reset(code)).status,400);
+  const login=await (await post('login',updated)).json();
+  assert.equal(login.user.id,owner);
+  assert.ok(login.code&&login.code!==code);
+});
+
+test('verified email changes, delivery, expiry, masking and revocation with an in-memory mailbox',async t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  db.exec(`PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT);
+    CREATE TABLE recovery(owner TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,code TEXT);
+    INSERT INTO users VALUES('one','player'),('two','other')`);
+  const messages=[];
+  const recovery=createRecovery(db,async(to,subject,text)=>{messages.push({to,subject,text});});
+  const throttle=()=>{};
+  const start=email=>recovery.start('one','session',email,throttle)();
+  const code=()=>messages.at(-1).text.match(/code is ([A-F0-9]+)\./)[1];
+  const email='test@example.invalid';
+  for(const invalid of ['bad','user@abc','x@test.net\nBcc: a@test.net','a@test.net,b@test.net','-a@test.net']){
+    assert.throws(()=>start(invalid),{status:400});
+  }
+  await start(email);
+  const verification=code();
+  assert.match(verification,/^\d{8}$/);
+  assert.equal(recovery.status('one').verified,false);
+  for(const name of ['unknown','other','player'])await recovery.forgot(name,throttle);
+  assert.equal(messages.length,1);
+  assert.throws(()=>recovery.confirm('one','wrong session',verification),{status:400});
+  assert.throws(()=>recovery.confirm('two','session',verification),{status:400});
+  recovery.confirm('one','session',verification);
+  assert.throws(()=>recovery.confirm('one','session',verification),{status:400});
+  assert.equal(recovery.status('one').maskedEmail,'t***@example.invalid');
+  assert.equal(recovery.status('one').verified,true);
+  await start('new@example.invalid');
+  const replacement=code();
+  db.exec('UPDATE recovery_pending SET expires=0');
+  assert.throws(()=>recovery.confirm('one','session',replacement),{status:400});
+  recovery.purge();
+  assert.equal(db.prepare('SELECT count(*) n FROM recovery_pending').get().n,0);
+  await recovery.forgot('player',throttle);
+  const expired=code();
+  assert.equal(messages.at(-1).to,email);
+  db.exec('UPDATE recovery_mail SET expires=0');
+  assert.equal(recovery.consume('one',expired),false);
+  await recovery.forgot('player',throttle);
+  const reset=code();
+  assert.match(reset,/^[A-F0-9]{16}$/);
+  const saved=recovery.generate('one');
+  await recovery.forgot('player',throttle);
+  const second=code();
+  assert.equal(recovery.consume('two',reset),false);
+  assert.equal(recovery.consume('one',reset.toLowerCase().match(/.{4}/g).join(' ')),true);
+  for(const value of [reset,second,saved])assert.equal(recovery.consume('one',value),false);
+  assert.equal(recovery.status('one').verified,true);
+  await recovery.forgot('player',throttle);
+  const before=code();
+  await start('changed@example.invalid');
+  recovery.confirm('one','session',code());
+  assert.equal(recovery.consume('one',before),false);
+  await recovery.forgot('player',throttle);
+  assert.equal(messages.at(-1).to,'changed@example.invalid');
+  recovery.remove('one');
+  assert.equal(recovery.consume('one',code()),false);
+  assert.equal(recovery.status('one').verified,false);
+  const failed=createRecovery(db,async()=>{throw Error('Delivery failure');});
+  await assert.rejects(failed.start('one','session',email,throttle)(),{status:503});
+  assert.equal(db.prepare('SELECT count(*) n FROM recovery_pending').get().n,0);
 });

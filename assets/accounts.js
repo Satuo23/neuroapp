@@ -1,5 +1,6 @@
 globalThis.NeuroforgeAccounts = (() => {
-  let membership;
+  let membership,recovery={};
+  const recoveryUI=()=>import("./account/recovery.js");
   let user=null, prefs={}, records=[], available=false, syncing, status="", lastWrite=0;
   const memoryQueue=new Map();
   const queuePrefix=()=> "nf.pending."+user.id+".";
@@ -69,7 +70,7 @@ globalThis.NeuroforgeAccounts = (() => {
     try{
       const state=await request("me");
       try{localStorage.setItem("nf.billing-mode",state.membership?.mode||"preview");}catch{}
-      membership=state.membership;available=true;user=state.user;
+      membership=state.membership;recovery=state.recovery||{};available=true;user=state.user;
       if(!user)return;
       prefs=state.prefs;records=state.sessions;
       lastWrite=Number(state.lastWrite)||0;
@@ -97,33 +98,21 @@ globalThis.NeuroforgeAccounts = (() => {
   }
   function privacy(){
     return `<section class="pilot-panel nf-privacy">
-      <div class="pilot-kicker">Account centre</div><h2>${user?"Recovery & privacy":"Account recovery"}</h2>
-      ${user?`<p>Generate a single-use code while you know your password. Store it in a password manager. A new code replaces the previous one.</p>
-       <form data-private="recovery">
-        <label>Current password<input type="password" required name="password" autocomplete="current-password"></label>
-        <button class="btn secondary">Generate recovery code</button>
-        <output role="status"></output></form>`:
-       `<details><summary>Forgot your password?</summary>
-        <p>Use the recovery code you saved from your account. Resetting signs out every device. A code must have been generated before you lost access.</p>
-        <form data-private="reset-password">
-          <label>Username<input maxlength="32" autocomplete="username" name="name" required></label>
-          <label>Single-use recovery code<input autocomplete="off" name="code" required></label>
-          <label>New password<input type="password" minlength="12" autocomplete="new-password" name="password" required></label>
-          <button class="btn primary">Reset password</button><output role="status"></output>
-        </form></details>`}
+      <div class="pilot-kicker">Account centre</div><h2>Privacy &amp; data</h2>
       <h3>Usage counts</h3>
       <p>We count visits, first flights, returns and Pro interest. This browser remembers what it counted. Only event names go to daily totals, without your account, answers or scores.</p>
       <label><input type="checkbox" data-no-pulse> Turn off usage counts on this browser</label>
       <small data-pulse-info role="status"></small>
       <h3>Your training data</h3>
       <p>Guests save sessions on this device. Signed-in players sync records, answers, written reflections and preferences to the Cereora server. A login cookie lasts up to 30 days. Unsynced changes can remain on this device until saved. Keep your exports private.</p>
+      <p>Adding a recovery email is optional. We store it for account verification and password recovery. You can remove it from your account.</p>
       <p>Stripe handles payment details when billing is enabled. The app stores billing references and plan status. Deleting training data does not remove payment records held by Stripe or earlier backups.</p>
       <div class="row-actions"><button class="btn secondary" data-export-account>Download ${user?"account":"guest"} data</button>
       <a href="#/membership" class="btn secondary">Membership</a></div>
       <p data-download-note role="status"></p>
       ${user?`<details><summary>Delete account</summary>
         <p>This permanently deletes your login, saved training and preferences from the active database. Guest sessions remain in this browser. Cancel any subscription and wait for it to end first.</p>
-        <form data-private="delete-account">
+        <form method="post" data-private="delete-account">
           <label>Type your username to confirm<input name="confirm" required autocomplete="off"></label>
           <label>Current password<input name="password" type="password" autocomplete="current-password" required></label>
           <button class="btn outline">Permanently delete account</button><output role="status"></output>
@@ -147,21 +136,19 @@ globalThis.NeuroforgeAccounts = (() => {
         }catch{box.checked=!box.checked;note.textContent="Cannot save this setting."}
       };
     }
-    for(const form of root.querySelectorAll("[data-private]"))form.onsubmit=async event=>{
+    const form=root.querySelector('[data-private="delete-account"]');
+    if(form)form.onsubmit=async event=>{
       event.preventDefault();
-      const kind=form.dataset.private,button=form.querySelector("button"),output=form.querySelector("output");
-      if(kind==="delete-account"&&!confirm("Permanently delete your account and all synced training?"))return;
+      const button=form.querySelector("button"),output=form.querySelector("output");
+      if(!confirm("Permanently delete your account and all synced training?"))return;
       button.disabled=true;output.textContent="";
       try{
         const value=Object.fromEntries(new FormData(form));
         if(user)value.owner=user.id;
-        const result=await request(kind,value);
+        await request("delete-account",value);
         form.reset();
-        if(kind==="delete-account"){
-          for(const [key] of pending()){memoryQueue.delete(key);try{localStorage.removeItem(key);}catch{}}
-          return reloadIdentity();
-        }
-        output.textContent=result.code?"Save this code now. It appears only once.\n"+result.code:"Password reset. Sign in above, then generate a new recovery code.";
+        for(const [key] of pending()){memoryQueue.delete(key);try{localStorage.removeItem(key);}catch{}}
+        reloadIdentity();
       }catch(err){output.textContent=err.message;}finally{button.disabled=false;}
     };
     const clear=root.querySelector("[data-clear-local]");
@@ -187,13 +174,15 @@ globalThis.NeuroforgeAccounts = (() => {
   }
   function view(esc,checkout=false){
     if(user)return `<section class="panel article account-panel"><h1>${esc(user.name)}</h1><p data-sync-status role="status">${esc(status)}</p>
-      <div class="row-actions"><button class="btn secondary" data-sync>Sync now</button><button class="btn secondary" data-import>Import guest progress from this device</button><button class="btn outline" data-logout>Sign out</button></div><p data-account-message role="status"></p></section>`;
-    return `<section class="panel article account-panel">${checkout?'<h2>Training account</h2><p>Sign in or create an account to link Pro to your progress.</p>':'<h1>Your training account</h1><p>Save your records and pick up training on another device.</p>'}
+      <div class="row-actions"><button class="btn secondary" data-sync>Sync now</button><button class="btn secondary" data-import>Import guest progress from this device</button><button class="btn outline" data-logout>Sign out</button></div><p data-account-message role="status"></p><div data-protect></div></section>`;
+    return `<section class="panel article account-panel"><div data-sign-in>${checkout?'<h2>Training account</h2><p>Sign in or create an account to link Pro to your progress.</p>':'<h1>Your training account</h1><p>Save your records and pick up training on another device.</p>'}
       <div class="row-actions"><button class="btn primary" data-auth-mode="login" aria-pressed="true">Sign in</button><button class="btn secondary" data-auth-mode="register" aria-pressed="false">Create account</button></div>
-      <form data-account-form><label class="field">Username<input name="username" autocapitalize="none" spellcheck="false" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_.\\-]{2,31}" required></label>
+      <form method="post" data-account-form><label class="field">Username<input name="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_.\\-]{2,31}" required></label>
       <label class="field">Password<input type="password" name="password" autocomplete="current-password" required></label><small data-account-tip></small>
       <button class="btn primary" type="submit">Sign in</button></form><p data-account-message role="status">${available?"":"The account service is unavailable. Guest training is available on this device."}</p>
-      ${checkout?'<a href="#/account">Need help signing in?</a>':'<a href="#/home">Continue as guest</a>'}</section>`;
+      <div class="recovery-links"><button type="button" data-forgot>Forgot password?</button>
+        ${checkout?"":'<a href="#/home">Continue as guest</a>'}</div></div>
+      <div data-recover hidden></div></section>`;
   }
   function connect(root,checkout=false){
     const message=root.querySelector("[data-account-message]");
@@ -202,20 +191,47 @@ globalThis.NeuroforgeAccounts = (() => {
     const form=root.querySelector("[data-account-form]");
     if(form){
       let mode="login";
+      const panel=form.closest(".account-panel"),forgot=panel.querySelector("[data-forgot]");
+      forgot.onclick=async()=>{
+        try{
+          const {recover}=await recoveryUI();
+          if(panel.isConnected)recover(panel,request,recovery);
+        }catch{message.textContent="Reconnect and reload to open password recovery.";}
+      };
+      if(!checkout&&location.hash==="#/account/recover")forgot.click();
       root.querySelectorAll("[data-auth-mode]").forEach(button=>button.onclick=()=>{
         mode=button.dataset.authMode;
         for(const b of root.querySelectorAll("[data-auth-mode]")){b.className="btn "+(b===button?"primary":"secondary");b.setAttribute("aria-pressed",String(b===button));}
         form.password.autocomplete=mode==="register"?"new-password":"current-password";
         form.password.minLength=mode==="register"?12:1;
-        form.querySelector("[data-account-tip]").textContent=mode==="register"?"Use 3–32 letters, numbers, dots, dashes or underscores for your username and at least 12 characters for your password. After signing up, open Training account to generate a recovery code.":"";
+        form.querySelector("[data-account-tip]").textContent=mode==="register"?"Use 3–32 letters, numbers, dots, dashes or underscores for your username and at least 12 characters for your password. You’ll get a private recovery code to save after signing up.":"";
         form.querySelector("button").textContent=button.textContent;message.textContent="";
       });
       form.onsubmit=async event=>{
         event.preventDefault();const button=form.querySelector("button");button.disabled=true;
-        try{await request(mode,{name:form.username.value,password:form.password.value});reloadIdentity();}
+        try{
+          const {code}=await request(mode,{name:form.username.value,password:form.password.value,setupRecovery:true});
+          form.password.value="";
+          if(code&&panel.isConnected){
+            try{
+              const {showCode}=await recoveryUI();
+              if(panel.isConnected)return showCode(panel,code,reloadIdentity);
+            }catch{
+              panel.replaceChildren();
+              const text=document.createElement("p"),done=document.createElement("button");
+              text.textContent="Save this one-time recovery code privately. "+code;
+              done.textContent="Continue";done.onclick=reloadIdentity;panel.append(text,done);return;
+            }
+          }
+          reloadIdentity();
+        }
         catch(error){message.textContent=error.message;button.disabled=false;}
       };
     }else{
+      const protect=root.querySelector("[data-protect]");
+      recoveryUI().then(({manage})=>{
+        if(protect.isConnected)manage(protect,request,user,recovery,state=>recovery=state);
+      }).catch(()=>protect.textContent="Reconnect and reload to manage recovery.");
       root.querySelector("[data-sync]").onclick=async()=>{if(await flush())location.reload();};
       root.querySelector("[data-import]").onclick=async()=>{
         try{
