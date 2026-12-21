@@ -44,8 +44,15 @@ adapt('assets/modules/app.js',[
   [/Reconnect to see membership options\./,'Reconnect to check your access.']
 ]);
 for (const file of files.filter(name=>name.endsWith('.js'))) {
-  const code=read(join(out,file));
+  const original=read(join(out,file));
+  const code=original.replaceAll("this browser","this app")
+    .replaceAll("Explore Pro","View access")
+    .replaceAll("Continue with Pro","View account access")
+    .replaceAll("or open Cereora in your browser","or check your device volume")
+    .replaceAll("Check browser storage.","Check device storage.");
+  if (original!==code) write(file,code);
   assert(!/checkout\.stripe\.com|billing\.stripe\.com|data-payment=|data-plan="(annual|monthly)"|data-interest=|serviceWorker\.register\(/.test(code),
     'Storefront or service worker found in '+file);
 }
+write('assets/modules/pricing.js','// No storefront in this edition.\n');
 console.log('Staged Android edition, with checkout and web installation disabled.');
