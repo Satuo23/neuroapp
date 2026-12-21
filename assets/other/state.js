@@ -1,4 +1,13 @@
 export const games=["duel","fusion","trial"];
+// Changing membership never overwrites the active opponent or earned endings.
+export function editTimeline(s,action,i,full){
+  if(!Number.isInteger(i)||i<0)return s;
+  if(action==="select"&&i<=(full?3:1))return {...s,path:i};
+  if(action!=="train"||!full||i>2||s.steps[i]>=10)return s;
+  const steps=s.steps.slice();
+  steps[i]++;
+  return {...s,steps,path:i+1};
+}
 export function complete(s,key,result){
   const i=games.indexOf(key);
   if(i<0)return s;

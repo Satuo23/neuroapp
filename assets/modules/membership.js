@@ -1,6 +1,6 @@
-import { activeGames, games,esc,dayKey,write } from "./data.js";
+import { activeGames,esc,dayKey,write } from "./data.js";
 import { icon } from "./icons.js";
-import { coreGames,inPlan,dailyRaces } from "./entitlements.js";
+import { inPlan,dailyRaces } from "./entitlements.js";
 const accounts=globalThis.NeuroforgeAccounts;
 export const access=()=>accounts?.membership||{mode:"preview",full:true};
 export const canPlay=id=>inPlan(id,access().full);
@@ -51,35 +51,5 @@ export function connectCoach(root,player,refresh,toast){
     if(!access().full)return;
     if(!write("plan",plan.map(r=>r.g.id))&&!accounts.user)return toast("Could not save your plan.");
     refresh();window.scrollTo(0,0);toast("New daily programme saved.");
-  };
-}
-export function plansView(part) {
-  const a=access(),preview=a.mode==="preview",test=a.mode==="test";
-  const headline=preview?"Explore Pro":a.full?"Your Pro plan":"Cereora Pro";
-  const items=[["Daily training","Included","Included"],["Games",coreGames.length+" core","All "+activeGames.length],["Ghost races","1 per day","Unlimited"],["Performance","Basic","Advanced"],["Training plans","Manual","Personalised"],["Worlds","5","5 + Vault"],["Trails","5","5 + Eclipse"]];
-  return `<div class="nf-plans"><section class="nf-mast">
-    <div class="pilot-kicker">${icon("star",14)} ${preview?"Open preview":test?"Stripe test mode":"Membership"}</div>
-    <h1>${headline}</h1><p>${preview?`All ${activeGames.length} games and Pro features are open during this preview. No payment or subscription is required.`:a.full?"Your full arcade, the Celestial Vault and personalised plans are open.":"Train for free, or unlock the full arcade and the Celestial Vault. Review the recurring price and renewal terms in Stripe before paying."}</p>
-    ${test?"<p>Test payments only. No real charges.</p>":""}
-    ${part==="success"&&!a.full?'<p role="status">Awaiting confirmation from Stripe. Refresh after your payment is confirmed.</p>':part==="cancel"?'<p>Checkout closed. Your plan is unchanged.</p>':""}
-    <div class="row-actions">${preview?'<a class="btn primary" href="#/universe/5">Enter the Celestial Vault</a>':!accounts.user?'<a class="btn primary" href="#/account">Sign in to upgrade</a>':
-    a.manage?'<button class="btn primary" data-payment="portal">Manage subscription</button>':'<button class="btn primary" data-payment="checkout">Review plan on Stripe</button>'}
-    <a class="btn secondary" href="#/programme">Daily programme</a></div><small role="status" data-pay-status></small>
-    </section>
-    <section class="pilot-panel"><h2>${preview?"Planned access":"Compare plans"}</h2><table><thead><tr><th>Features</th><th>Free</th><th>Pro</th></tr></thead>
-    <tbody>${items.map(row=>"<tr>"+row.map(v=>"<td>"+v+"</td>").join("")+"</tr>").join("")}</tbody></table>
-    <details><summary>Which games are free?</summary><p>${coreGames.map(id=>esc(games[id-1].name)).join(" · ")}</p></details>
-    <a href="#/account" class="pilot-more">Training account &amp; privacy ${icon("arrow",16)}</a></section></div>`;
-}
-export function connectPayment(root){
-  const btn=root.querySelector("[data-payment]");
-  if(!btn)return;
-  btn.onclick=async()=>{
-    btn.disabled=true;
-    try{
-      const {url}=await accounts.request(btn.dataset.payment,{owner:accounts.user.id});
-      if(!["https://checkout.stripe.com","https://billing.stripe.com"].includes(new URL(url).origin))throw Error("Invalid billing link.");
-      location.assign(url);
-    }catch(err){btn.disabled=false;root.querySelector("[data-pay-status]").textContent=err.message;}
   };
 }

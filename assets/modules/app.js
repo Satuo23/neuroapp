@@ -8,7 +8,7 @@ import {victory,connectVictory} from "./victory.js";
 import {campaignResult,courses} from "./campaign.js";
 import {caseInfo,caseEnding} from "./cases.js";
 import { universeLink,universeView,connectUniverse,expeditionReport } from "./universe.js";
-import { access,canPlay,canRace,plansView,connectPayment,coachPanel,connectCoach } from "./membership.js";
+import { access,canPlay,canRace,coachPanel,connectCoach } from "./membership.js";
 import { availablePlan, isActiveGame } from "./entitlements.js";
 import { comparisonPanel, connectTrends, trendGroups } from "./trends.js";
 import { badges, career, styleFor } from "./career.js";
@@ -67,7 +67,7 @@ const navGroups = [
       ["assessment", "Assessment Centre", "assessment"],
       ["library", "Knowledge Library", "book"],
       ["history", "Training History", "history"],
-      ["membership","Membership","layers"],
+      ["membership","Cereora Pro","star"],
     ],
   ],
 ];
@@ -207,6 +207,7 @@ function showMultiplayer() {
   stage.scrollIntoView({block:"start"});
   stage.querySelector("h2").focus({preventScroll:true});
 }
+const countEvent=event=>import("./pulse.js").then(m=>m.pulse(event)).catch(()=>{});
 function dashboard() {
   const workspace = globalThis.NeuroforgeWorkspace;
   const context = { read, write, games, activeGames, labs, plan: activePlan(), all:history(), progress, icon, esc, art: NFassets };
@@ -215,11 +216,19 @@ function dashboard() {
   context.finish = styleFor(settings.finish,player.level).id;
   context.mastery = player.gamesPlayed;
   homeExtras(context,player,fleet(player));
+  context.first=route==="home"&&!context.all.length&&!context.resume;
+  countEvent("visit");
+  if(context.first)countEvent("first");
+  context.offer=access().mode==="preview"?"Preview Pro":!access().full?"Explore Pro":"";
   context.duels=multiplayer();
   shell(workspace.render(context), route==="multiplayer" ? "Multiplayer" : "Cognitive Lab", "home");
   workspace.connect(root, context);
   connectMultiplayer(root);
   if(route==="multiplayer") showMultiplayer();
+  if(route==="home/games"){
+    root.querySelector('[data-shelf="games"]').focus({preventScroll:true});
+    root.querySelector(".arc-library").scrollIntoView();
+  }
 }
 function profile(part) {
   const player=career(history());
@@ -1004,9 +1013,19 @@ function missing() {
     "Page unavailable",
   );
 }
-function membership(part) {
-  shell(plansView(part),"Membership","membership");
-  connectPayment(root);
+async function membership(part) {
+  const ctrl=new AbortController();
+  stopEvent=()=>ctrl.abort();
+  shell('<p role="status">Loading Cereora Pro…</p>',"Membership","membership");
+  try{
+    const [plans]=await Promise.all([import("./plans.js"),loadGameStyle("other/plans.css")]);
+    if(ctrl.signal.aborted)return;
+    shell(plans.plansView(part),"Membership","membership");
+    plans.connectPayment(root);
+    if(route.split("/")[0]==="membership"&&!part)countEvent("pro");
+  }catch{
+    if(!ctrl.signal.aborted)shell('<p>Reconnect to see membership options.</p>'+link("home","Return home"),"Membership","membership");
+  }
 }
 let stopEvent, eventCSS;
 const duelStyles=new Map();
@@ -1020,7 +1039,7 @@ for(const [id,key,name] of tapes)if(key!=="alien")
   encounters[id]={path:"omega/"+id,name,classic:"Classic "+games[id-1].name,load:omega};
 encounters.other={name:"The Other You",classic:"Omega",load:()=>import("../other/game.js")};
 async function openEncounter(id){
-  if(id>0&&!canPlay(id))return membership();
+  if(id>0&&id!==20&&!canPlay(id))return membership();
   const edition=encounters[id];
   const ctrl=new AbortController(),{signal}=ctrl;
   stopEvent=()=>ctrl.abort();
@@ -1441,7 +1460,8 @@ document.addEventListener("click", async (e) => {
       return;
     }
     const reward=a.hasAttribute("data-fly");
-    const opt = race ? raceOptions(source,settings.colours) : reward ? {mode:"Visual",variant:""} : trainingOptions(id);
+    const first=id===16 && a.hasAttribute("data-first");
+    const opt = race ? raceOptions(source,settings.colours) : reward||first ? {mode:"Visual",variant:""} : trainingOptions(id);
     if (!opt) {toast("This run is unavailable for the current settings.");return;}
     opt.quick = race || a.hasAttribute("data-quick");
     if(id===28) opt.parallax=parallax;
@@ -1501,6 +1521,7 @@ document.addEventListener("click", async (e) => {
           write("assessment", null);
         }
         result = s;
+        if(first&&s.completed===true)countEvent("finish");
         justFinished = s.id;
         const ok = write("sessions", [s, ...history()]);
         location.hash = "/result/" + s.id;
@@ -1509,7 +1530,7 @@ document.addEventListener("click", async (e) => {
             "Browser storage is full. This result is available for this visit.",
           );
       },
-      () => race || reward ? render() : intro(id),
+      () => race || reward || first ? render() : intro(id),
     );
   }
 });

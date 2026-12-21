@@ -14,22 +14,24 @@ const go=(key,text)=>btn(key,text+icon("arrow",20),"mm-go");
 const label=text=>`<div class="mm-tag">${text}</div>`;
 const caption=(s,level)=>label(`Level ${num(level)} &nbsp; / &nbsp; ${s.title}`);
 const rate=(n,d)=>d?Math.round(100*n/d)+"%":"—";
-function path(save,level,archive=false){
+function path(save,level,archive=false,full=true){
   return `<div class="mm-track" aria-label="Levels">${stages.map((s,i)=>{
-    const locked=i>=save.cleared+(archive?0:1),done=i<save.cleared;
+    const locked=(!full&&i>0)||i>=save.cleared+(archive?0:1),done=i<save.cleared;
     return btn("level",`<i>${locked?icon("lock",15):done?icon("check",19):num(i+1)}</i><span>${archive?s.name:s.title}</span>`,"",
       `data-level="${i+1}" style="--beam:${s.color}" aria-label="Level ${i+1}, ${s.title}${locked?", locked":""}" aria-pressed="${i+1===level}" ${locked?"disabled":""}`);
   }).join("")}</div>`;
 }
-export function home(save,level){
+export function home(save,level,full=true,checkpoint=0){
   const s=stages[level-1],resume=save.run?.level===level;
   const action=resume?`Resume · ${save.run.events.length}/6`:level<=save.cleared?"Replay level":level===1?"Start encounter":"Start level "+num(level);
-  return `${label("Neural Scanner")}<h1>The <strong>Mimic</strong></h1>
+  return `${label(full?"Neural Scanner":"Free encounter · Level 01")}<h1>The <strong>Mimic</strong></h1>
     <p class="mm-story">${level===1?"An alien mind is learning from your mistakes. Find the exact pattern before it learns to fool you.":s.line}</p>
-    ${path(save,level)}
+    ${path(save,level,false,full)}
+    ${checkpoint?`<small>Level ${num(checkpoint)} checkpoint preserved. You can resume this replay during this visit.</small>`:""}
     ${go("start",action)}
     <div class="mm-secondary">${btn("profile",icon("bars",17)+"Fingerprint")}${btn("archive",icon("atom",17)+"Specimens · "+save.cleared+"/5")}</div>
-    <a class="mm-classic" href="#/exercise/20/classic">Classic Scanner ${icon("arrow",15)}</a>`;
+    ${full?`<a class="mm-classic" href="#/exercise/20/classic">Classic Scanner ${icon("arrow",15)}</a>`:
+      '<a class="mm-classic" href="#/membership">Levels 02–05 and Classic Scanner · Explore Pro →</a>'}`;
 }
 export function archive(save,level){
   const s=stages[level-1],done=save.cleared;
@@ -109,7 +111,7 @@ export function verdict(scan,report){
     <p class="mm-trace">${scan.boss?`Boss hits &nbsp; ${strikes} · Need 2`:report.events.filter(e=>e[3]===e[4]).length+" correct in this encounter"}</p>
     ${go("next",done?won?(scan.level===5?"Decrypt Bay 07":"Collect specimen"):"View result":scan.turn===2?"Contact boss":"Next scan")}`;
 }
-export function ending(scan,report){
+export function ending(scan,report,full=true){
   const {won,energy,events,strikes}=report,level=scan.level,s=stages[level-1],final=level===5&&won;
   return `${label(final?"Transmission 07 · Authenticated":won?"Specimen decoded":"Connection lost")}
     <h2>${final?"Bay 07 is open":won?s.name:energy?"The signal escaped":"Out of energy"}</h2>
@@ -117,7 +119,8 @@ export function ending(scan,report){
       won?s.name+" is alive in your Neural Reactor. The next organism has picked up its call.":
       energy?"The boss needs two correct calls. Your earlier discoveries are safe.":"Save some energy for the boss. You can try this level again."}</p>
     <p class="mm-trace">${events.filter(e=>e[3]===e[4]).length}/${events.length} correct &nbsp; · &nbsp; ${strikes} boss hits &nbsp; · &nbsp; ${energy} energy</p>
-    ${final?`<a class="mm-go" href="#/hangar/omega">Enter Bay 07 ${icon("arrow",20)}</a>`:go("start",won?"Next · "+stages[level].title:"Retry level")}
+    ${won&&!full?'<a class="mm-go" href="#/membership">Continue with Pro</a>'+btn("start","Replay level 01","mm-alt"):
+      final?`<a class="mm-go" href="#/hangar/omega">Enter Bay 07 ${icon("arrow",20)}</a>`:go("start",won?"Next · "+stages[level].title:"Retry level")}
     <div class="mm-secondary">${btn("profile","Fingerprint") }${btn("menu","Level select")}</div>
     ${won?'<a class="mm-classic" href="#/hangar/reactor">Visit the Neural Reactor ↗</a>':""}`;
 }

@@ -3,7 +3,8 @@ import {icon} from "../modules/icons.js";
 import * as state from "../modules/frontier-state.js";
 import {memoryKey,tapes} from "../omega/catalog.js";
 import {profileFor,simulate,reply} from "./model.js";
-import {choose,restore,trained,complete,ready,games} from "./state.js";
+import {choose,restore,trained,complete,ready,games,editTimeline} from "./state.js";
+import {access} from "../modules/membership.js";
 import {create as software} from "./software.js";
 const {adventure}=state.newSave.other?state:await import("../modules/frontier-state.js?launch=other");
 const pct=n=>n==null?"—":Math.round(n*100)+"%";
@@ -108,7 +109,7 @@ export async function enter(root,signal,route,style){
     show("home",tag("The Omega Paradox  /  Stage 02")+
       '<h1>The Other <em>You</em></h1>'+
       '<p>'+(profile.n?esc(profile.style)+" · "+profile.n+" scored decision"+(profile.n===1?"":"s")+". "+(profile.uncertain?"Early estimate. Play to refine it.":"Your double changes as you play."):"Meet a starter double. Finish a duel or training game to give it your playing style.")+'</p>'+
-      '<div class="oy-menu">'+[["brain","Living brain","atom","7 regions"],["paths","Timelines","network",save.path?paths[save.path-1]:"3 futures"],["talk","Talk","waves","Ask your echo"]].map(([k,t,g,l])=>btn(k,icon(g,21)+"<strong>"+t+"</strong><small>"+l+"</small>","oy-tile")).join("")+'</div>'+
+      '<div class="oy-menu">'+[["brain","Living brain","atom","7 regions"],["paths","Timelines","network",save.path?paths[save.path-1]:access().full?"3 futures":"Try Instinct"],["talk","Talk","waves","Ask your echo"]].map(([k,t,g,l])=>btn(k,icon(g,21)+"<strong>"+t+"</strong><small>"+l+"</small>","oy-tile")).join("")+'</div>'+
       '<div class="oy-games">'+games.map((g,i)=>btn(g,icon(glyphs[i],22)+'<span><strong>'+titles[i]+'</strong><small>'+["Face your past self","Pilot together","Sora’s identity test"][i]+'</small></span>'+(save.wins[i]?"<b>✓ "+save.wins[i]+"</b>":"")+icon("chev",17),"oy-game")).join("")+'</div>'+
       btn("memory",icon(ready(save,count)?"star":"lock",16)+" "+label,"oy-go"));
   }
@@ -124,6 +125,20 @@ export async function enter(root,signal,route,style){
     $(".oy-id").textContent=a.name+"  /  "+(a.n?pct(a.accuracy):"No data");
   }
   function timelines(){
+    const {full,mode}=access();
+    const sample=mode==="preview"&&route!=="other/timelines"&&save.path<2&&!save.steps.some(Boolean);
+    if(!full||sample){
+      const opponent=simulate(profile,"instinct",trained(save,0));
+      show("paths",tag(sample?"Parallel timelines · Preview":"Parallel timelines · Free")+"<h2>Meet Instinct</h2>"+
+        "<p>What if you reacted faster? Try this simulated rival, then compare it with your original double.</p>"+
+        '<div class="oy-note">'+line("Projected accuracy",pct(opponent.accuracy))+line("Response time",Math.round(opponent.rt)+" ms")+"</div>"+
+        '<div class="oy-options">'+["Original","Instinct"].map((name,i)=>btn("select",name,"oy-alt",`data-i="${i}" aria-pressed="${save.path===i}"`)).join("")+"</div>"+
+        go("duel","Duel "+["Original","Instinct","Precision","Harmony"][save.path])+
+        (save.path>1?"<small>Your selected rival is saved. Switching away requires Pro to select it again.</small>":"")+
+        '<div class="oy-note"><h3>Train your rivals</h3><p>Unlock Precision and Harmony with Pro. Train all three rivals and see how their speed and accuracy change.</p></div>'+
+        '<a href="#/membership" class="oy-alt">'+(sample?"Preview Pro for free":"Explore Pro")+'</a>'+back());
+      return;
+    }
     const rows=paths.map((path,i)=>{
       const n=trained(save,i),p=simulate(profile,path,n);
       return `<div class="oy-path" style="--path:${colours[i+1]}">${btn("select","<strong>"+["Instinct","Precision","Harmony"][i]+"</strong><small>"+[ "Faster calls","More care","Balance"][i]+"</small>","oy-select",`data-i="${i+1}" aria-pressed="${save.path===i+1}"`)}
@@ -209,8 +224,12 @@ export async function enter(root,signal,route,style){
       case "brain":brain();break;
       case "region":region=i;brain();break;
       case "paths":timelines();break;
-      case "train":{const steps=save.steps.slice();steps[i]=Math.min(10,steps[i]+1);sync({...save,steps,path:i+1});timelines();pulse=1;break}
-      case "select":sync({...save,path:i});timelines();break;
+      case "train":
+      case "select":{
+        const next=editTimeline(save,k,i,access().full);
+        if(next!==save){sync(next);pulse=1}
+        timelines();break
+      }
       case "talk":talk();break;
       case "ask":talk(b.textContent);break;
       case "voice":speak=!speak;talk();break;
@@ -224,5 +243,6 @@ export async function enter(root,signal,route,style){
   on(document,"visibilitychange",()=>{if(document.hidden&&games.includes(screen)&&!dialog.open)info()});
   on(window,"keydown",e=>{if(e.key==="Escape"&&!dialog.open){e.preventDefault();if(games.includes(screen))info();else home()}});
   signal.addEventListener("abort",()=>{view?.abort();cancelAnimationFrame(frame);renderer?.dispose();ctx?.close().catch(()=>{});if(speak)window.speechSynthesis?.cancel();if(dialog.open)dialog.close()},{once:true});
-  home();frame=requestAnimationFrame(draw);
+  if(route==="other/timelines")timelines();else home();
+  frame=requestAnimationFrame(draw);
 }

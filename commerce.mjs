@@ -1,4 +1,5 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
+import {launchPricing} from './assets/modules/pricing.js';
 
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
 const stamp=()=>Math.floor(Date.now()/1000);
@@ -14,11 +15,14 @@ export function signedEvent(raw,header,secret,now=stamp()){
 
 export function createBilling(db,origin,env=process.env,send=fetch){
   const mode=env.NF_BILLING_MODE||'preview';
-  const key=env.STRIPE_SECRET_KEY,secret=env.STRIPE_WEBHOOK_SECRET,price=env.STRIPE_PRICE_ID;
+  const key=env.STRIPE_SECRET_KEY,secret=env.STRIPE_WEBHOOK_SECRET;
+  const monthly=env.STRIPE_PRICE_ID,annual=env.STRIPE_ANNUAL_PRICE_ID||null;
   const live=mode==='live';
   if(!['preview','test','live'].includes(mode))throw Error('Unknown billing mode.');
-  if(mode!=='preview' && (!key?.startsWith('sk_'+mode+'_')|| !secret?.startsWith('whsec_')||!/^price_\w+$/.test(price||'') || (live && !origin.startsWith('https://'))))
+  if(mode!=='preview' && (!key?.startsWith('sk_'+mode+'_')|| !secret?.startsWith('whsec_')||!/^price_\w+$/.test(monthly||'') || (live && !origin.startsWith('https://'))))
     throw Error('Set Stripe credentials and a recurring price for the selected billing mode.');
+  if(mode!=='preview' && annual && (annual===monthly || !/^price_\w+$/.test(annual)))
+    throw Error('Set a distinct Stripe annual price or leave it unset.');
   db.exec(`CREATE TABLE IF NOT EXISTS customers(owner TEXT,mode TEXT,customer TEXT UNIQUE,PRIMARY KEY(owner,mode),FOREIGN KEY(owner) REFERENCES users(id) ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS subscriptions(id TEXT PRIMARY KEY,customer TEXT,status TEXT,until INTEGER,price TEXT,updated INTEGER,FOREIGN KEY(customer) REFERENCES customers(customer) ON DELETE CASCADE);
     CREATE TABLE IF NOT EXISTS stripe_events(id TEXT PRIMARY KEY,created INTEGER);`);
@@ -26,9 +30,9 @@ export function createBilling(db,origin,env=process.env,send=fetch){
   function membership(owner){
     if(mode==='preview')return {mode,full:true,manage:false};
     const customer=owner && customerFor(owner);
-    const active=customer && db.prepare("SELECT 1 FROM subscriptions WHERE customer=? AND price=? AND status IN ('active','trialing') AND until>?").get(customer,price,stamp());
+    const active=customer && db.prepare("SELECT 1 FROM subscriptions WHERE customer=? AND price IN (?,?) AND status IN ('active','trialing') AND until>?").get(customer,monthly,annual,stamp());
     const manage=customer && db.prepare("SELECT 1 FROM subscriptions WHERE customer=? AND status NOT IN ('canceled','incomplete_expired')").get(customer);
-    return {mode,full:!!active,manage:!!manage};
+    return {mode,full:!!active,manage:!!manage,annualAvailable:!!annual};
   }
   async function stripe(path,params,idempotency){
     const reply=await send('https://api.stripe.com/v1/'+path,{
@@ -46,7 +50,7 @@ export function createBilling(db,origin,env=process.env,send=fetch){
     busy.add(owner);
     try{return await action();}finally{busy.delete(owner);}
   }
-  async function payment(owner,kind){
+  async function payment(owner,kind,plan='monthly'){
     if(mode==='preview')fail(409,'Payments are off during preview.');
     let customer=customerFor(owner);
     const back=origin+'/#/membership';
@@ -55,7 +59,17 @@ export function createBilling(db,origin,env=process.env,send=fetch){
       const {url}=await stripe('billing_portal/sessions',{customer,return_url:back});
       return {url};
     }
+    if(kind!=='checkout'||(plan!=='monthly' && plan!=='annual'))fail(400,'Choose a monthly or annual plan.');
+    const price=plan==='annual'?annual:monthly;
+    if(!price)fail(409,'The annual plan is unavailable.');
     if(membership(owner).manage)fail(409,'Manage your existing subscription instead.');
+    // Check the server-selected price before creating a customer or reusing a session.
+    const offer=await stripe('prices/'+price);
+    if(offer.id!==price || offer.active!==true || offer.livemode!==live ||
+       offer.currency!=='aud' || offer.unit_amount!==launchPricing[plan] ||
+       offer.type!=='recurring' || offer.recurring?.interval!==(plan==='annual'?'year':'month') ||
+       offer.recurring.interval_count!==1 || offer.recurring.usage_type!=='licensed' || offer.transform_quantity)
+      fail(409,'The checkout price does not match the advertised plan. Please try again later.');
     if(!customer){
       const created=await stripe('customers',{'metadata[account]':owner},'customer-'+mode+'-'+owner);
       db.prepare('INSERT OR IGNORE INTO customers VALUES(?,?,?)').run(owner,mode,created.id);
@@ -92,14 +106,14 @@ export function createBilling(db,origin,env=process.env,send=fetch){
     // Re-read Stripe's current state so delayed or out-of-order events cannot re-enable a cancelled plan.
     const sub=await stripe('subscriptions/'+id);
     if(sub.customer!==obj.customer || sub.id!==id || sub.livemode!==live || sub.metadata?.account!==owner)return;
-    const item=sub.items?.data?.find(item=>item.price?.id===price);
+    const item=sub.items?.data?.find(item=>item.price?.id===monthly || (annual && item.price?.id===annual));
     const until=Number(item?.current_period_end??sub.current_period_end??0);
     db.exec('BEGIN IMMEDIATE');
     try{
       db.prepare(`INSERT INTO subscriptions VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
         status=excluded.status,until=excluded.until,price=excluded.price,updated=excluded.updated
         WHERE excluded.customer=subscriptions.customer AND excluded.updated>=subscriptions.updated`)
-        .run(id,obj.customer,sub.status,Number.isSafeInteger(until)?until:0,item?price:'',event.created);
+        .run(id,obj.customer,sub.status,Number.isSafeInteger(until)?until:0,item?.price.id||'',event.created);
       db.prepare('INSERT OR IGNORE INTO stripe_events VALUES(?,?)').run(event.id,event.created);
       db.prepare('DELETE FROM stripe_events WHERE created<?').run(stamp()-2592000);
       db.exec('COMMIT');
@@ -123,5 +137,5 @@ export function createBilling(db,origin,env=process.env,send=fetch){
       erase();
     });
   }
-  return {membership,payment:(owner,kind)=>exclusive(owner,()=>payment(owner,kind)),webhook,removeAccount};
+  return {membership,payment:(owner,kind,plan)=>exclusive(owner,()=>payment(owner,kind,plan)),webhook,removeAccount};
 }

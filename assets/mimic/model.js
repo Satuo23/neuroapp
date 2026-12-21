@@ -15,8 +15,17 @@ const median=a=>{
   const b=a.slice().sort((x,y)=>x-y),n=b.length;
   return n?Math.round((b[Math.floor(n/2)]+b[Math.floor((n-1)/2)])/2):null;
 };
-export function start(save,level,seed,id){
-  if(!Number.isInteger(level)||level<1||level>Math.min(5,save.cleared+1))return save;
+// A later checkpoint needs its original decision history to reconstruct its next scan.
+export function replayState(saved,full){
+  const held=!full&&saved.run?.level>1;
+  return {
+    checkpoint:held?saved.run.level:0,
+    initial:held?{...saved,run:null}:saved,
+    persist:next=>held?{...saved,best:next.best}:next
+  };
+}
+export function start(save,level,seed,id,full=true){
+  if(!Number.isInteger(level)||level<1||level>Math.min(full?5:1,save.cleared+1))return save;
   return {...save,run:{level,id,seed,ms:0,energy:5,events:[],lens:0}};
 }
 const right=e=>e[3]===e[4];

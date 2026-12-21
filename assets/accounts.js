@@ -111,6 +111,10 @@ globalThis.NeuroforgeAccounts = (() => {
           <label>New password<input type="password" minlength="12" autocomplete="new-password" name="password" required></label>
           <button class="btn primary">Reset password</button><output role="status"></output>
         </form></details>`}
+      <h3>Usage counts</h3>
+      <p>We count visits, first flights, returns and Pro interest. This browser remembers what it counted. Only event names go to daily totals, without your account, answers or scores.</p>
+      <label><input type="checkbox" data-no-pulse> Turn off usage counts on this browser</label>
+      <small data-pulse-info role="status"></small>
       <h3>Your training data</h3>
       <p>Guests save sessions on this device. Signed-in players sync records, answers, written reflections and preferences to the Cereora server. A login cookie lasts up to 30 days. Unsynced changes can remain on this device until saved. Keep your exports private.</p>
       <p>Stripe handles payment details when billing is enabled. The app stores billing references and plan status. Deleting training data does not remove payment records held by Stripe or earlier backups.</p>
@@ -126,8 +130,23 @@ globalThis.NeuroforgeAccounts = (() => {
         </form></details>`:'<details><summary>Clear guest data</summary><p>Remove guest history and preferences from this browser.</p><button class="btn outline" data-clear-local>Clear guest training</button></details>'}
       </section>`;
   }
-  const guestKeys=["other","omega9","omega15","omega27","omega10","omega13","omega23","mimic","alien","mine","heist","prix","gauntlet","circuit","revenge","transmission","sessions","settings","plan","savedGames","assessment","vocabulary","acceptedWords"];
+  const guestKeys=["firstFlight","other","omega9","omega15","omega27","omega10","omega13","omega23","mimic","alien","mine","heist","prix","gauntlet","circuit","revenge","transmission","sessions","settings","plan","savedGames","assessment","vocabulary","acceptedWords"];
   function connectPrivacy(root,reloadIdentity){
+    const box=root.querySelector("[data-no-pulse]");
+    if(box){
+      const note=root.querySelector("[data-pulse-info]");
+      const privacy=!!navigator.globalPrivacyControl||navigator.doNotTrack==="1"||globalThis.doNotTrack==="1";
+      try{
+        box.checked=privacy||localStorage.getItem("nf.noPulse")==="1";
+        if(privacy){box.disabled=true;note.textContent="Disabled by browser privacy settings."}
+      }catch{box.disabled=box.checked=true}
+      box.onchange=()=>{
+        try{
+          localStorage.setItem("nf.noPulse",box.checked?"1":"0");
+          note.textContent=box.checked?"Usage counts are off.":"Usage counts are on.";
+        }catch{box.checked=!box.checked;note.textContent="Cannot save this setting."}
+      };
+    }
     for(const form of root.querySelectorAll("[data-private]"))form.onsubmit=async event=>{
       event.preventDefault();
       const kind=form.dataset.private,button=form.querySelector("button"),output=form.querySelector("output");

@@ -230,6 +230,7 @@ export function victory(s,player,plan,metrics,raceReady,fresh,collection){
     <a class="vx-progress" href="#/profile" aria-label="Level ${a.level}, ${a.xp} total XP"><span>${newLevel?"Level up · ":""}Lv ${a.level}</span>
       <i><b data-initial="${a.xp-a.gain}" data-final="${a.xp}" style="width:${a.xp%xpStep/xpStep*100}%"></b></i><span>${a.xp%xpStep}/${xpStep}</span></a>
     <div class="vx-actions">
+    ${fresh&&player.runs.length===1&&s.game===16?'<a href="#/other">Meet your double →</a>':""}
     ${canPlay(s.game)?`<a href="#/exercise/${s.game}">${icon("play",14)} Play again</a>`:""}
     ${race?`<span class="pace-callout">${raceButton(s)}</span>`:""}
     ${reveal}</div></section>${stageRecap(s)}${unlock&&options.story?`<button class="ft-flight" type="button" data-start="16" data-quick data-fly="${acquired}">${sprite(acquired+4)} ${ships[acquired].name} unlocked · Fly now ${icon("arrow",16)}</button>`:""}

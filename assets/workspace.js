@@ -98,7 +98,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     [32, "Read the clues and uncover the story behind the headlines."],
     [29, "Power the reactor with synonyms, opposites, and words in context."]
   ];
-  function render({games, activeGames=games, plan, all, progress, icon, esc, finish, resume, extra, events, duels=""}) {
+  function render({games, activeGames=games, plan, all, progress, icon, esc, finish, resume, extra, events, duels="",first,offer}) {
     const other=`<a class="arc-other" href="#/other">
       <img src="./assets/other/portrait.webp" width="48" height="48" alt="">
       <span><b>The Other You</b>Meet your digital double</span>
@@ -108,9 +108,9 @@ globalThis.NeuroforgeWorkspace = (() => {
     ).join("");
     return `<div data-finish="${finish}" class="arc-hub studio-home ${resume?"ft-continuing":""} ${all.length?"returning":""}">
       <h1 class="sr-only">Cereora Cognitive Lab</h1>
-      ${other}
+      ${first?"":other}
       <div class="studio-lead">
-        <section class="studio-feature" aria-label="Featured games" aria-roledescription="carousel">
+        <section class="studio-feature" ${first?'aria-label="First game"':'aria-label="Featured games" aria-roledescription="carousel"'}>
           <div class="arc-spot">
             <div class="arc-spot-content" aria-live="polite" aria-atomic="true"></div>
             <div class="feature-picker" role="group" aria-label="Select a featured game">
@@ -120,10 +120,11 @@ globalThis.NeuroforgeWorkspace = (() => {
             </div>
           </div>
         </section>
-        <section class="studio-programme" aria-label="Daily programme">
-          ${progress.programme(all,plan,games,icon,true)}
-        </section>
+        ${first?"":`<section class="studio-programme" aria-label="Daily programme">
+          ${progress.programme(all,plan,games,icon,true)}</section>`}
       </div>
+      ${first?other:""}
+      ${offer?`<a class="arc-offer" href="#/membership">${icon("star",15)} ${esc(offer)} ${icon("chev",14)}</a>`:""}
       ${resume}
       ${duels}
       <section class="arc-library" aria-label="Browse games and events">
@@ -156,7 +157,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     const text=[game.name,game.edition,game.ability,lab.name,...game.modes].join(" ").toLowerCase();
     return words.every(w=>text.includes(w));
   }
-  function connect(root,{canPlay,mastery,games,activeGames=games,labs,icon,esc,art,read,write,all,progress}) {
+  function connect(root,{canPlay,mastery,games,activeGames=games,labs,icon,esc,art,read,write,all,progress,first}) {
     const $ = selector=>root.querySelector(selector);
     progress.celebrate(root);
     const batch=8;
@@ -171,7 +172,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       const stored=write("savedGames",[...saved]);
       update();
       const hero=$("[data-hero-save]");
-      if(Number(hero.dataset.heroSave)===id) setBookmark(hero, games[id-1]);
+      if(hero && Number(hero.dataset.heroSave)===id) setBookmark(hero, games[id-1]);
       $("[data-arc-status]").textContent=stored ? (saved.has(id)?"Game saved.":"Game removed from saved games.") : "Saved collection updated for this visit.";
     }
     function setBookmark(el,g) {
@@ -187,6 +188,14 @@ globalThis.NeuroforgeWorkspace = (() => {
       const poster=id===16?"./assets/raceway/silver.webp":cover(g,art);
       spot.dataset.poster=id;
       spot.style.setProperty("--scene",`url("${new URL(poster,document.baseURI).href}")`);
+      if(first){
+        $(".feature-picker").hidden=true;
+        $(".arc-spot-content").innerHTML=`<div class="arc-caption"><span class="arc-feature-tag">First flight · Free · No sign-up</span>
+          <h2>Lightspeed</h2><p>Test your reflexes in ten launches. Tap or press Space when HOLD changes to LAUNCH. Your results shape your digital double.</p>
+          <div class="arc-hero-actions"><button class="arc-play" data-start="16" data-first data-quick>${icon("play",16)} Play free</button>
+          <a href="#/home/games">Browse games</a></div></div>`;
+        return;
+      }
       $(".arc-spot-content").innerHTML=`<div class="arc-caption"><span class="arc-feature-tag">${icon("star",16)} Featured game</span><h2>${esc(g.name)}</h2><p>${blurb}</p>
         <div class="arc-hero-actions"><a class="arc-play" href="#/exercise/${id}">${icon("play",17)} Play game</a>
           <button data-hero-save="${id}">${icon("bookmark",19)}</button><span>${icon("clock",15)} ${g.minutes} min</span>
@@ -206,7 +215,7 @@ globalThis.NeuroforgeWorkspace = (() => {
     };
     let touch;
     spot.addEventListener("touchstart",e=>{
-      touch=e.touches.length===1&&!e.target.closest("button,a") ? e.touches[0] : null;
+      touch=!first&&e.touches.length===1&&!e.target.closest("button,a") ? e.touches[0] : null;
     },{passive:true});
     spot.addEventListener("touchend",e=>{
       if(!touch)return;
@@ -245,7 +254,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       grid.innerHTML=matches.slice(0,limit).map(g=>{
         return `<article data-tier="${mastery.get(g.id)?.tier||0}" class="arc-game card-type-${g.lab}">
         <a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}${g.edition?" · "+esc(g.edition):""}"><div class="arc-cover"><img class="ft-cover" alt="" src="./assets/sleeves/${g.id}.webp" loading="lazy" decoding="async">${engraving(mastery.get(g.id)?.tier)}</div>
-        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${g.minutes} min</span></div><h3>${esc(g.name)}</h3><p>${esc(g.edition || g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${canPlay(g.id)?icon("play",18):"Pro"}</span></a>
+        <div class="arc-game-info"><div class="arc-meta"><span class="arc-category">${icon(labs[g.lab].icon,14)}${categories[g.lab]}</span><span class="arc-duration">${g.minutes} min</span></div><h3>${esc(g.name)}</h3><p>${esc(g.edition || g.ability)}</p></div>${progress.card(g,all,mastery.get(g.id)?.tier)}<span class="card-play">${canPlay(g.id)?icon("play",18):g.id===20?"Try":"Pro"}</span></a>
         <div class="card-back" hidden><span class="arc-category">${categories[g.lab]}</span><h3>${esc(g.name)}</h3><p>${esc(g.how)}</p><a href="#/exercise/${g.id}" aria-label="Play ${esc(g.name)}">${icon("play",13)} Play</a></div>
         <button class="card-flip" type="button" data-flip aria-expanded="false" title="Game details" aria-label="Show details for ${esc(g.name)}">${icon("info",17)}</button>
         <button class="arc-save" data-save="${g.id}" aria-pressed="${saved.has(g.id)}" aria-label="${saved.has(g.id)?"Unsave":"Save"} ${esc(g.name)}" title="${saved.has(g.id)?"Unsave":"Save"} game">${icon("bookmark",15)}</button></article>`;}).join("");

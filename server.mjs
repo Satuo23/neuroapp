@@ -57,6 +57,13 @@ if(!db.prepare('PRAGMA table_info(prefs)').all().some(c=>c.name==='revision')){
 }
 db.exec('CREATE TABLE IF NOT EXISTS recovery(owner TEXT PRIMARY KEY, code TEXT NOT NULL, FOREIGN KEY(owner) REFERENCES users(id) ON DELETE CASCADE)');
 const billing=createBilling(db,origin.origin);
+// Aggregate counts only. No account, address, session, or per-visit records.
+const pulseEvents=new Set(['visit','first','finish','return','pro','annual','monthly']);
+db.exec(`CREATE TABLE IF NOT EXISTS first_flight_counts(
+  day TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL,
+  PRIMARY KEY(day,event)) WITHOUT ROWID`);
+const countPulse=db.prepare(`INSERT INTO first_flight_counts(day,event,n) VALUES(date('now'),?,1)
+  ON CONFLICT(day,event) DO UPDATE SET n=n+1`);
 const sharedRooms = process.env.NF_SQLITE_ROOMS === '1';
 const arenas=sharedRooms ? createSqliteRooms(new DatabaseSync(path.join(dataDir,'rooms.sqlite'))) : new Map([
   ["rift",createArena()],
@@ -187,6 +194,13 @@ async function privateAction(req,res,user,route,data){
   }finally{authJobs--;}
 }
 async function api(req,res,route){
+  if(route==='pulse'){
+    if(req.method!=='POST')reject(405,'Unsupported method.');
+    const data=await body(req,64);
+    if(Object.keys(data).length!==1 || !pulseEvents.has(data.event))reject(400,'Unknown event.');
+    if(req.headers.dnt!=='1' && req.headers['sec-gpc']!=='1')countPulse.run(data.event);
+    return json(res,{ok:true});
+  }
   const game=arenas.get(route);
   if(game){
     if(req.method!=='POST')reject(405,'Unsupported method.');
@@ -237,7 +251,7 @@ async function api(req,res,route){
   if(!user||data.owner!==user.id)reject(401,'Sign in to the same account to save these changes.');
   if(route==='checkout'||route==='portal'){
     throttle('billing:'+user.id,20);
-    return json(res,await billing.payment(user.id,route));
+    return json(res,await billing.payment(user.id,route,data.plan));
   }
   if(route==='launch'){
     const {full}=billing.membership(user.id);

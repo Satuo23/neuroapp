@@ -2,7 +2,7 @@ import {settings,read,write,history,dayKey} from "../modules/data.js";
 import {access} from "../modules/membership.js";
 import * as state from "../modules/frontier-state.js";
 import {icon} from "../modules/icons.js";
-import {stages,profile,challenge,start,xray,respond,session} from "./model.js";
+import {stages,profile,challenge,start,xray,respond,session,replayState} from "./model.js";
 import {soundscape} from "./audio.js";
 import {makeSoftware} from "./software.js";
 import * as view from "./display.js";
@@ -18,9 +18,10 @@ const wave=Array.from({length:25},(_,j)=>`<i style="--h:${3+Math.round(14*Math.a
 export async function enter(root,signal,route,loadGameStyle){
   document.title="Neural Scanner · The Mimic · Cereora";
   const accounts=globalThis.NeuroforgeAccounts;
+  const {full,mode:billingMode}=access();
   await Promise.all([
     loadGameStyle("mimic/scene.css"),
-    accounts.user&&access().mode!=="preview"&&accounts.request("launch",{owner:accounts.user.id,game:20,race:false,day:dayKey()})
+    accounts.user&&full&&billingMode!=="preview"&&accounts.request("launch",{owner:accounts.user.id,game:20,race:false,day:dayKey()})
   ]);
   if(signal.aborted)return;
   const [,part,selection]=route.split("/"),specimen=Number(selection);
@@ -28,7 +29,8 @@ export async function enter(root,signal,route,loadGameStyle){
   const audio=soundscape(settings);
   const $=s=>root.querySelector(s);
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal});
-  let save=adventure(read,"mimic"),level=stageFor(save),finger=profile(save.recent);
+  const replay=replayState(adventure(read,"mimic"),full);
+  let save=replay.initial,level=full?stageFor(save):1,finger=profile(save.recent);
   let page,scan,report,wager=false,stageMode="idle",focus=-1,frameIndex=-1;
   let answerAt=0,played=0,startedAt=0,pausedAt=0,timer,until=0,resumeFrame=null,feedback=0;
   let raf,renderer,canvas,software=false,stamp=0,sceneTime=0;
@@ -100,7 +102,7 @@ export async function enter(root,signal,route,loadGameStyle){
   }
   function sync(next){
     save=next;finger=profile(save.recent);
-    if(!write("mimic",save))$(".mm-warning").hidden=false;
+    if(!write("mimic",replay.persist(save)))$(".mm-warning").hidden=false;
   }
   function show(next,html){
     page=next;app.dataset.page=page;
@@ -123,8 +125,8 @@ export async function enter(root,signal,route,loadGameStyle){
     },ms);
   }
   function menu(at=stageFor(save)){
-    stopTimer();played=startedAt=answerAt=0;level=at;report=scan=null;
-    show("menu",view.home(save,level));mode(level===5?"mirror":"idle");
+    stopTimer();played=startedAt=answerAt=0;level=full?at:1;report=scan=null;
+    show("menu",view.home(save,level,full,replay.checkpoint));mode(level===5?"mirror":"idle");
   }
   function archive(at){
     level=Number.isInteger(at)&&at>=1&&at<=save.cleared?at:Math.max(1,save.cleared);
@@ -152,8 +154,8 @@ export async function enter(root,signal,route,loadGameStyle){
   }
   function pause(){
     if(!save.run||!["stream","choice","inspect","brief"].includes(page))return;
-    prompt("Scanner paused","<p>Your completed decisions are saved. Returning to level select restarts the current scan.</p>",
-      btn("close","Resume","mm-go")+btn("leave","Save &amp; return to levels","mm-alt"));
+    prompt("Scanner paused",replay.checkpoint?"<p>This replay stays in this visit. Your later checkpoint is safe.</p>":"<p>Your completed decisions are saved. Returning to level select restarts the current scan.</p>",
+      btn("close","Resume","mm-go")+btn("leave",replay.checkpoint?"Return to levels":"Save &amp; return to levels","mm-alt"));
   }
   function briefing(){
     wager=false;answerAt=startedAt=0;scan=challenge(save);
@@ -163,6 +165,7 @@ export async function enter(root,signal,route,loadGameStyle){
     else if(level===5)audio.cue("reveal",level);
   }
   function encounter(replace=false){
+    if(!full&&level!==1)return menu();
     if(save.run&&save.run.level!==level&&!replace){
       prompt("Change level?",`<p>Starting ${stages[level-1].title} replaces your unfinished ${stages[save.run.level-1].title} encounter. Your specimens and fingerprint stay with you.</p>`,
         btn("replace","Start new encounter","mm-go")+btn("close","Keep checkpoint","mm-alt"));
@@ -170,7 +173,7 @@ export async function enter(root,signal,route,loadGameStyle){
     }
     if(!save.run||replace){
       const seed=crypto.getRandomValues(new Uint32Array(1))[0];
-      sync(start(save,level,seed,uid()));
+      sync(start(save,level,seed,uid(),full));
     }
     if(!save.run)return menu();
     played=save.run.ms;briefing();
@@ -247,9 +250,9 @@ export async function enter(root,signal,route,loadGameStyle){
       scan=challenge(save);return begin();
     }
     const final=report.won&&level===5;
-    show("end",view.ending(scan,report));mode(final?"bay":report.won?"idle":"boss");
+    show("end",view.ending(scan,report,full));mode(final?"bay":report.won?"idle":"boss");
     audio.cue(final?"reveal":report.won?"clear":"fail",level);
-    if(report.won&&!final)level++;
+    if(full&&report.won&&!final)level++;
   }
   function press(key,b){
     audio.unlock();

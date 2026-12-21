@@ -35,6 +35,17 @@ test("home programme links to setup for an empty plan and performance after comp
   assert.match(complete, /href="#\/analytics">Performance/);
 });
 
+test("first flight keeps the double and multiplayer visible and defers programme setup",()=>{
+  const home=first=>globalThis.NeuroforgeWorkspace.render({
+    games,esc,progress,icon,plan:[16],all:[],first,finish:"classic",resume:"",extra:"",
+    events:{count:0,html:""},duels:multiplayer()
+  });
+  const html=home(true);
+  assert.doesNotMatch(html,/studio-programme/);
+  assert.ok(html.indexOf("studio-feature")<html.indexOf("arc-other"));
+  assert.ok(html.includes('href="#/other"')&&html.includes('href="#/draw"'));
+  assert.match(home(false),/studio-programme/);
+});
 test("the library opens first and preserves access to featured games, saved games and events", () => {
   const html = globalThis.NeuroforgeWorkspace.render({
     games, esc, progress, icon, plan:[16], all:[], pilotLink:"", finish:"classic", resume:"", extra:"",

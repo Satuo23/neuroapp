@@ -217,7 +217,19 @@ The Hangar loads on demand. Saving the offline library includes its assets, the 
 
 ## Membership preview
 
-Billing defaults to `preview`. All games and plans are open. Select **Daily programme → Build a session** to choose a focus and length. Review each recommendation before applying the new programme. Open **Membership** to compare the proposed plans. See [Commercial readiness](COMMERCIAL-READINESS.md) for configuration, safeguards, backup and launch checks.
+Billing defaults to `preview`. All games and plans are open. Select **Daily programme → Build a session** to choose a focus and length. Review each recommendation before applying the new programme. Select **Preview Pro** on the home screen to try the three rivals and compare launch prices of A$9.99 per month or A$46.99 per year. Plan interest does not create a subscription. See [Commercial readiness](COMMERCIAL-READINESS.md) for configuration, safeguards, backup and launch checks.
+
+## First flight and Pro interest
+
+The home screen offers a one-tap scored Lightspeed session and an invitation to meet the double. Existing training sessions keep the regular home screen. Public preview remains open. Players can disable browser usage counts under Account. Global Privacy Control and Do Not Track also disable them.
+
+Run the read-only report in the private hosting terminal with the service’s Node.js environment.
+
+```sh
+cd "$HOME/cereora-service" && DATA_DIR="$PWD/data" node current/scripts/launch-report.mjs
+```
+
+Counts are grouped by UTC day. Each browser reports an event at most once until site data is cleared. The events cover an initial home visit, seeing the first flight prompt, finishing that flight from the prompt, first return to the home screen on a later local day, opening Pro, and interest in each plan. A browser can consider both plans. The app stores daily counts only, without joining them to accounts or game history. Offline visits can be missed and browsers are not unique people. Treat the totals as estimates of interest. They do not measure paid conversion or retention for a particular cohort.
 
 ## Player profile and ghost races
 
