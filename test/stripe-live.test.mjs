@@ -215,3 +215,132 @@ test('other deployments still accept explicitly configured live price IDs withou
   assert.equal(billing.membership().mode,'live');
   assert.equal(billing.membership().annualAvailable,false);
 });
+
+async function receiptFixture(t,index=0){
+  const {db,start}=setup(t);
+  const now=Math.floor(Date.now()/1000),cutoff=now*1000;
+  const price=prices()[index];
+  const invoice={id:'in_paid',number:'B4CA-0123',receipt_number:'1234-8765',livemode:true,
+    customer:'cus_a',customer_email:'original@example.invalid',amount_paid:price.unit_amount,currency:'aud',
+    status:'paid',created:now-60,status_transitions:{finalized_at:now-55,paid_at:now-50},
+    parent:{type:'subscription_details',subscription_details:{subscription:'sub_a',metadata:{account:'a'}}}};
+  const item={price,quantity:1,current_period_end:now+86400};
+  const sub={id:'sub_a',customer:'cus_a',livemode:true,status:'active',metadata:{account:'a'},
+    items:{data:[item],has_more:false},latest_invoice:invoice};
+  const requests=[];
+  const mock={send:()=>Response.json(sub)};
+  const billing=await start((url,opts)=>{
+    if(new URL(url).pathname==='/v1/prices')return listing();
+    requests.push([url,opts.method,opts.body]);
+    return mock.send();
+  });
+  db.exec("INSERT INTO customers VALUES('a','live','cus_a'),('b','live','cus_b')");
+  db.prepare("INSERT INTO subscriptions VALUES('sub_a','cus_a','active',?,?,?)").run(item.current_period_end,price.id,now);
+  const lookup=()=>billing.receiptEmail('a',invoice.number,cutoff);
+  return {db,start,billing,invoice,item,sub,now,cutoff,requests,mock,lookup};
+}
+
+test('only the exact live invoice or receipt number resolves the frozen email, read-only',async t=>{
+  const {db,billing,invoice,cutoff,requests}=await receiptFixture(t);
+  db.exec('PRAGMA query_only=ON');
+  invoice.customer={id:'cus_a',email:'changed@example.invalid'};
+  invoice.metadata={email:'ignored@example.invalid'};
+  for(const ref of [' #b4ca-0123  ','B4CA-0123',' # 1234-8765 ']){
+    assert.equal(await billing.receiptEmail('a',ref,cutoff),invoice.customer_email);
+  }
+  assert.equal(requests.length,3);
+  for(const ref of ['0123','B4CA0123','B4CA-01234','in_paid','cus_a','sub_a','1234','##1234-8765',
+    invoice.customer_email,'','#',null,{},['B4CA-0123']]){
+    assert.equal(await billing.receiptEmail('a',ref,cutoff),undefined);
+  }
+  invoice.receipt_number=null;
+  invoice.parent.subscription_details.metadata=null;
+  assert.equal(await billing.receiptEmail('a',invoice.number,cutoff),invoice.customer_email);
+  for(const request of requests)assert.deepEqual(request,[
+    'https://api.stripe.com/v1/subscriptions/sub_a?expand[]=latest_invoice','GET',undefined
+  ]);
+  assert.equal(console.warn.mock.calls.length,0);
+});
+
+test('receipt recovery rejects inconsistent subscription, customer, plan and invoice details',async t=>{
+  const {invoice,item,sub,mock,lookup,now}=await receiptFixture(t,1);
+  assert.equal(await lookup(),invoice.customer_email);
+  const changedItem=change=>({items:{data:[{...item,...change}],has_more:false}});
+  const changedInvoice=change=>({latest_invoice:{...invoice,...change}});
+  for(const change of [
+    {id:'sub_other'},{customer:'cus_b'},{livemode:false},{status:'trialing'},{status:'past_due'},
+    {pause_collection:{}},{metadata:null},{metadata:{account:'b'}},{metadata:{account:'a',plan:'price_monthly'}},
+    {items:{data:[]}},{items:{data:[item,item]}},{items:{data:[item],has_more:true}},
+    changedItem({quantity:2}),changedItem({current_period_end:now}),changedItem({price:prices()[0]}),
+    changedItem({current_period_end:now+100}),changedItem({price:{...item.price,livemode:false}}),
+    changedItem({price:{...item.price,currency:'usd'}}),
+    changedItem({price:{...item.price,product:'prod_other'}}),{latest_invoice:'in_paid'},{latest_invoice:null},
+    ...[{id:null},{customer:'cus_b'},{livemode:false},{parent:null},
+      {parent:{type:'subscription_details',subscription_details:{subscription:'sub_other'}}},
+      {parent:{type:'subscription_details',subscription_details:{subscription:'sub_a',metadata:{account:'b'}}}},
+      {metadata:{plan:'price_other'}},{status:'open'},{amount_paid:0},{amount_paid:-1},{amount_paid:'4699'},
+      {currency:'usd'},{disputed:true},{charge:{disputed:true}},{customer_email:null},
+      {customer_email:'bad'},{customer_email:'bad\x00address@example.invalid'},
+      {customer_email:'original@example.invalid\nBcc: other@example.invalid'},
+      {created:now},{created:null},{created:now-52},{status_transitions:null},
+      {status_transitions:{finalized_at:now-55}},{status_transitions:{paid_at:now-50}},
+      {status_transitions:{finalized_at:now-55,paid_at:now}},
+      {status_transitions:{finalized_at:now,paid_at:now-50}}
+    ].map(changedInvoice)
+  ]){
+    mock.send=()=>Response.json({...sub,...change});
+    assert.equal(await lookup(),undefined,JSON.stringify(change));
+  }
+});
+
+test('receipt lookup checks local eligibility before Stripe and again after the request',async t=>{
+  const {db,billing,sub,invoice,lookup,cutoff,mock,requests}=await receiptFixture(t);
+  for(const owner of ['b','missing',null])assert.equal(await billing.receiptEmail(owner,invoice.number,cutoff),undefined);
+  for(const time of [null,0,Infinity,'123',cutoff+86400000])assert.equal(await billing.receiptEmail('a',invoice.number,time),undefined);
+  for(const change of [
+    "UPDATE subscriptions SET status='trialing'","UPDATE subscriptions SET until=0",
+    "UPDATE customers SET mode='test'","UPDATE subscriptions SET price='price_other'",
+    "UPDATE subscriptions SET id='../other'",
+    "INSERT INTO subscriptions SELECT 'sub_also',customer,status,until,price,updated FROM subscriptions"
+  ]){
+    db.exec('SAVEPOINT fixture; '+change);
+    assert.equal(await lookup(),undefined);
+    db.exec('ROLLBACK TO fixture; RELEASE fixture');
+  }
+  assert.equal(requests.length,0);
+  db.exec('CREATE TABLE stripe_reviews(event TEXT,invoice TEXT,subscription TEXT,reason TEXT,created INTEGER)');
+  mock.send=()=>{
+    db.exec("INSERT INTO stripe_reviews VALUES('evt_review','in_paid','sub_a','charge.dispute.created',1)");
+    return Response.json(sub);
+  };
+  assert.equal(await lookup(),undefined);
+  assert.equal(await lookup(),undefined);
+  assert.equal(requests.length,1);
+  db.exec('DELETE FROM stripe_reviews');
+  mock.send=()=>{
+    db.exec("UPDATE subscriptions SET until=until+86400");
+    return Response.json(sub);
+  };
+  assert.equal(await lookup(),undefined);
+  db.exec("UPDATE subscriptions SET until=until-86400");
+  mock.send=()=>{
+    db.exec("UPDATE subscriptions SET status='canceled'");
+    return Response.json(sub);
+  };
+  assert.equal(await lookup(),undefined);
+});
+
+test('receipt lookup fails quietly on provider errors, unverified prices and preview mode',async t=>{
+  const {start,invoice,cutoff,mock,lookup}=await receiptFixture(t);
+  for(const send of [()=>{throw Error('private fixture');},()=>new Response(null,{status:403}),()=>new Response('invalid')]){
+    mock.send=send;
+    assert.equal(await lookup(),undefined);
+  }
+  assert.equal(console.warn.mock.calls.length,0);
+  let requests=0;
+  const unavailable=()=>{requests++;return new Response(null,{status:503});};
+  const paused=await start(unavailable),preview=await start(unavailable,{NF_BILLING_MODE:'preview'});
+  assert.equal(requests,1);
+  for(const service of [paused,preview])assert.equal(await service.receiptEmail('a',invoice.number,cutoff),undefined);
+  assert.equal(requests,1);
+});

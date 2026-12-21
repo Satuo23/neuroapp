@@ -9,9 +9,9 @@ const password=field("Current password",'name="password" type="password" autocom
 const username=field("Username",'name="name" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="32" minlength="3"');
 const submit=label=>`<button class="btn primary" type="submit">${label}</button><output role="status"></output>`;
 const action=(id,label)=>`<button class="rc-link" type="button" data-rc="${id}">${label}</button>`;
-const help=`<details><summary>I don’t have a code or a verified email</summary>
+const help=`<details><summary>Still locked out?</summary>
   <p>Check your password manager for cereora.com and any older NeuroForge login. If you’re still signed in on another device, keep it signed in and sync your progress.</p>
-  <p>Older accounts used a username only. A checkout email won’t work unless you verified it here. Contact <a href="mailto:devs@cereora.com?subject=Cereora%20account%20recovery">devs@cereora.com</a> with your username for an ownership check. Never send passwords, codes or card details.</p></details>`;
+  <p>Check spam and allow a few minutes for delivery. If you never verified an email or can’t access your inbox, contact <a href="mailto:devs@cereora.com?subject=Cereora%20account%20recovery">devs@cereora.com</a> with your username for an ownership check. Never send passwords, codes or card details.</p></details>`;
 
 function bindForm(box,run){
   const form=box.querySelector("form"),button=form.querySelector('[type="submit"]'),note=form.querySelector("output");
@@ -70,23 +70,30 @@ export function recover(panel,request,state){
     box.querySelector('[data-rc=back]').onclick=()=>{if(field)name=field.value.trim();back();};
     box.querySelector("h2").focus();
   }
-  function start(){
-    step("Forgot your password?",state.emailAvailable?
-      "If you added and verified a recovery email, we can send a code there.":"Use a saved recovery code or a temporary code from support.",
-      state.emailAvailable?`<form method="post">${username}${submit("Email me a code")}</form>${action("code","I already have a code")}`:
-      `<button type="button" data-rc="code" class="btn primary">Enter a code</button>`);
-    if(state.emailAvailable)bindForm(box,async(data,form)=>{
-      await request("forgot-password",{name:data.name.trim()});
+  function start(receipt=false){
+    step(receipt?"Use your Pro receipt":"Forgot your password?",receipt?
+      "For older Pro accounts without a verified recovery email. Enter the number from your latest paid invoice or receipt. We’ll send a code only to the inbox on that invoice.":
+      "If you verified a recovery email in your account, we can send a code there.",
+      `<form method="post">${username}
+        ${receipt?field("Receipt or invoice number",'name="receipt" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="70"'):""}
+        ${submit("Email me a code")}</form>
+        <div class="rc-options">
+        ${state.receiptAvailable?action("switch",receipt?"Use recovery email":"Use a Pro receipt"):""}
+        ${action("code","I already have a code")}</div>`);
+    const capture=()=>name=box.querySelector('input[name="name"]').value.trim();
+    const toggle=box.querySelector('[data-rc=switch]');
+    if(toggle)toggle.onclick=()=>{capture();start(!receipt);};
+    bindForm(box,async(data,form)=>{
+      await request("forgot-password",{name:data.name.trim(),...(receipt?{receipt:data.receipt.trim()}:{})});
+      form.reset();
       if(!form.isConnected)return;
-      name=data.name.trim();reset(true);
+      name=data.name.trim();reset(receipt?"receipt":"email");
     });
-    box.querySelector('[data-rc=code]').onclick=()=>{
-      name=box.querySelector('input[name="name"]')?.value.trim()||name;
-      reset(false);
-    };
+    box.querySelector('[data-rc=code]').onclick=()=>{capture();reset(false);};
   }
   function reset(sent){
-    step("Choose a new password",sent?
+    step("Choose a new password",sent==="receipt"?
+      "If the payment matches an eligible account, check the inbox that received your Pro invoice. The code expires in 15 minutes. Check spam too.":sent?
       "If this username has a verified recovery email, a code is on its way. Check spam too. The code expires in 15 minutes.":
       "Use your saved code exactly as shown, or enter the temporary code you received.",
       `<form method="post">${username}
@@ -109,10 +116,11 @@ export function recover(panel,request,state){
     form.querySelector('[type="checkbox"]').onchange=e=>{
       for(const key of ["password","repeat"])form.elements[key].type=e.target.checked?"text":"password";
     };
-    if(state.emailAvailable)box.querySelector("[data-rc=again]").onclick=()=>{name=form.elements.name.value.trim();start();};
-    if(name)form.elements.code.focus();
+    if(state.emailAvailable)box.querySelector("[data-rc=again]").onclick=()=>{name=form.elements.name.value.trim();start(sent==="receipt");};
+    if(name&&!sent)form.elements.code.focus();
   }
-  if(state.emailAvailable)start();else reset(false);
+  if(state.emailAvailable&&location.hash!=="#/account/code")start(!!state.receiptAvailable&&location.hash==="#/account/receipt");
+  else reset(false);
 }
 
 export function manage(box,request,user,initial,onChange){

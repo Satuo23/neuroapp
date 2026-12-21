@@ -57,8 +57,9 @@ if(!db.prepare('PRAGMA table_info(prefs)').all().some(c=>c.name==='revision')){
   db.exec("ALTER TABLE prefs ADD COLUMN revision TEXT NOT NULL DEFAULT ''");
 }
 db.exec('CREATE TABLE IF NOT EXISTS recovery(owner TEXT PRIMARY KEY, code TEXT NOT NULL, FOREIGN KEY(owner) REFERENCES users(id) ON DELETE CASCADE)');
-const recovery=createRecovery(db,localDelivery(origin.origin));
 const billing=await siteBilling(db,origin.origin,dataDir);
+const receiptEmail=billing.membership().mode==='live'?billing.receiptEmail:undefined;
+const recovery=createRecovery(db,localDelivery(origin.origin),receiptEmail);
 // Aggregate counts only. No account, address, session, or per-visit records.
 const pulseEvents=new Set(['visit','first','finish','return','pro','annual','monthly']);
 db.exec(`CREATE TABLE IF NOT EXISTS first_flight_counts(
@@ -260,11 +261,14 @@ async function api(req,res,route){
     recovery.requireDelivery();
     const name=typeof data.name==='string'?data.name.trim().toLowerCase():'';
     if(!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(name))reject(400,'Enter a valid username.');
+    const receipt=data.receipt;
+    if(receipt!==undefined&&(!receiptEmail||typeof receipt!=='string'||receipt.length>70||!/^#?\s*[A-Za-z0-9-]{3,64}$/.test(receipt.trim())))
+      reject(400,'Enter the receipt or invoice number from your latest Cereora Pro payment.');
     throttle('forgot-ip:'+clientAddress(req),35);
     throttle('forgot-name:'+digest(name),3);
     json(res,{ok:true});
     // Lookup, quota checks and delivery happen only after returning the same response.
-    setImmediate(()=>void recovery.forgot(name,throttle).catch(()=>{}));
+    setImmediate(()=>void recovery.forgot(name,throttle,receipt).catch(()=>{}));
     return;
   }
   if(['reset-password','recovery','delete-account','recovery-email-start','recovery-email-confirm','recovery-email-remove'].includes(route))

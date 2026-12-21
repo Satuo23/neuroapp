@@ -25,7 +25,7 @@ export function localDelivery(origin){
   });
 }
 
-export function createRecovery(db,deliver){
+export function createRecovery(db,deliver,receiptEmail){
   db.exec(`
     CREATE TABLE IF NOT EXISTS support_recovery(owner TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       code TEXT NOT NULL,expires INTEGER NOT NULL);
@@ -36,6 +36,21 @@ export function createRecovery(db,deliver){
     CREATE TABLE IF NOT EXISTS recovery_mail(owner TEXT REFERENCES users(id) ON DELETE CASCADE,
       code TEXT NOT NULL,expires INTEGER NOT NULL,PRIMARY KEY(owner,code));
   `);
+  // Freeze eligibility once, before serving requests. A new payment, checkout
+  // email edit or restart must never add a new way into an existing account.
+  db.exec('BEGIN IMMEDIATE');
+  try{
+    if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='recovery_legacy'").get()){
+      db.exec(`CREATE TABLE recovery_legacy(owner TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        cutoff INTEGER NOT NULL)`);
+      if(receiptEmail)db.prepare(`INSERT INTO recovery_legacy
+        SELECT DISTINCT u.id,? FROM users u JOIN customers c ON c.owner=u.id
+        JOIN subscriptions s ON s.customer=c.customer
+        WHERE c.mode='live' AND s.status='active' AND s.until>unixepoch()
+        AND NOT EXISTS(SELECT 1 FROM recovery_addresses a WHERE a.owner=u.id)`).run(Date.now());
+    }
+    db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error;}
   const address=owner=>db.prepare('SELECT email FROM recovery_addresses WHERE owner=?').get(owner)?.email;
   const purge=()=>{
     for(const table of ['recovery_pending','recovery_mail','support_recovery'])
@@ -44,7 +59,7 @@ export function createRecovery(db,deliver){
   purge();
   function status(owner){
     const emailAvailable=!!deliver;
-    if(!owner)return {emailAvailable};
+    if(!owner)return {emailAvailable,...(emailAvailable&&receiptEmail?{receiptAvailable:true}:{})};
     const email=address(owner);
     return {emailAvailable,verified:!!email,maskedEmail:email?email[0]+'***@'+email.split('@')[1]:undefined,
       hasCode:!!db.prepare('SELECT 1 FROM recovery WHERE owner=?').get(owner)};
@@ -57,7 +72,7 @@ export function createRecovery(db,deliver){
     if(!deliver)fail(503,'Email recovery is unavailable. Use a saved recovery code or contact support.');
   }
   function revoke(owner){
-    for(const table of ['recovery','support_recovery','recovery_pending','recovery_mail'])
+    for(const table of ['recovery','support_recovery','recovery_pending','recovery_mail','recovery_legacy'])
       db.prepare('DELETE FROM '+table+' WHERE owner=?').run(owner);
   }
   // Caller holds a write transaction during generation or password replacement.
@@ -102,28 +117,41 @@ export function createRecovery(db,deliver){
     const row=db.prepare('DELETE FROM recovery_pending WHERE owner=? AND session=? AND code=? AND expires>? RETURNING email')
       .get(owner,session,digest,Date.now());
     if(!row)fail(400,'This verification code is invalid or expired. Check the latest email on the same device.');
+    db.prepare('DELETE FROM recovery_legacy WHERE owner=?').run(owner);
     db.prepare('DELETE FROM recovery_mail WHERE owner=?').run(owner);
     db.prepare('INSERT OR REPLACE INTO recovery_addresses VALUES(?,?)').run(owner,row.email);
   }
   function remove(owner){
-    for(const table of ['recovery_pending','recovery_mail','recovery_addresses'])
+    for(const table of ['recovery_pending','recovery_mail','recovery_addresses','recovery_legacy'])
       db.prepare('DELETE FROM '+table+' WHERE owner=?').run(owner);
   }
   // Run after the generic HTTP response. New requests never cancel a valid code.
-  async function forgot(name,throttle){
+  async function forgot(name,throttle,receipt){
     purge();
-    const recipient=db.prepare('SELECT a.owner,a.email FROM users u JOIN recovery_addresses a ON a.owner=u.id WHERE u.name=?').get(name);
-    if(!recipient||!deliver)return;
-    const {owner,email}=recipient;
+    if(!deliver)return;
+    const legacy=receipt!==undefined;
+    const recipient=legacy?
+      db.prepare(`SELECT l.owner,l.cutoff FROM users u JOIN recovery_legacy l ON l.owner=u.id
+        WHERE u.name=? AND NOT EXISTS(SELECT 1 FROM recovery_addresses a WHERE a.owner=l.owner)`).get(name):
+      db.prepare('SELECT a.owner,a.email FROM users u JOIN recovery_addresses a ON a.owner=u.id WHERE u.name=?').get(name);
+    if(!recipient)return;
+    const {owner,cutoff}=recipient;
+    const email=legacy?await receiptEmail?.(owner,receipt,cutoff):recipient.email;
+    if(typeof email!=='string'||!validAddress(email))return;
     throttle('mail-address:'+hash(email.toLowerCase()),4);
     const code=randomBytes(8).toString('hex').toUpperCase();
     const digest=hash(code);
-    const inserted=db.prepare('INSERT INTO recovery_mail SELECT owner,?,? FROM recovery_addresses WHERE owner=? AND email=?')
-      .run(digest,Date.now()+lifetime,owner,email);
+    // Recheck eligibility atomically after the asynchronous billing lookup.
+    const inserted=legacy?
+      db.prepare(`INSERT INTO recovery_mail SELECT owner,?,? FROM recovery_legacy
+        WHERE owner=? AND cutoff=? AND NOT EXISTS(SELECT 1 FROM recovery_addresses WHERE owner=?)`)
+        .run(digest,Date.now()+lifetime,owner,cutoff,owner):
+      db.prepare('INSERT INTO recovery_mail SELECT owner,?,? FROM recovery_addresses WHERE owner=? AND email=?')
+        .run(digest,Date.now()+lifetime,owner,email);
     if(!inserted.changes)return;
     try{
       await deliver(email,'Reset your password','Your password reset code is '+code+
-        '. It expires in 15 minutes. Enter it on Cereora with your username and a new password.\nIf you did not request this, ignore this message. Never share this code.');
+        '. It expires in 15 minutes.\n\nEnter it with your username and new password at https://cereora.com/#/account/code\n\nIf you did not request this, ignore this message. Never share this code.');
     }catch{
       db.prepare('DELETE FROM recovery_mail WHERE owner=? AND code=?').run(owner,digest);
     }

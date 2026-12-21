@@ -106,7 +106,7 @@ globalThis.NeuroforgeAccounts = (() => {
       <h3>Your training data</h3>
       <p>Guests save sessions on this device. Signed-in players sync records, answers, written reflections and preferences to the Cereora server. A login cookie lasts up to 30 days. Unsynced changes can remain on this device until saved. Keep your exports private.</p>
       <p>Adding a recovery email is optional. We store it for account verification and password recovery. You can remove it from your account.</p>
-      <p>Stripe handles payment details when billing is enabled. The app stores billing references and plan status. Deleting training data does not remove payment records held by Stripe or earlier backups.</p>
+      <p>Stripe handles payment details when billing is enabled. The app stores billing references and plan status. If you choose Pro receipt recovery, we check your latest paid invoice with Stripe and send a code only to the email on that invoice. This does not add a recovery email. Deleting training data does not remove payment records held by Stripe or earlier backups.</p>
       <div class="row-actions"><button class="btn secondary" data-export-account>Download ${user?"account":"guest"} data</button>
       <a href="#/membership" class="btn secondary">Membership</a></div>
       <p data-download-note role="status"></p>
@@ -198,7 +198,7 @@ globalThis.NeuroforgeAccounts = (() => {
           if(panel.isConnected)recover(panel,request,recovery);
         }catch{message.textContent="Reconnect and reload to open password recovery.";}
       };
-      if(!checkout&&location.hash==="#/account/recover")forgot.click();
+      if(!checkout&&["#/account/recover","#/account/receipt","#/account/code"].includes(location.hash))forgot.click();
       root.querySelectorAll("[data-auth-mode]").forEach(button=>button.onclick=()=>{
         mode=button.dataset.authMode;
         for(const b of root.querySelectorAll("[data-auth-mode]")){b.className="btn "+(b===button?"primary":"secondary");b.setAttribute("aria-pressed",String(b===button));}

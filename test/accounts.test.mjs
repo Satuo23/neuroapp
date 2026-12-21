@@ -322,3 +322,62 @@ test('verified email changes, delivery, expiry, masking and revocation with an i
   await assert.rejects(failed.start('one','session',email,throttle)(),{status:503});
   assert.equal(db.prepare('SELECT count(*) n FROM recovery_pending').get().n,0);
 });
+
+test('legacy receipt verifies a frozen inbox once and cannot supersede user-set recovery',async t=>{
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  db.exec(`PRAGMA foreign_keys=ON;
+    CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT);
+    CREATE TABLE customers(owner TEXT,mode TEXT,customer TEXT);
+    CREATE TABLE subscriptions(customer TEXT,status TEXT,until INTEGER);
+    CREATE TABLE recovery(owner TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,code TEXT);
+    INSERT INTO users VALUES('a','alpha'),('b','bravo'),('c','charlie'),('d','delta'),('e','echo');
+    INSERT INTO customers VALUES('a','live','c1'),('b','live','c2'),('c','live','c3'),('d','test','c4'),('e','live','c5');
+    INSERT INTO subscriptions VALUES('c1','active',unixepoch()+1000),('c2','active',unixepoch()+1000),
+      ('c3','active',unixepoch()+1000),('c4','active',unixepoch()+1000),('c5','active',unixepoch()-10);`);
+  const deliveries=[],lookups=[];
+  const deliver=async(to,subject,text)=>deliveries.push({to,text});
+  const mailbox='paid@example.invalid';
+  const lookup=async(owner,ref,cutoff)=>{
+    lookups.push({owner,ref,cutoff});
+    if(ref==='INV-123')return mailbox;
+  };
+  const throttle=()=>{};
+  const setup=()=>createRecovery(db,deliver,lookup);
+  const service=setup();
+  assert.deepEqual(service.status(),{emailAvailable:true,receiptAvailable:true});
+  const saved=service.generate('a');
+  await service.forgot('alpha',throttle,'WRONG');
+  for(const name of ['missing','charlie-new','delta','echo'])await service.forgot(name,throttle,'INV-123');
+  assert.equal(deliveries.length,0);
+  assert.equal(lookups.length,1);
+  assert.equal(service.consume('a','INV-123'),false);
+  await service.forgot('alpha',throttle,'INV-123');
+  assert.equal(deliveries.length,1);
+  assert.equal(deliveries[0].to,mailbox);
+  assert.equal(lookups[1].owner,'a');
+  assert.equal(lookups[1].cutoff,lookups[0].cutoff);
+  assert.ok(lookups[1].cutoff<=Date.now());
+  assert.equal(service.address('a'),undefined);
+  const code=deliveries[0].text.match(/code is ([A-F0-9]{16})\./)[1];
+  assert.notEqual(db.prepare('SELECT code FROM recovery_mail').get().code,code);
+  assert.equal(service.consume('b',code),false);
+  assert.equal(service.consume('a',code),true);
+  assert.equal(service.consume('a',code),false);
+  assert.equal(service.consume('a',saved),false);
+
+  // A verified address wins even if the receipt check is already in flight.
+  await service.start('b','browser','verified@example.invalid',throttle)();
+  const pending=service.forgot('bravo',throttle,'INV-123');
+  service.confirm('b','browser',deliveries.at(-1).text.match(/code is ([0-9]{8})\./)[1]);
+  await pending;
+  assert.equal(deliveries.length,2);
+  assert.equal(db.prepare('SELECT count(*) n FROM recovery_mail').get().n,0);
+  service.remove('b');
+  service.generate('c',true);
+  db.exec("UPDATE subscriptions SET until=unixepoch()+1000 WHERE customer='c5'");
+  const restarted=setup();
+  for(const name of ['alpha','bravo','charlie','delta','echo'])await restarted.forgot(name,throttle,'INV-123');
+  assert.equal(deliveries.length,2);
+  assert.equal(lookups.length,3);
+});

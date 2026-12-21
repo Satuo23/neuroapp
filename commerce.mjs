@@ -219,6 +219,62 @@ function billingService(db,origin,env,send,catalog){
   const objectId=value=>typeof value==='string'?value:value?.id;
   const invoiceSub=invoice=>invoice?.parent?.type==='subscription_details'
     ?objectId(invoice.parent.subscription_details?.subscription):null;
+  // Recovery can only use one unambiguous, active contract. A webhook creates
+  // stripe_reviews on the first refund, dispute or fraud warning.
+  function receiptCandidate(owner,invoice=null){
+    const rows=db.prepare(`SELECT s.id,s.customer,s.status,s.price,s.until
+      FROM subscriptions s JOIN customers c ON c.customer=s.customer
+      WHERE c.owner=? AND c.mode='live' AND s.status NOT IN ('canceled','incomplete_expired') LIMIT 2`).all(owner);
+    const row=rows[0];
+    if(rows.length!==1 || row.status!=='active' || !Number.isSafeInteger(row.until) || row.until<=stamp() ||
+       !/^sub_\w+$/.test(row.id) || !/^cus_\w+$/.test(row.customer) || !acceptedPrices.has(row.price))return;
+    if(db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='stripe_reviews'").get() &&
+       db.prepare(`SELECT 1 FROM stripe_reviews WHERE invoice=? OR subscription IN
+         (SELECT id FROM subscriptions WHERE customer=?)`).get(invoice,row.customer))return;
+    return row;
+  }
+  // Server-only destination for a one-time challenge. Never use a mutable
+  // customer profile, a checkout email or an address supplied by the caller.
+  async function receiptEmail(owner,reference,cutoffMs){
+    try{
+      if(!live || !catalog?.verified || typeof owner!=='string' || !owner ||
+         !Number.isSafeInteger(cutoffMs) || cutoffMs<=0 || cutoffMs>Date.now())return;
+      const normalize=value=>typeof value==='string'?value.trim().replace(/^#/,'').trim().toUpperCase():'';
+      const ref=normalize(reference);
+      if(!ref || ref.length>255)return;
+      const local=receiptCandidate(owner);
+      if(!local)return;
+      const sub=await stripe('subscriptions/'+local.id+'?expand[]=latest_invoice');
+      const item=sub.items?.data?.[0],invoice=sub.latest_invoice;
+      const until=item?.current_period_end??sub.current_period_end;
+      if(sub.id!==local.id || sub.livemode!==true || sub.status!=='active' || sub.pause_collection ||
+         objectId(sub.customer)!==local.customer || sub.metadata?.account!==owner ||
+         !Array.isArray(sub.items?.data) || sub.items.data.length!==1 || sub.items.has_more ||
+         item.quantity!==1 || item.price?.id!==local.price || objectId(item.price.product)!==catalog.product ||
+         item.price.livemode!==true || item.price.currency!=='aud' || until!==local.until)return;
+      if(!/^in_\w+$/.test(invoice?.id) || invoice.livemode!==true || invoice.status!=='paid' ||
+         objectId(invoice.customer)!==local.customer || invoiceSub(invoice)!==local.id ||
+         invoice.currency!=='aud' || !Number.isSafeInteger(invoice.amount_paid) || invoice.amount_paid<=0 ||
+         invoice.disputed || invoice.charge?.disputed ||
+         ![invoice.number,invoice.receipt_number].some(value=>normalize(value)===ref))return;
+      for(const metadata of [sub.metadata,invoice.metadata,invoice.parent.subscription_details.metadata]){
+        if(metadata?.account!==undefined && metadata.account!==owner)return;
+        if(metadata?.plan!==undefined && metadata.plan!==local.price)return;
+      }
+      const {created,customer_email:email}=invoice;
+      const {finalized_at:finalized,paid_at:paid}=invoice.status_transitions||{};
+      if(![created,finalized,paid].every(t=>Number.isSafeInteger(t) && t>0 && t*1000<cutoffMs) ||
+         created>finalized || finalized>paid || typeof email!=='string' || email.length>254 ||
+         /[\x00-\x1f\x7f]/.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return;
+      // Recheck after the GET in case of renewal, cancellation or dispute.
+      const current=receiptCandidate(owner,invoice.id);
+      if(current?.id===local.id && current.customer===local.customer &&
+         current.price===local.price && current.until===local.until)return email;
+    }catch{
+      // Lookup failures are indistinguishable from an ineligible receipt.
+      return undefined;
+    }
+  }
   async function flagForReview(event,obj){
     let intent=objectId(obj.payment_intent);
     const charge=event.type==='charge.refunded'?obj.id:objectId(obj.charge);
@@ -318,5 +374,5 @@ function billingService(db,origin,env,send,catalog){
       erase();
     });
   }
-  return {membership,payment:(owner,kind,plan)=>exclusive(owner,()=>payment(owner,kind,plan)),webhook,removeAccount};
+  return {membership,payment:(owner,kind,plan)=>exclusive(owner,()=>payment(owner,kind,plan)),webhook,removeAccount,receiptEmail};
 }
