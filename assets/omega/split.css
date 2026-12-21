@@ -1,0 +1,36 @@
+.om-play .split-tip{font-size:15px;line-height:1.37;color:#c9dfef;margin:0}
+.om-play .split-clock{
+  --cold:#7eeaff;--warm:#ffce8b;
+  background:radial-gradient(ellipse at 50% 82%,#496bac30,transparent 67%),linear-gradient(112deg,#091932,#121125);
+  border:1px solid #99bcff3b;border-radius:16px;overflow:hidden;width:100%;flex:none
+}
+.om-play .split-cues{display:flex;gap:1px;background:#a4c6ff2b;border-bottom:1px solid #a4c6ff12}
+.om-play .split-cue{
+  flex:1;display:grid;place-items:center;gap:3px;
+  color:var(--cold);background:#09152b;padding:8px 2px 9px
+}
+.om-play .split-sound{color:var(--warm);background:#181426}
+.om-play .split-cue>span{display:flex;align-items:center;gap:6px;font:560 14px/1.2 var(--sans);text-transform:capitalize}
+.om-play .split-law{font-size:16px;line-height:1.12;font-weight:660;color:#fafcff}
+.om-play .split-flip{color:#ffc0d6}
+.om-play .split-cue.split-active{background:#124256;box-shadow:inset 0 -2px var(--cold)}
+.om-play .split-sound.split-active{background:#513126;box-shadow:inset 0 -2px var(--warm)}
+.om-play .split-screen{display:grid;justify-items:center;align-content:center;height:90px;padding:4px 0 7px}
+.om-play .split-count{color:#e3efff;font:400 12px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.om-play .split-focus{height:59px;display:grid;place-items:center;position:relative;color:#cffaff;filter:drop-shadow(0 0 7px #74ddff80)}
+.om-play .split-cross{display:block;font:460 35px/1 var(--sans);color:#92afc6}
+.om-play .split-start{min-height:45px;display:flex;align-items:center;gap:8px;justify-content:center}
+.om-play .split-answers{gap:8px}
+.om-play .split-answers button.om-secondary{
+  display:flex;justify-content:center;align-items:center;gap:5px;min-height:46px;min-width:0;
+  padding:6px 3px;letter-spacing:-.018em;font-size:clamp(13px,3.59vw,15px);line-height:1.23
+}
+.om-play .split-answers button svg{color:#88edff;flex:none}
+.om-play .split-answers button.om-secondary:disabled{opacity:.49}
+@media(max-height:760px),(max-width:360px){
+  .om-play .split-cue{padding-block:6px}
+  .om-play .split-screen{height:81px}
+  .om-play .split-tip{font-size:14px}
+  .om-play .split-cue>span{font-size:13px;gap:4px}
+  .om-play .split-answers button.om-secondary{gap:4px;font-size:13px}
+}

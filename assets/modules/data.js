@@ -1,3 +1,4 @@
+import {tapes} from "../omega/catalog.js";
 import { isActiveGame } from "./entitlements.js";
 
 export const labs = [
@@ -440,7 +441,7 @@ const rows = [
   ["Matrix Atlas", 3, "Inductive pattern reasoning", "Inferring a rule from several examples is central to matrix reasoning, as in Raven’s Progressive Matrices. Here, original grids vary the identity and number of symbols.", "Compare the first two rows. Choose the tile that completes the last row under the same rule.", "matrix"],
   ["Orbital Balance", 3, "Quantitative relational reasoning", "The WAIS-5 includes Figure Weights within fluid reasoning. This original exercise uses equivalence and substitution to work out an unknown mass from balanced loads.", "Every line describes equal masses. Use the known equivalences to express the requested load in units.", "weights"],
 ];
-const editions={11:"Aurora Sound",26:"Sky Ferry",28:"Parallax",30:"Star Atlas",34:"Skyline Studio",39:"Lantern Archive",40:"The Return"};
+const editions={...Object.fromEntries(tapes.map(([id,,title])=>[id,title])),20:"The Mimic",11:"Aurora Sound",26:"Sky Ferry",28:"Parallax",30:"Star Atlas",34:"Skyline Studio",39:"Lantern Archive",40:"The Return"};
 export const games = rows.map(
   ([name, lab, ability, science, how, ref, modes], i) => ({
     id: i + 1,

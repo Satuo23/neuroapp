@@ -186,7 +186,7 @@ export async function enter(root,signal,route,loadGameStyle){
       note(laws[found].name,"good")+
       (teacher?`<p>“You taught me how to ask.”</p><p>From 110 possible laws, Sora isolated yours in ${run.log.length} experiments. It only saw your replies.</p>`:
       `<p>${run.log.length-decisions.length} experiments · ${decisions.filter(e=>e[1]===e[2]).length}/${decisions.length} predictions correct.</p><p>${levels[level][1]}</p>`)+
-      go("next",teacher?"Create another law":"Next · "+levels[level][0])+btn("menu","Level select","ai-link"),teacher?"Architect recognised":"Contact established");
+      go("next",teacher?"Create another law":"Next · "+levels[level][0])+(teacher?'<a class="ai-alt" href="#/omega">Memory restored · Open black box</a>':"")+btn("menu","Level select","ai-link"),teacher?"Architect recognised":"Contact established");
   }
   function sound(){
     const b=$('[data-ai="sound"]');b.setAttribute("aria-pressed",String(!audio.muted));

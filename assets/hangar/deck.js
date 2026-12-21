@@ -128,6 +128,9 @@ function fragments(m){
     <a href="#/mimic/archive">View specimens ${sym("arrow",15)}</a>
     </section>`:`<section class="hd-log"><span>${sym("signal",17)} Transmission 0${1+Math.floor(m.found/10)}</span><p>${messages[Math.floor(m.found/10)]}</p></section>`;
   return `${log}
+    <section class="hd-log hd-message"><div><span>${sym("signal",16)} Flight recorder</span>
+      <p>Seven memories survived the jump. Recover them to meet the pilot on the other side.</p></div>
+      <a href="#/omega">The Omega Paradox ${sym("arrow",15)}</a></section>
     <section><header class="hd-label"><h2>Flight key</h2>${m.unlocked?'<span>All fragments recovered</span>':'<button data-filter-parts aria-pressed="false">Show missing</button>'}</header>
     <p class="hd-sub">Each game holds one fragment. Finish a full training session to recover it. Replays keep building your ship systems.</p>
     <div class="hd-parts">${m.parts.map((p,i)=>`<a href="#/exercise/${p.game}" data-found="${p.found}" style="--paint:${m.systems[p.system].color}">

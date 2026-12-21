@@ -1,0 +1,5 @@
+.om-play .abyss-monitor{display:grid;gap:10px;font-size:.94rem}
+.om-play .abyss-monitor div+div{display:flex;gap:6px}
+.om-play .abyss-monitor i{height:5px;flex:1;border-radius:8px;background:#7996bd42}
+.om-play .abyss-monitor i.done{background:#5ad6d4a6}
+.om-play .abyss-monitor i.now{background:#b9fff9;box-shadow:0 0 12px #71ffe9}

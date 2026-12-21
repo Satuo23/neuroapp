@@ -1,3 +1,4 @@
+import {tapes} from "../omega/catalog.js";
 import {gameLaunch,connectPreviews} from "./game-frame.js";
 import {multiplayer, connectMultiplayer, duelNames} from "./multiplayer-rooms.js";
 import { homeExtras,eventRow,eventFor,mobileNav,trophyCount,trophyShelf } from "./frontier.js";
@@ -52,6 +53,7 @@ const navGroups = [
       ["rift","Rift Duel","bolt"],
       ["universe","Universe","atom"],
       ["hangar","Hangar","layers"],
+      ["omega","The Omega Paradox","atom"],
       ["profile", "Player profile", "star"],
       ["programme", "Daily programme", "calendar"],
       ["analytics", "Performance", "analytics"],
@@ -1006,24 +1008,28 @@ function membership(part) {
 }
 let stopEvent, eventCSS;
 const duelStyles=new Map();
+const omega=()=>import("../omega/game.js");
 const encounters={
+  0:{name:"The Omega Paradox",classic:"Hangar",load:omega},
   20:{path:"mimic",name:"The Mimic",classic:"Classic Scanner",load:()=>import("../mimic/game.js")},
   25:{path:"alien",name:"Alien Intelligence",classic:"Classic Rule Architect",load:()=>import("../alien/game.js")}
 };
+for(const [id,key,name] of tapes)if(key!=="alien")
+  encounters[id]={path:"omega/"+id,name,classic:"Classic "+games[id-1].name,load:omega};
 async function openEncounter(id){
-  if(!canPlay(id))return membership();
+  if(id&&!canPlay(id))return membership();
   const edition=encounters[id];
-  const controller=new AbortController(),signal=controller.signal;
-  stopEvent=()=>controller.abort();
+  const ctrl=new AbortController(),{signal}=ctrl;
+  stopEvent=()=>ctrl.abort();
   document.body.classList.remove("workspace-home");
   root.innerHTML='<p role="status">Opening '+edition.name+'…</p>';
   try{
     const m=await edition.load();
-    if(!signal.aborted)await m.enter(root,signal,route,loadGameStyle);
+    if(!signal.aborted)await m.enter(root,signal,route,loadGameStyle,id);
   }catch(err){
     if(signal.aborted)return;
     console.error(err);
-    shell('<p role="status">'+edition.name+' could not load. Reconnect and try again.</p>'+link("exercise/"+id+"/classic",edition.classic),games[id-1].name);
+    shell('<p role="status">'+edition.name+' could not load. Reconnect and try again.</p>'+link(id?"exercise/"+id+"/classic":"hangar",edition.classic),edition.name);
   }
 }
 async function duel(page,part){
@@ -1139,8 +1145,9 @@ function render() {
   else if(Object.hasOwn(duelNames,page))duel(page,part);
   else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);
-  else if (page==="mimic"||route==="exercise/20") openEncounter(20);
-  else if (page==="alien"||route==="exercise/25") openEncounter(25);
+  else if(page==="omega")openEncounter(tapes.some(([id])=>id===+part)?+part:0);
+  else if(page==="mimic"||page==="alien")openEncounter(page==="mimic"?20:25);
+  else if(page==="exercise"&&route==="exercise/"+(+part)&&+part>0&&encounters[+part])openEncounter(+part);
   else if (page === "exercise") intro(Number(part));
   else if (page === "universe") openUniverse(part);
   else if (page === "hangar") openHangar(part);

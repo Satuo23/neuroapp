@@ -283,6 +283,7 @@ const entries = new Map([
   ['/draw','./assets/draw/launch.js'],
   ['/mimic','./assets/mimic/launch.js'],
   ['/alien','./assets/alien/launch.js'],
+  ['/omega','./assets/omega/launch.js'],
 ]);
 dispatch = async function(req,res){
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'");

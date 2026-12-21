@@ -24,6 +24,24 @@ node server.mjs
 
 Open **http://localhost:3000**. Select **Sign in → Create account** to create a player. Usernames are case-insensitive. Passwords must contain at least 12 characters. The app uses Node’s built-in SQLite support and requires no package installation.
 
+## The Omega Paradox
+
+Open [the flight recorder](https://cereora.com/cereora-runtime/omega) from **Hangar → Bay 07** or visit `/#/omega`. Restore seven memories in any order. Each game has five levels. A completed Alien Intelligence campaign already counts. Access to the recorder is independent of Omega’s flight key.
+
+| Game | Campaign | What to do |
+| --- | --- | --- |
+| Focus Endurance | The Last Signal | Watch for exact distress codes aboard a sleeping ship. |
+| Auditory Stream Navigator | Voices of the Abyss | Isolate an animal’s call in a chorus and listen for repeats. |
+| Rule Architect | Alien Intelligence | Design experiments, then teach Sora a rule through examples. |
+| Dual-Task Control | Split Consciousness | Combine shapes and sound across two timelines. |
+| Attentional Zoom | Infinite Universe | Read whole patterns and their smallest parts, from galaxy to atom. |
+| Audio Radar | The Invisible Hunter | Follow footsteps, interpret echoes and predict the next passage. |
+| Information Compression | The Lost Civilisation | Decide which records survive. Your choices shape the next generation. |
+
+Select a level to see its goal. In the three listening missions, check both headphone channels before you start. The mission log explains your recent decisions. Pause to return to levels. Completed rounds save automatically and resuming restarts the unfinished round. Classic exercises are available from each title screen.
+
+After restoring all seven, select **Reconstruct the pilot**. The pilot echo compares your cumulative score with your best completed run at the same level of that campaign. Fresh puzzles can differ between attempts. The comparison covers the six scored missions. Sora’s teaching rounds remain separate.
+
 ## Rule Architect · Alien Intelligence
 
 Open [Alien Intelligence](https://cereora.com/cereora-runtime/alien) or select **Rule Architect** in Cognitive Flexibility. Classic sorting remains at `/#/exercise/25/classic`.

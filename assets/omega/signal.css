@@ -1,0 +1,22 @@
+.om-play .signal-rule h2 {font-size:clamp(20px,3.6vw,29px);line-height:1.12;letter-spacing:-.035em}
+.om-play .signal-rule b {font-family:var(--mono);color:var(--accent);letter-spacing:.04em}
+.om-play .signal-message {font-size:15px;min-height:2.7em;line-height:1.33}
+.om-play .signal-scope {
+  position:relative;border:1px solid #5dddda61;background:radial-gradient(ellipse at center,#0b222e,#060f1f 75%);
+  border-radius:16px;box-shadow:inset 0 0 0 5px #030b18,inset 0 0 0 6px #91e1e21c;
+  padding:13px 18px 16px;display:grid;align-items:center;
+}
+.om-play .signal-top {display:flex;justify-content:space-between;color:#95bbc7;font:11px/1.25 var(--mono);text-transform:uppercase;letter-spacing:.12em}
+.om-play .signal-code {position:relative;display:flex;height:clamp(85px,13.8vh,130px);align-items:center;justify-content:center;
+  padding-left:.11em;font:700 clamp(48px,9.8vh,80px)/1 var(--mono);letter-spacing:.11em;color:#f1fffe;text-shadow:0 0 27px #6edfd446}
+.om-play .signal-code.signal-dim {color:#5b858e;text-shadow:none}
+.om-play .signal-code:before,.om-play .signal-code:after {content:"";position:absolute;top:50%;width:5%;height:1px;background:#64e5dc60}
+.om-play .signal-code:before{left:0}
+.om-play .signal-code:after{right:0}
+.om-play .signal-strip {display:flex;gap:4px}
+.om-play .signal-strip i {flex:1;height:3px;border-radius:1px;background:#243947}
+.om-play .signal-strip .signal-read {background:#5fbdb8}
+.om-play .signal-key {min-height:55px;touch-action:manipulation;user-select:none}
+.om-play .signal-key.signal-ack {background:#fafffe;color:#051c24}
+.om-play .signal-tip {line-height:1.42}
+@media(max-height:700px){.om-play .signal-message{font-size:14px}.om-play .signal-code{height:76px;font-size:47px}.om-play .signal-scope{padding:11px 16px 14px}}

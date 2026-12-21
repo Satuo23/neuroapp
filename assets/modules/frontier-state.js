@@ -1,4 +1,4 @@
-// Standalone adventure saves. Training history, adaptive levels and PBs never read these scores.
+// Campaign checkpoints are separate from training history.
 export const planets = [
   ["Aster","Cloudline","Kite",520,0],
   ["Borealis","Glacier arch","Yuki",460,1],
@@ -11,7 +11,10 @@ export const chapters = ["The black box","Restore the signal","Trace the source"
 export const endings = ["Cold case","Under seal","Front page"];
 export const monthKey=(date=new Date())=>date.getUTCFullYear()*12+date.getUTCMonth();
 export const heistMilestones=[0,160,480,1050,1900,3000];
+import {tapes,memoryKey} from "../omega/catalog.js";
+const omegaSave=()=>({at:0,cleared:0,best:[0,0,0,0,0],run:null});
 export const newSave = {
+  ...Object.fromEntries(tapes.filter(([id])=>id!==25).map(([id])=>[memoryKey(id),omegaSave])),
   alien:()=>({at:0,cleared:0,changes:[0,0,0,0,0],run:null}),
   mimic:()=>({at:0,cleared:0,best:[0,0,0,0,0],recent:[],run:null}),
   mine:()=>({at:0,kept:0,broken:0,hero:0,gold:false,games:0,wins:0,best:0,totals:Array(6).fill(0),recent:[]}),
@@ -25,10 +28,19 @@ export const newSave = {
 const bounded=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 export function validAdventure(key,v){
   if(!Object.hasOwn(newSave,key)||!v||typeof v!=="object"||Array.isArray(v))return false;
-  // Existing MINE! records predate private deals.
+  // Support pre-deal MINE! saves.
   if(key==="mine"&&!Object.hasOwn(v,"kept")&&!Object.hasOwn(v,"broken"))v={...v,kept:0,broken:0};
   const keys=Object.keys(newSave[key]());
   if(Object.keys(v).length!==keys.length||!keys.every(k=>Object.hasOwn(v,k))||!bounded(v.at,8640000000000000))return false;
+  if(newSave[key]===omegaSave){
+    if(!bounded(v.cleared,5)||!Array.isArray(v.best)||v.best.length!==5||
+       !v.best.every((n,i)=>bounded(n,10)&&(i<v.cleared?n>=1:n===0)))return false;
+    const r=v.run,txt=(s,n)=>typeof s==="string"&&s.length<=n&&!/[<>]/.test(s);
+    return r===null||!!r&&Object.keys(r).length===5&&bounded(r.level,Math.min(5,v.cleared+1))&&r.level>0&&
+      typeof r.id==="string"&&/^omega-[a-z0-9-]{1,60}$/.test(r.id)&&bounded(r.seed,4294967295)&&bounded(r.ms,86400000)&&
+      Array.isArray(r.log)&&r.log.length<10&&r.log.every(t=>t&&Object.keys(t).length===5&&typeof t.correct==="boolean"&&
+        (t.rt===null||bounded(t.rt,3600000))&&txt(t.tag,64)&&txt(t.choice,100)&&txt(t.detail,400));
+  }
   if(key==="alien"){
     const r=v.run;
     if(!bounded(v.cleared,5)||!Array.isArray(v.changes)||v.changes.length!==5||!v.changes.every(n=>bounded(n,1e6)))return false;
