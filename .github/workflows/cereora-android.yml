@@ -1,0 +1,38 @@
+name: Cereora Android
+on:
+  push:
+    branches: [android/cereora-play]
+    paths: ['android/**', '.github/workflows/cereora-android.yml', 'assets/**', 'index.html', 'offline-files.js', 'credits/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify Cereora offline game assets
+        run: |
+          node scripts/update-offline.mjs --check
+          node android/check-assets.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Check Android build environment
+        run: |
+          gradle --version
+          ls "$ANDROID_HOME/platforms"
