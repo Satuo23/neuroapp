@@ -66,7 +66,8 @@ async function settle(page) {
     await document.fonts.ready;
     await Promise.all([...document.images].filter(img => {
       const r = img.getBoundingClientRect();
-      return r.width && r.height && r.bottom > 0 && r.top < innerHeight;
+      return r.width && r.height && r.bottom > 0 && r.top < innerHeight &&
+        r.right > 0 && r.left < innerWidth;
     }).map(img => img.decode()));
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   });
@@ -118,6 +119,9 @@ async function guest(browser, offline) {
       await capture('05-multiplayer');
       await open('account', '[data-account-form]');
       await visible('[data-export-account]');
+      await tap('#android-privacy summary');
+      await visible('#android-privacy[open] p');
+      assert.equal(await page.locator('[data-no-pulse]').count(), 0);
       await open('membership', '[data-play-access]');
       assert.equal(await page.locator('[data-payment],[data-interest],a[href*="stripe.com"]').count(),0);
       assert.doesNotMatch(await page.locator('main').innerText(), /checkout|Stripe|\$\d/i);

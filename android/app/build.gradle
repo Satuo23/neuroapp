@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+android {
+    namespace 'com.cereora.arcade'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.cereora.arcade'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix ".preview"
+            versionNameSuffix "-preview"
+            resValue "string", "app_name", "Cereora Preview"
+        }
+        release {
+            resValue "string", "app_name", "Cereora"
+            // Production signing stays with the account owner.
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir("generated/arcade")
+}
+def stageArcade = tasks.register('stageArcade', Exec) {
+    workingDir rootProject.file('..')
+    commandLine 'node', 'android/stage.mjs'
+    inputs.files('src/main/AndroidManifest.xml', '../check-assets.mjs', '../stage.mjs', '../play/access.js', '../play/privacy.html',
+        '../../assets', '../../credits', '../../index.html', '../../offline-files.js', '../../manifest.webmanifest')
+    outputs.dir(layout.buildDirectory.dir('generated/arcade'))
+}
+tasks.named('preBuild').configure { dependsOn stageArcade }
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.webkit:webkit:1.15.0'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

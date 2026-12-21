@@ -32,10 +32,34 @@ jobs:
         with:
           gradle-version: '8.13'
           cache-disabled: true
-      - name: Check Android build environment
+      - name: Build isolated preview and unsigned store bundle
         run: |
-          gradle --version
-          ls "$ANDROID_HOME/platforms"
+          gradle --no-daemon -p android :app:assembleDebug :app:bundleRelease :app:assembleDebugAndroidTest
+          mkdir -p "$RUNNER_TEMP/output"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/output/Cereora-Preview.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/output/Cereora-unsigned.aab"
+          cd "$RUNNER_TEMP/output"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose Cereora-Preview.apk
+          unzip -tq Cereora-unsigned.aab
+          unzip -Z1 Cereora-unsigned.aab | grep -Fx base/assets/index.html
+          unzip -Z1 Cereora-unsigned.aab | grep -Fx base/assets/assets/modules/plans.js
+          sha256sum *.apk *.aab | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cereora-Android
+          path: ${{ runner.temp }}/output/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Test the installed preview on an offline Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          script: bash android/test-device.sh
   arcade:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -1,0 +1,60 @@
+package com.cereora.arcade;
+
+import android.net.Uri;
+import android.os.SystemClock;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+@RunWith(AndroidJUnit4.class)
+public class ArcadeTest {
+    @Test public void routesOnlyUseTheGameAPI() {
+        assertTrue(MainActivity.document(Uri.parse(MainActivity.START)));
+        assertTrue(MainActivity.api(Uri.parse("https://cereora.com/api/me"), "GET", false));
+        assertTrue(MainActivity.api(Uri.parse("https://cereora.com/api/draw"), "POST", false));
+        assertFalse(MainActivity.api(Uri.parse("https://cereora.com/api/me"), "GET", true));
+        assertFalse(MainActivity.api(Uri.parse("https://cereora.com/api/me"), "POST", false));
+        for (String path : new String[]{"https://cereora.com/api/checkout", "https://cereora.com/api/portal",
+                "https://cereora.com/api/pulse", "https://cereora.com/anima/", "http://cereora.com/api/login",
+                "https://cereora.com.example.org/api/login", "https://cereora.com@other.example/api/login"}) {
+            assertFalse(path, MainActivity.api(Uri.parse(path), "POST", false));
+            assertFalse(path, MainActivity.document(Uri.parse(path)));
+        }
+    }
+
+    static String eval(ActivityScenario<MainActivity> scene, String expression) throws Exception {
+        ArrayBlockingQueue<String> reply = new ArrayBlockingQueue<>(1);
+        scene.onActivity(a -> a.arcade.evaluateJavascript(expression,v -> reply.offer(String.valueOf(v))));
+        return reply.poll(5, TimeUnit.SECONDS);
+    }
+    static void expect(ActivityScenario<MainActivity> scene, String expression) throws Exception {
+        long end = SystemClock.elapsedRealtime()+20000;
+        do {
+            if ("true".equals(eval(scene, "!!("+expression+")"))) return;
+            SystemClock.sleep(200);
+        } while (SystemClock.elapsedRealtime()<end);
+        fail(expression+" absent. Page: "+eval(scene,"document.body?.innerText.slice(0,280)"));
+    }
+    @Test public void playWithoutServer() throws Exception {
+        try (ActivityScenario<MainActivity> scene = ActivityScenario.launch(MainActivity.class)) {
+            expect(scene, "document.querySelector('.studio-feature .arc-play')");
+            assertEquals("false",eval(scene,"!!document.querySelector('[data-install]')"));
+            eval(scene,"location.hash='/exercise/18'");
+            expect(scene,"document.querySelector('[data-quick][data-start]')");
+            eval(scene,"document.querySelector('[data-quick][data-start]').click()");
+            expect(scene,"document.querySelector('.cipher-machine') && document.querySelectorAll('#responses [data-choice]').length===4");
+            scene.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
+            expect(scene,"document.querySelector('[data-resume]')");
+            eval(scene,"document.querySelector('[data-resume]').click()");
+            expect(scene,"document.querySelector('[data-pause]')");
+            eval(scene,"location.hash='/account'");
+            expect(scene,"document.querySelector('#android-privacy') && !!globalThis.CereoraSave");
+            eval(scene,"location.hash='/membership'");
+            expect(scene,"document.querySelector('[data-play-access]') && !document.querySelector('[data-payment],[data-interest]')");
+        }
+    }
+}
