@@ -341,6 +341,7 @@ function loadEngine() {
   return import("./engine.js").then(module => (engine = module));
 }
 function loadField(id){
+  if(id===3)return loadGameStyle("night-watch.css");
   if(id===29)return loadGameStyle("lexical-reactor.css");
   if(voyages[id])return loadGameStyle("odyssey.css");
 }
@@ -403,7 +404,7 @@ async function intro(id) {
   }
   if (!canPlay(id)) return membership();
   if (!engine) void loadEngine().catch(() => {});
-  if(id===29)void loadField(id).catch(()=>{});
+  if(id===3||id===29)void loadField(id).catch(()=>{});
   const baseline=inBaseline(id);
   const l = labs[g.lab],
     d = domainScience[g.lab],
@@ -1016,8 +1017,9 @@ const encounters={
 };
 for(const [id,key,name] of tapes)if(key!=="alien")
   encounters[id]={path:"omega/"+id,name,classic:"Classic "+games[id-1].name,load:omega};
+encounters.other={name:"The Other You",classic:"Omega",load:()=>import("../other/game.js")};
 async function openEncounter(id){
-  if(id&&!canPlay(id))return membership();
+  if(id>0&&!canPlay(id))return membership();
   const edition=encounters[id];
   const ctrl=new AbortController(),{signal}=ctrl;
   stopEvent=()=>ctrl.abort();
@@ -1029,7 +1031,7 @@ async function openEncounter(id){
   }catch(err){
     if(signal.aborted)return;
     console.error(err);
-    shell('<p role="status">'+edition.name+' could not load. Reconnect and try again.</p>'+link(id?"exercise/"+id+"/classic":"hangar",edition.classic),edition.name);
+    shell('<p role="status">'+edition.name+' could not load. Reconnect and try again.</p>'+link(id>0?"exercise/"+id+"/classic":id==="other"?"omega":"hangar",edition.classic),edition.name);
   }
 }
 async function duel(page,part){
@@ -1145,6 +1147,7 @@ function render() {
   else if(Object.hasOwn(duelNames,page))duel(page,part);
   else if (["prix","gauntlet","circuit","revenge","transmission"].includes(page))playEvent(page);
   else if (page === "lab") labPage(part);
+  else if(page==="other")openEncounter("other");
   else if(page==="omega")openEncounter(tapes.some(([id])=>id===+part)?+part:0);
   else if(page==="mimic"||page==="alien")openEncounter(page==="mimic"?20:25);
   else if(page==="exercise"&&route==="exercise/"+(+part)&&+part>0&&encounters[+part])openEncounter(+part);
@@ -1455,7 +1458,7 @@ document.addEventListener("click", async (e) => {
       opt.assessment = assessment;
     }
     const checkAccess=accounts.user&&access().mode!=="preview";
-    if (!engine || race || checkAccess || voyages[id] || id === 29 || id === 16 || courses[id] || missionFiles[id]) {
+    if (!engine || race || checkAccess || voyages[id] || id === 3 || id === 29 || id === 16 || courses[id] || missionFiles[id]) {
       const buttons = [...root.querySelectorAll("[data-start],[data-race]")];
       buttons.forEach(button => { button.disabled = true; });
       if ((games[id - 1].audio || opt.mode.includes("Auditory")) && settings.volume) void unlock();

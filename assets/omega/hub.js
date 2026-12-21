@@ -152,6 +152,7 @@ export function hub(el,memories,signal,reduced){
       <h1>The Omega <em>Paradox</em></h1>
       <p>${done===7?"The voice on the recording is ready to speak.":"The ship recorded seven memories before it vanished. Clear five levels in each to reveal the pilot."}</p>
       ${done===7?'<button class="om-primary" data-decode>Reconstruct the pilot</button>':""}
+      <a class="om-secondary" href="#/other">Stage 2 · The Other You ${icon("arrow",16)}</a>
       <div class="om-tapes">${rows}</div>`;
     panel.scrollTop=0;
   };
@@ -175,6 +176,7 @@ export function hub(el,memories,signal,reduced){
       ${target?`<p class="om-note">Your lowest recorded accuracy across the six scored missions was in ${esc(m.title)}. You got ${target.correct} of ${target.n} rounds right.</p>`:""}
       <p>Replay any of the six scored missions. Compare each round with your best score on that level. New records update the echo.</p>
       <a href="${path(m)}" class="om-primary">Challenge your echo ${icon("arrow",18)}</a>
+      <a class="om-secondary" href="#/other">Meet The Other You</a>
       <button class="om-secondary" data-list>All memories</button>`;
     panel.scrollTop=0;
   },{signal});

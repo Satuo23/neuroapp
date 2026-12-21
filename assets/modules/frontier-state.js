@@ -15,6 +15,7 @@ import {tapes,memoryKey} from "../omega/catalog.js";
 const omegaSave=()=>({at:0,cleared:0,best:[0,0,0,0,0],run:null});
 export const newSave = {
   ...Object.fromEntries(tapes.filter(([id])=>id!==25).map(([id])=>[memoryKey(id),omegaSave])),
+  other:()=>({at:0,wins:[0,0,0],best:[0,0,0],traces:[],steps:[0,0,0],path:0,ending:0,generations:0,since:0,archive:[]}),
   alien:()=>({at:0,cleared:0,changes:[0,0,0,0,0],run:null}),
   mimic:()=>({at:0,cleared:0,best:[0,0,0,0,0],recent:[],run:null}),
   mine:()=>({at:0,kept:0,broken:0,hero:0,gold:false,games:0,wins:0,best:0,totals:Array(6).fill(0),recent:[]}),
@@ -40,6 +41,15 @@ export function validAdventure(key,v){
       typeof r.id==="string"&&/^omega-[a-z0-9-]{1,60}$/.test(r.id)&&bounded(r.seed,4294967295)&&bounded(r.ms,86400000)&&
       Array.isArray(r.log)&&r.log.length<10&&r.log.every(t=>t&&Object.keys(t).length===5&&typeof t.correct==="boolean"&&
         (t.rt===null||bounded(t.rt,3600000))&&txt(t.tag,64)&&txt(t.choice,100)&&txt(t.detail,400));
+  }
+  if(key==="other"){
+    const counts=(a,max)=>Array.isArray(a)&&a.length===3&&a.every(n=>bounded(n,max));
+    const log=rows=>Array.isArray(rows)&&rows.length<=48&&rows.every(t=>t&&Object.keys(t).length===4&&
+      bounded(t.choice,3)&&bounded(t.answer,3)&&typeof t.correct==="boolean"&&(t.rt===null||bounded(t.rt,3600000)));
+    return counts(v.wins,1e6)&&counts(v.best,100)&&log(v.traces)&&counts(v.steps,10)&&bounded(v.path,3)&&
+      bounded(v.ending,3)&&bounded(v.generations,1e6)&&bounded(v.since,8640000000000000)&&
+      Array.isArray(v.archive)&&v.archive.length<=6&&v.archive.every(a=>a&&Object.keys(a).length===6&&
+        bounded(a.path,3)&&counts(a.steps,10)&&log(a.traces)&&bounded(a.ending,3)&&bounded(a.since,8640000000000000)&&bounded(a.gen,1e6));
   }
   if(key==="alien"){
     const r=v.run;

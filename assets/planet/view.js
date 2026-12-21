@@ -84,6 +84,7 @@ function markup(model,state,ship){
       </div>
     </section>
     <div class="np-orbit">
+      <a href="#/other" style="grid-column:1/-1">${ico("map",28)}<span><small>The Omega Paradox · Stage 2</small>The Other You</span>${ico("chev",16)}</a>
       <a href="#/hangar/ships"><img src="./assets/hangar/hull-${ship}.webp" alt=""><span><small>In orbit</small>${ships[ship].name}</span>${ico("chev",16)}</a>
       <a href="#/universe/map">${ico("map",28)}<span><small>Star map missions</small>${model.satellites.length} / 6 satellites</span>${ico("chev",16)}</a>
     </div>
