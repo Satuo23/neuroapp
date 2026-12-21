@@ -23,13 +23,30 @@ The server owns membership state. It checks signed-in launches, the selected gam
 
 ### Stripe test environment
 
-1. Use an isolated staging origin and database. Create a recurring price in Stripe test mode. Enable the customer portal with cancellation and payment method updates. Use two distinct, active AUD recurring prices with licensed quantities. Assign 999 cents per month to `STRIPE_PRICE_ID` and 4699 cents per year to `STRIPE_ANNUAL_PRICE_ID`. If the annual ID is absent, paid mode offers monthly checkout only.
-2. In the host's secret manager, set `NF_BILLING_MODE=test`, `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_ANNUAL_PRICE_ID` and `STRIPE_WEBHOOK_SECRET`. Use test credentials and the signing secret for this endpoint. Keep all secrets outside source control. Set `PUBLIC_ORIGIN` to the exact staging origin.
-3. Deliver `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted` to `/api/stripe/webhook`. Use the Stripe API version `2025-06-30.basil`. Forward the raw body and signature unmodified.
-4. Create a staging account. Check that Free games open and Pro games show Membership. Complete test checkouts for both plans with separate test accounts. Refresh after webhook delivery. Confirm access on a second device and open the portal. Exercise cancellation, renewal, failed payment, expiry, duplicate delivery, a lost connection after payment and a delayed webhook.
-5. Confirm both advertised prices, renewal and cancellation terms in the product and in the hosted checkout. Price validation rejects mismatches before creating a checkout session. Review the test results and disclosures before configuring a separate HTTPS deployment with `NF_BILLING_MODE=live` and the matching live prices, key and webhook secret.
+On Cereora, guests keep the open preview. For the test window, all signed-in accounts use Stripe test mode. Free-plan limits apply until a test subscription unlocks Pro. Test customers, events and subscriptions live in a separate private `stripe-sandbox.sqlite` file. The sandbox stores the player's internal ID when starting billing. Never import these rows into production billing.
 
-Checkout redirects never grant access. A signed event triggers retrieval of the current subscription from Stripe. Customer, account, environment and price must match. Only active and trialing subscriptions with unexpired periods grant Pro. Unresolved subscriptions and open checkouts can block deletion. After charging begins, preserve the configured billing service during maintenance so players can still manage subscriptions. Changing to preview does not cancel existing subscriptions. Stripe retains its own financial records. The local event ledger retains identifiers for deduplication and removes older entries on subsequent deliveries.
+1. Use a Stripe sandbox with one product, two active AUD licensed prices (999 cents per month and 4699 per year, tax exclusive), and a customer portal supporting payment method updates, invoices and cancellation at period end. Confirm the sandbox's tax settings and registration. Automatic tax is required by the same-site test. Keep sample details in the sandbox only.
+2. Configure the Node application on the host. Store the restricted test key as `STRIPE_SECRET_KEY` and the endpoint signing secret as `STRIPE_WEBHOOK_SECRET`. Set `STRIPE_PRICE_ID`, `STRIPE_ANNUAL_PRICE_ID` and `STRIPE_PORTAL_CONFIGURATION_ID` to the matching sandbox object IDs. Use private server configuration. Keep all secrets outside source control and the web root. Grant only customer creation, Checkout and portal session access, and the reads needed for prices, subscription, invoice, invoice payment and charge lookups.
+3. Deliver the following events to `https://cereora.com/api/stripe/webhook`, preserving the raw body and signature. Use a modern snapshot API with invoice parent and subscription item periods. Server requests use `2026-12-16.endive`.
+
+   - `checkout.session.completed`
+   - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`
+   - `customer.subscription.created`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+   - `customer.subscription.paused`
+   - `customer.subscription.resumed`
+   - `invoice.paid`
+   - `invoice.payment_failed`
+   - `charge.refunded`
+   - `charge.dispute.created`
+   - `radar.early_fraud_warning.created`
+
+4. Set `NF_BILLING_MODE=test` last and restart the application. Check that signed-out membership remains preview, and signed-in membership says test. If configuration is incomplete, the same-site sandbox stays off. Use only Stripe test payment methods. Test both plans with separate logins, recheck after signed webhook delivery and confirm access on a second device. Exercise cancellation, renewal, failed payment, expiry, duplicates and delayed webhooks. Review flagged payments in Stripe and the separate sandbox database's `stripe_reviews` table. An alert does not automatically cancel a subscription.
+5. Return to `NF_BILLING_MODE=preview` and restart to finish testing. Verify the signed-in and guest views. End or expire sandbox subscriptions in Stripe as needed. No sandbox configuration authorises enabling live mode. Review tax-inclusive consumer price displays, support and disclosures before considering a separate paid release.
+
+Checkout redirects never grant access. A signed event triggers retrieval of the current subscription from Stripe. Customer, account, environment and price must match. Only unexpired trials or active subscriptions with a paid latest invoice and an unexpired period grant Pro. Unresolved subscriptions and open checkouts can block deletion. After charging begins, preserve the configured billing service during maintenance so players can still manage subscriptions. Changing to preview does not cancel existing subscriptions. Stripe retains its own financial records. The local event ledger retains identifiers for deduplication and removes older entries on subsequent deliveries.
 
 ### Backup and restore drill
 

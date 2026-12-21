@@ -61,7 +61,7 @@ for(const annual of [false,true])test((annual?'Annual':'Monthly')+' checkout, si
   const db=database(t);
   const price=fixturePrice(annual);
   const plan=annual?'annual':undefined;
-  const subscription={id:'sub_1',customer:'cus_1',livemode:false,status:'active',metadata:{account:'alpha'},
+  const subscription={id:'sub_1',customer:'cus_1',livemode:false,status:'active',metadata:{account:'alpha'},latest_invoice:{status:'paid'},
     items:{data:[{price:{id:price.id},current_period_end:now+86400}]}};
   let opens=[],existing=[],lookups=0;
   const send=async (url,opts)=>{
@@ -108,7 +108,7 @@ for(const annual of [false,true])test((annual?'Annual':'Monthly')+' checkout, si
   await assert.rejects(webhook('bad',{},now-301),{status:400});
   await assert.rejects(webhook('bad',{livemode:true}),{status:400});
   assert.equal(lookups,0);
-  await webhook('a',{type:'checkout.session.completed',data:{object:{customer:'cus_1',subscription:'sub_1'}}});
+  await webhook('a',{type:'checkout.session.completed',data:{object:{mode:'subscription',payment_status:'paid',customer:'cus_1',subscription:'sub_1'}}});
   await webhook('a');
   assert.equal(lookups,1);
   assert.equal(billing.membership('alpha').full,true);
