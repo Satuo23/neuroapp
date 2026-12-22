@@ -1,0 +1,85 @@
+@font-face{font-family:Geist;src:url(/assets/media/geist.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Instrument;src:url(/assets/media/instrument-serif.woff2);font-display:swap}
+@font-face{font-family:Space;src:url(/assets/media/space-mono.woff2);font-display:swap}
+*{box-sizing:border-box}
+html{color-scheme:dark;--paper:#faf6ec;--gold:#f5d69b;--rule:#ffffff20;--ink:#0c1016;--soft:#b8c1cf}
+body{margin:0 auto;width:min(1120px,90%);font:16px/1.62 Geist,sans-serif;background:radial-gradient(ellipse at 75% 280px,#1d2835,transparent 480px) no-repeat,var(--ink);color:var(--paper)}
+a{color:inherit;text-decoration:none}
+a:hover,summary:hover{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid #8ae1ff;outline-offset:5px}
+header,footer,.row,.brand,nav,.topics{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between}
+header{height:85px;border-bottom:1px solid var(--rule)}
+.brand{gap:8px}
+.arcade,footer,.row a,summary,.plans{font-size:14px;font-weight:550}
+.arcade span{margin-left:5px;color:var(--gold)}
+nav{margin:25px 0 40px;flex-wrap:wrap;font-size:13px;color:var(--soft);gap:6px 10px}
+nav i{font-style:normal;opacity:.55}
+nav span{color:var(--paper)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font:400 clamp(60px,6.7vw,88px)/.99 Instrument,Georgia,serif;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:clamp(34px,3.2vw,44px);line-height:1.14}
+p{color:#c3cad4;margin-top:15px}
+.deck{max-width:51ch;font-size:clamp(17px,1.45vw,20px);line-height:1.55;margin-top:22px}
+.hero,.lesson{display:grid;grid-template-columns:1.18fr 1fr;align-items:center;gap:7%}
+.hero{padding:20px 0 64px}
+.tag,small,figcaption{font:12px/1.6 Space,monospace;text-transform:uppercase;letter-spacing:.095em;color:var(--gold)}
+.tag{margin-bottom:15px}
+.play{display:inline-flex;align-items:center;gap:12px;background:linear-gradient(110deg,#ffedc4,#ecc17e);color:#241b0c;border-radius:100px;padding:13px 27px;font-weight:650;margin:30px 16px 0 0}
+.play:hover{color:#100e09;background:#ffedc4;text-decoration:none}
+.play span{font-size:13px}
+.plans{display:inline-block;padding:10px 0;color:var(--soft)}
+figure{position:relative;isolation:isolate;border-radius:22px}
+figure img{display:block;aspect-ratio:1.51;width:100%;object-fit:cover;border-radius:inherit;border:1px solid #f5d69b50;box-shadow:0 18px 44px #0006}
+figure:before{content:"";position:absolute;inset:-9px;border-radius:29px;border:1px solid #f5d69b30;background:linear-gradient(145deg,#f5d69b0a,transparent);z-index:-1}
+figure:after{content:"✦";font-size:29px;color:var(--gold);position:absolute;top:-32px;right:13%;text-shadow:0 0 16px #ffdfa9}
+figcaption{position:absolute;left:6%;bottom:7%;max-width:88%;border:1px solid #ffffff30;color:#fff4dc;background:#090e16e8;border-radius:6px;padding:6px 11px;font-size:11px}
+.lesson{border-block:1px solid var(--rule);padding:44px 0;align-items:start;margin-bottom:52px}
+.lesson p{max-width:56ch}
+.quiz{border-left:1px solid var(--rule);padding-left:10%}
+summary{cursor:pointer;color:var(--gold);padding:12px 0 5px}
+details p{color:var(--gold);margin:6px 0}
+.row{margin-bottom:24px}
+.row a{color:var(--gold)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 26px}
+.card{display:block}
+.card:hover{text-decoration:none}
+.card img{width:100%;aspect-ratio:1.65;object-fit:cover;display:block;border-radius:14px;border:1px solid var(--rule);margin-bottom:14px}
+.card:hover img{border-color:var(--gold)}
+.card h3{font-size:21px;line-height:1.25;letter-spacing:-.025em;font-weight:560;margin:4px 0}
+.card p{font-size:15px;color:var(--soft);margin:0}
+small{font-size:11px}
+.topics a{border-radius:40px;padding:9px 16px;border:1px solid #ffffff3b;color:var(--paper)}
+.topics a:hover{border-color:var(--gold);text-decoration:none}
+.group{border-top:1px solid var(--rule);scroll-margin-top:15px;padding:35px 0 52px}
+.group h2{margin-bottom:28px}
+footer{border-top:1px solid var(--rule);padding:32px 0 46px;margin-top:62px;flex-wrap:wrap;color:var(--soft)}
+footer .brand{margin-right:auto}
+@media(max-width:800px){
+  body{max-width:600px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}
+  .hero,.lesson{grid-template-columns:minmax(0,1fr);gap:32px;padding:0 0 36px}
+  .lesson{padding-top:32px;margin-bottom:36px}
+  .quiz{border:none;padding:0}
+  figure{margin:10px 8px 0}
+  .card h3{font-size:18px}
+  .card p{font-size:14px}
+  .card img{margin-bottom:8px}
+  h1{font-size:clamp(44px,12vw,68px)}
+  header{height:70px}
+  nav{margin:22px 0 30px;font-size:12px}
+  .play{margin-top:22px}
+  .topics a{padding:8px 11px}
+  footer .brand{width:100%;margin-bottom:10px}
+}
+@media(max-width:480px){
+  .brand img:first-child{width:28px;height:28px}
+  .brand img+img{width:88px;height:auto}
+  .arcade{font-size:13px}
+  .card h3{font-size:16px;overflow-wrap:anywhere}
+  .deck{margin-top:16px}
+  .row a,small{letter-spacing:0}
+  .row h2{font-size:30px}
+  .row{gap:6px}
+  .card:last-child:nth-child(odd){grid-column:1/-1}
+}

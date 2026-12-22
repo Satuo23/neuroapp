@@ -80,6 +80,12 @@ test('managed launcher requires an existing database and serves only the destina
   for(const site of ['js.stripe.com','*.js.stripe.com','hooks.stripe.com','checkout.stripe.com','link.com','*.link.com'])
     assert.ok(sources('frame-src').includes('https://'+site));
   assert.ok(sources('connect-src').includes('https://api.stripe.com'));
+  for(const path of ['/games/','/games/lightspeed/','/games/guide.css','/robots.txt','/sitemap.xml']){
+    const guide=await call('/cereora-runtime'+path,'HEAD');
+    assert.equal(guide.status,200,path);
+    assert.deepEqual(sources('script-src',guide.headers[policy]),["'self'"]);
+    assert.equal(guide.headers['X-Frame-Options'],'DENY');
+  }
   const asset=await call('/assets/modules/entitlements.js','HEAD');
   assert.equal(asset.status,200);
   for(const res of [asset,account])assert.doesNotMatch(res.headers[policy],/stripe\.com|link\.com/);

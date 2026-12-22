@@ -34,6 +34,9 @@ def resolve(repo, sha):
 
 
 def public(name):
+    if name in {'robots.txt', 'sitemap.xml', 'games/guide.css'} or re.fullmatch(
+            r'games/([a-z0-9]+(-[a-z0-9]+)*/)?index\.html', name):
+        return True
     return (name in ROOTS or (re.fullmatch(r'(assets|credits)/[a-zA-Z0-9_./-]+',name)
             and '..' not in name and Path(name).suffix in TYPES))
 
@@ -55,6 +58,8 @@ def tree(repo, sha):
 
 
 def served_path(name):
+    if name.startswith('games/') and name.endswith('/index.html'):
+        return '/' + name.removesuffix('index.html')
     return '/' if name == 'index.html' else '/' + name
 
 

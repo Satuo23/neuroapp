@@ -2,6 +2,42 @@
 
 Cereora is an installable web arcade with 40 training games and six multiplayer games. Players can train as guests or create a username and password to keep their programme, preferences, training history and personal records across devices.
 
+## Game guides and search discovery
+
+The English guides at `/games/` and `/games/<slug>/` are static HTML. Each one leads to the existing arcade route. Access checks, trial eligibility, accounts and saved games stay in the app. The sitemap contains only the home page, directory and current games. A campaign shares one guide with its classic exercise. Invitations, profile and payment screens, session history, inactive games and hash routes are excluded. The guides use fixed `https://cereora.com` canonicals even when tested locally. They are online documents outside the service worker’s offline arcade library.
+
+Use Node 24 or later. To change a guide, edit `scripts/game-guides.mjs`. Keep slugs stable. The generator takes names, default instructions, editions, tiers and launch IDs from the game catalogue and multiplayer room list. Supply campaign instructions when a title opens a different experience from its classic version. Review stale directories individually if a game retires. Edit the shared layout in `scripts/build-guides.mjs` and `games/guide.css`. Regenerate and check in the HTML and XML alongside their sources.
+
+```sh
+node scripts/build-guides.mjs
+node scripts/update-offline.mjs
+node scripts/build-guides.mjs --check
+node scripts/update-offline.mjs --check
+node --test --test-concurrency=1 --test-timeout=90000
+python3 -B -m unittest discover -s test -p 'test_*.py'
+```
+
+For a local review with disposable storage, run `DATA_DIR="$(mktemp -d)" NF_BILLING_MODE=preview node server.mjs` and open [the directory](http://localhost:3000/games/). Check [Lightspeed](http://localhost:3000/games/lightspeed/), [The Mimic](http://localhost:3000/games/neural-scanner/), [Skyspell](http://localhost:3000/games/skyspell/), [robots.txt](http://localhost:3000/robots.txt) and [the sitemap](http://localhost:3000/sitemap.xml). Local preview billing opens Pro content. Membership checks still apply in live mode.
+
+### Future VentraIP release
+
+The domain’s Apache forwarding rules live outside this repository. Before release, confirm that the root forwards the new paths internally to the existing Passenger app. Preserve the other apps, existing rules and any site-wide robots directives. If the domain uses an explicit route list, the following is a narrowly scoped example for the Cereora document root with rewriting already enabled. Use the existing domain guard and placement before any fallback. Do not replace the entire configuration.
+
+```apache
+RewriteRule ^(robots\.txt|sitemap\.xml|games/guide\.css|games(?:/[a-z0-9]+(?:-[a-z0-9]+)*)?/?)$ /cereora-runtime/$1 [L]
+```
+
+After an authorised deployment, check the public root paths as an anonymous visitor. Expect 200, correct XML, text, CSS and HTML types, canonical HTTPS links, and 404 on an unknown game. Ensure the domain serves the intended release, with no login or challenge in front of these pages. Check that other application paths still work. Keep this change off the auto-deploy branch until ready.
+
+### Search Console after release
+
+1. Open [Google Search Console](https://search.google.com/search-console) with owner access to the verified `cereora.com` domain or `https://cereora.com/` URL-prefix property.
+2. Use URL Inspection and **Test live URL** on the sitemap, directory and a sample guide. Check successful fetches and the rendered content. Inspect the selected canonical after indexing.
+3. In **Sitemaps**, add `https://cereora.com/sitemap.xml`. Enter only `sitemap.xml` if the property prefix is already shown. Select **Submit** once and check the processing status. This is a discovery hint. Indexing and ranking are not guaranteed.
+4. Monitor **Page indexing** for exclusions and filter **Performance** by URLs containing `/games/` for impressions, search queries and clicks. Compare equivalent date ranges. Fix fetch or canonical issues before requesting another crawl.
+
+Google documents the [Sitemaps report](https://support.google.com/webmasters/answer/7451001) and [URL Inspection](https://support.google.com/webmasters/answer/9012289).
+
 ## Brand assets
 
 `assets/arcade/mark.svg` and `wordmark.svg` contain the Cereora logo and lettering. The app ships with ready-to-use icons. To regenerate them from the mark, run `node scripts/brand-icons.cjs` in a design environment with Sharp installed, then run `node scripts/update-offline.mjs`. The social preview image loads separately from the first-visit app shell.

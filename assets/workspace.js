@@ -96,7 +96,7 @@ globalThis.NeuroforgeWorkspace = (() => {
       </section>
       ${extra}
       <footer class="arc-footer"><div><b><img src="./assets/arcade/mark.svg" alt="" width="25" height="25">Cereora</b><p>Short games for focus, speed and language skills.</p></div>
-        <a href="#/profile">Player profile</a><a href="#/history">Training history</a><a href="#/settings">Settings</a>
+        <a href="/games/">Game guides</a><a href="#/profile">Player profile</a><a href="#/history">Training history</a><a href="#/settings">Settings</a>
       </footer>
       </div>`;
   }

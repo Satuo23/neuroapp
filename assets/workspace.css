@@ -215,3 +215,7 @@
   font: 500 1rem var(--sans);
 }
 .startup-status img {display:block;margin:0 auto 16px}
+.intro-guides{margin:24vh auto 2rem;max-width:36rem;padding:1rem;line-height:1.6}
+.intro-guides h1{font:2rem/1.2 var(--sans);margin-bottom:1rem}
+.intro-guides a{color:#edce97;text-decoration:underline}
+@media(scripting:none){.startup-status{display:none}.intro-guides{margin-top:1rem}}

@@ -34,7 +34,7 @@ if (secure && renderHost && /^[a-z0-9-]+\.onrender\.com$/.test(renderHost)) {
   allowedOrigins.set(renderHost, 'https://' + renderHost);
 }
 const dataDir = path.resolve(process.env.DATA_DIR || path.join(root,'private'));
-for(const directory of ['assets','credits']){
+for(const directory of ['assets','credits','games']){
   const publicDirectory=path.join(root,directory);
   if(dataDir===publicDirectory || dataDir.startsWith(publicDirectory+path.sep))throw Error('Use a private data directory.');
 }
@@ -397,11 +397,21 @@ dispatch = async function(req,res){
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
       return res.end(req.method==='HEAD'?undefined:page);
     }
-    const name=url.pathname==='/'?'index.html':url.pathname.slice(1);
-    if(!['index.html','manifest.webmanifest','sw.js','offline-files.js'].includes(name)&&!/^(assets|credits)\/[a-zA-Z0-9_./-]+$/.test(name))reject(404,'Not found.');
-    const file=path.join(root,name),type=types[path.extname(file)];
+    // Public guide routes have exactly one optional slug. Never serve arbitrary
+    // files from games/, or add XML to the shared assets/credits extensions.
+    const guide=/^\/games(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)?\/?$/.test(url.pathname);
+    const name=guide ? url.pathname.slice(1).replace(/\/$/,'')+'/index.html'
+      : url.pathname==='/'?'index.html':url.pathname.slice(1);
+    const special = name==='sitemap.xml' ? 'application/xml; charset=utf-8'
+      : name==='robots.txt' ? 'text/plain; charset=utf-8' : null;
+    if(!guide&&!special&&!['index.html','manifest.webmanifest','sw.js','offline-files.js','games/guide.css'].includes(name)&&!/^(assets|credits)\/[a-zA-Z0-9_./-]+$/.test(name))reject(404,'Not found.');
+    const file=path.join(root,name),type=special||types[path.extname(file)];
     if(!type || name.includes('..'))reject(404,'Not found.');
     const info=await stat(file);if(!info.isFile())reject(404,'Not found.');
+    if(guide&&!url.pathname.endsWith('/')){
+      res.writeHead(308,{Location:url.pathname+'/'+url.search});
+      return res.end();
+    }
     const page=name==='index.html'?await appDocument(requestOrigin):null;
     if(page)res.setHeader('Content-Security-Policy',appCsp);
     if(name==='assets/measurement.html'){

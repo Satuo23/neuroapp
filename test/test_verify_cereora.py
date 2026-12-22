@@ -51,6 +51,13 @@ class GitTests(unittest.TestCase):
         m,_=self.checks(base=self.base); self.assertEqual(m['base'],self.base)
     def test_nonancestor_base_rejected(self):
         with self.assertRaises(subprocess.CalledProcessError): v.manifest(self.repo,self.base,self.sha)
+    def test_discovery_routes(self):
+        for name in ['robots.txt','sitemap.xml','games/guide.css','games/index.html','games/draw-or-die/index.html']:
+            self.assertTrue(v.public(name))
+            self.assertEqual(v.served_path(name),'/'+name.removesuffix('index.html'))
+        for name in ['other.xml','games/hidden.html','games/a/b/index.html','games/../index.html','assets/site.xml']:
+            self.assertFalse(v.public(name))
+
     def test_public_path_filter(self):
         for name in ['assets/../private.db','scripts/cpanel-app.cjs','assets/a b.js','assets/private.db','assets/foo..js']:
             self.assertFalse(v.public(name))

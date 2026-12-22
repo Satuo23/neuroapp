@@ -11,10 +11,13 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <meta
       name="description"
-      content="Play quick games for focus, speed and language in Cereora. Follow your daily programme, beat your best scores or challenge friends."
+      content="Play attention, reaction time, logic and word games in your browser. Explore Cereora’s solo challenges or invite friends to a multiplayer game."
     />
+    <link rel="canonical" href="https://cereora.com/">
+    <meta property="og:url" content="https://cereora.com/">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Cereora","url":"https://cereora.com/","inLanguage":"en"}</script>
     <meta property="og:site_name" content="Cereora">
-    <meta property="og:title" content="Cereora · Cognitive Arcade">
+    <meta property="og:title" content="Focus, word and multiplayer games · Cereora">
     <meta property="og:type" content="website">
     <meta property="og:description" content="Train your focus, speed and language skills. Play solo or challenge friends.">
     <meta property="og:image" content="./assets/arcade/cereora-share.png">
@@ -22,7 +25,7 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Cereora’s gold crescent and star on a night sky">
     <meta name="twitter:card" content="summary_large_image">
-    <title>Cognitive Lab · Cereora</title>
+    <title>Focus, word and multiplayer games · Cereora</title>
     <link rel="icon" type="image/png" sizes="16x16" href="./assets/arcade/icon-cereora-16.png">
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/arcade/icon-cereora-32.png">
     <link rel="preload" as="image" href="./assets/arcade/wordmark.svg">
@@ -57,7 +60,14 @@
     <link rel="stylesheet" href="./assets/game-frame.css">
   </head>
   <body>
-    <div id="app"><p class="startup-status" role="status"><img src="./assets/arcade/mark.svg" width="64" height="64" alt="">Opening Cereora…</p></div>
+    <div id="app"><p class="startup-status" role="status"><img src="./assets/arcade/mark.svg" width="64" height="64" alt="">Opening Cereora…</p>
+      <section class="intro-guides">
+        <h1>Cereora game guides</h1>
+        <p>Follow the centre arrow in <a href="/games/neural-flanker/">Neural Flanker</a>, time your launch in <a href="/games/lightspeed/">Lightspeed</a> or solve a word mystery in <a href="/games/context-decoder/">Context Decoder</a>. With friends, try <a href="/games/skyspell/">Skyspell</a> or draw the track in <a href="/games/draw-or-die/">DRAW OR DIE!</a></p>
+        <a href="/games/">Browse all game guides</a>
+        <noscript><p>Read the guides here or enable JavaScript to play.</p></noscript>
+      </section>
+    </div>
     <div id="toast" role="status"></div>
     <script src="./assets/install.js"></script>
     <script src="./assets/accounts.js"></script>

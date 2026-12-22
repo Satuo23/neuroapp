@@ -221,7 +221,7 @@ function dashboard() {
   if(context.first)countEvent("first");
   context.rooms=duelNames;
   context.duels=multiplayer();
-  shell(workspace.render(context), route==="multiplayer" ? "Multiplayer" : "Cognitive Lab", "home");
+  shell(workspace.render(context), route==="multiplayer" ? "Multiplayer" : "Focus, word and multiplayer games", "home");
   workspace.connect(root, context);
   connectMultiplayer(root);
   if(route==="multiplayer") showMultiplayer();

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /cereora-runtime/api/
+
+Sitemap: https://cereora.com/sitemap.xml
