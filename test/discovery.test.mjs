@@ -53,6 +53,9 @@ test("public discovery routes, metadata and game launches agree with the catalog
   const home=await document("/","text/html");
   assert.ok(home.includes('href="/games/"') && links(home).length>=4);
   assert.equal(readData(home).url,origin+"/");
+  const head = home.split("</head>")[0];
+  assert.match(head, /<meta name="google-site-verification" content="[A-Za-z0-9_-]+" \/>/);
+  assert.doesNotMatch(head, /googletagmanager\.com|google-analytics\.com/);
   const directory=await document("/games/","text/html");
   const routes=links(directory);
   const listing=readData(directory)["@graph"][0].mainEntity.itemListElement;
@@ -61,6 +64,17 @@ test("public discovery routes, metadata and game launches agree with the catalog
   assert.equal(locations.length,routes.length+2);
   assert.ok(links(home).every(route=>routes.includes(route)));
   await document("/games/guide.css","text/css");
+  await document("/assets/account/analytics-choice.css","text/css");
+  await document("/assets/modules/guide-analytics.js","text/javascript");
+  function checkGuideScripts(html) {
+    assert.deepEqual(html.match(/<script\b[^>]*>/gi), [
+      '<script type="module" src="/assets/modules/guide-analytics.js">',
+      '<script type="application/ld+json">'
+    ]);
+    assert.doesNotMatch(html,/noindex|stripe\.com|googletagmanager|google-analytics\.com/);
+    assert.ok(html.includes('href="/assets/account/analytics-choice.css"'));
+  }
+  checkGuideScripts(directory);
   globalThis.NeuroforgeAccounts={user:null};
   globalThis.matchMedia=()=>({matches:false});
   const {activeGames}=await import("../assets/modules/data.js");
@@ -79,7 +93,7 @@ test("public discovery routes, metadata and game launches agree with the catalog
     assert.ok(html.includes('property="og:url" content="'+game.url+'"'));
     assert.ok(html.includes('<h1>'+game.name+'</h1>'));
     assert.ok(html.includes("<details>")&&html.includes("How to play"));
-    assert.doesNotMatch(html,/noindex|<script src=|stripe\.com|googletagmanager/);
+    checkGuideScripts(html);
     assert.ok(links(html).length===3&&links(html).every(url=>routes.includes(url)&&url!==route));
     titles.add(html.match(/<title>(.+?)<\/title>/)[1]);
     descriptions.add(html.match(/name="description" content="(.+?)"/)[1]);

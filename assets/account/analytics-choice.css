@@ -1,0 +1,27 @@
+/* Shared by the web arcade and the standalone guides. Let players continue
+   without a decision. Both choices have the same size and emphasis. */
+.nf-analytics {
+  box-sizing:border-box;display:flex;align-items:center;gap:12px;
+  width:min(1100px,100%);margin:0 auto;padding:12px 16px;
+  background:var(--surface,#14171b);color:var(--paper);border:1px solid #5b5141;
+  border-radius:14px;font:14px/1.4 var(--sans,Geist,sans-serif);
+}
+.nf-analytics p{margin:0;color:var(--soft);font:inherit;flex:1;text-align:left}
+.nf-analytics a{color:var(--paper);text-decoration:underline;text-underline-offset:2px}
+.nf-analytics div{display:flex;gap:10px;min-width:220px}
+.nf-analytics button{flex:1;color:var(--gold);background:transparent;border:1px solid #edce9780;border-radius:30px;min-height:44px;font:inherit;font-weight:600;padding:0 14px;cursor:pointer}
+.nf-analytics .nf-analytics-close{order:1;align-self:flex-start;flex:0 0 44px;padding:0;font:24px/1 sans-serif;color:var(--paper);border-color:transparent}
+.nf-analytics button:hover,.nf-analytics button:focus-visible{background:var(--gold);color:var(--ink)}
+.nf-analytics[data-placement=home] {
+  position:fixed;z-index:31;right:16px;bottom:16px;width:min(408px,calc(100% - 32px));
+  box-shadow:0 10px 40px #0008;max-height:calc(100dvh - 110px);overflow:auto;
+}
+.nf-analytics[data-placement=home]{display:grid;grid-template-columns:1fr 44px;gap:12px 4px}
+.nf-analytics[data-placement=home] div{grid-column:1/-1;grid-row:2;min-width:0}
+body:is(.in-session,.menu-open) .nf-analytics,
+body:has(#app > :is(.mn,.mh,.sf):not([data-page=menu]),#app > .dd:not([data-phase=menu]),#app > :is(.ss,.rd):not([data-mode=menu])) .nf-analytics{display:none}
+@media(max-width:740px){
+  .nf-analytics{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px 4px;padding:12px 14px}
+  .nf-analytics div{grid-column:1/-1;grid-row:2;min-width:0}
+  .nf-analytics[data-placement=home]{bottom:calc(70px + env(safe-area-inset-bottom))}
+}

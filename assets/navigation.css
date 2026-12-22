@@ -248,21 +248,5 @@ body.high-contrast:not(.in-session) #main .pilot-hero::before{display:none}
 #main .recovery-links :is(button,a):hover{text-decoration:underline;text-underline-offset:4px}
 #main .account-panel [hidden]{display:none!important}
 
-/* Optional site measurement */
-.nf-analytics {
-  position:fixed;z-index:31;right:16px;bottom:16px;width:min(408px,calc(100% - 32px));
-  background:var(--surface);color:var(--paper);border:1px solid #5b5141;
-  border-radius:16px;box-shadow:0 10px 40px #0008;padding:18px;
-  max-height:calc(100dvh - 110px);overflow:auto;font:14px/1.45 var(--sans)
-}
-.nf-analytics p{margin:5px 0 14px;color:var(--soft);font:inherit}
-.nf-analytics a{color:var(--paper);text-decoration:underline}
-.nf-analytics div{display:flex;gap:10px}
-.nf-analytics button{flex:1;color:var(--gold);background:transparent;border:1px solid #edce9780;border-radius:30px;min-height:44px;font-weight:600}
-.nf-analytics button:hover,.nf-analytics button:focus-visible{background:var(--gold);color:var(--ink)}
-body:is(.in-session,.menu-open) .nf-analytics{display:none}
 .nf-privacy label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;cursor:pointer}
 .nf-privacy input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
-@media(max-width:740px){
-  .nf-analytics{bottom:calc(70px + env(safe-area-inset-bottom))}
-}

@@ -70,6 +70,8 @@ function documentFor(page, entity, body) {
   <meta name="theme-color" content="#0c1016">
   <link rel="icon" href="/assets/arcade/icon-cereora-32.png">
   <link rel="stylesheet" href="/games/guide.css">
+  <link rel="stylesheet" href="/assets/account/analytics-choice.css">
+  <script type="module" src="/assets/modules/guide-analytics.js"></script>
   <script type="application/ld+json">${JSON.stringify(data).replaceAll("<","\\u003c")}</script>
 </head>
 <body>

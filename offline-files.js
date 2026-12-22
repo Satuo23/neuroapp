@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "1d26d29ae09e13ca",
+  "version": "518896db725f8656",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -80,6 +80,7 @@ self.offlineFiles = {
     "manifest.webmanifest"
   ],
   "extras": [
+    "assets/account/analytics-choice.css",
     "assets/account/recovery.css",
     "assets/account/recovery.js",
     "assets/alien/game.js",
@@ -338,6 +339,7 @@ self.offlineFiles = {
     "assets/modules/engine.js",
     "assets/modules/flanker-view.js",
     "assets/modules/flanker.js",
+    "assets/modules/guide-analytics.js",
     "assets/modules/measurements.js",
     "assets/modules/odyssey.js",
     "assets/modules/plans.js",

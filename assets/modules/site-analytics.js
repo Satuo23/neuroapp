@@ -3,6 +3,37 @@ const containerId = "GTM-K8QGLF3R";
 const id = "G-ND4KXPDJ6M";
 const origin = "https://cereora.com";
 const choiceKey = "nf.gaConsent";
+const laterKey = "nf.gaLater";
+const started = new WeakSet();
+
+// Accept only complete campaigns with one known value per field. Do not pass
+// through search text, click IDs, room codes or arbitrary tracking parameters.
+const campaigns = {
+  utm_source:["instagram","tiktok","youtube","facebook","reddit","whatsapp"],
+  utm_medium:["social","organic_social","referral"],
+  utm_campaign:["mind_heist","lightspeed","first_flight","mine","mine_five_seconds",
+    "mine_reel","draw_or_die","neural_flanker","cereora"]
+};
+function campaignQuery(fromGuide) {
+  let query = location.search;
+  // A guest can go from a tagged guide to the game before making a choice.
+  // Only after opt-in, recover the same three labels from that one hop.
+  if (!query && fromGuide && document.referrer) {
+    try {
+      const previous = new URL(document.referrer);
+      if (previous.origin === origin && /^\/games\/(?:[a-z0-9-]+\/)?$/.test(previous.pathname))
+        query = previous.search;
+    } catch {}
+  }
+  const input = new URLSearchParams(query);
+  const output = new URLSearchParams();
+  for (const [key, allowed] of Object.entries(campaigns)) {
+    const values = input.getAll(key);
+    if (values.length !== 1 || !allowed.includes(values[0])) return "";
+    output.set(key, values[0]);
+  }
+  return "?" + output;
+}
 
 export function consentState(browser) {
   try {
@@ -48,10 +79,29 @@ function referral() {
 }
 
 export function startAnalytics(catalogue) {
+  start(() => publicScreen(location.hash, catalogue));
+}
+
+export function startGuideAnalytics() {
   if (location.origin !== origin) return;
-  let frame, send, last, notice, saveFailed = false;
+  // The static generator writes this literal. Never derive a guide URL from a
+  // search term, a fragment, an arbitrary pathname or the live document title.
+  const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute("href");
+  if (!canonical || !/^https:\/\/cereora\.com\/games\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/.test(canonical)) return;
+  const path = canonical.slice(origin.length);
+  const label = path.split("/")[2].replaceAll("-", " ").replace(/\b[a-z]/g, letter => letter.toUpperCase());
+  const title = label ? label + " guide" : "Game guides";
+  start(() => location.pathname === path ? {path, title} : null, true);
+}
+
+function start(currentScreen, guide = false) {
+  if (location.origin !== origin || started.has(document)) return;
+  started.add(document);
+  let frame, send, last, notice, referrer, saveFailed = false, later = false;
+  let firstView = Boolean(currentScreen());
   const consent = () => saveFailed ? "blocked" : consentState(window);
-  let referrer = referral();
+
+  const undecidedEntry = !guide && consent() === "ask";
 
   function stop(clearCookies) {
     if (frame) {
@@ -87,8 +137,11 @@ export function startAnalytics(catalogue) {
     el.src = "/assets/measurement.html";
     el.onload = () => {
       if (el !== frame) return;
-      if (consent() !== "yes" || el.contentDocument?.location.pathname !== el.getAttribute("src"))
+      if (consent() !== "yes") return stop(true);
+      if (!currentScreen() || navigator.onLine === false ||
+          el.contentDocument?.location.pathname !== el.getAttribute("src"))
         return stop(false);
+      referrer ??= referral();
       el.contentDocument.body.style.minHeight = "100px";
       const target = el.contentWindow;
       target.dataLayer = [];
@@ -115,12 +168,14 @@ export function startAnalytics(catalogue) {
   function measure() {
     const state = consent();
     if (state !== "yes") return stop(state === "no" || state === "blocked");
-    const screen = publicScreen(location.hash, catalogue);
+    const screen = currentScreen();
     if (!screen || navigator.onLine === false) return stop(false);
     if (!frame) return openFrame();
     if (!send || screen.path === last) return;
     const url = origin + screen.path;
-    const page = {page_location:url, page_title:screen.title + " · Cereora", page_referrer:referrer};
+    const landing = firstView ? campaignQuery(undecidedEntry) : "";
+    firstView = false;
+    const page = {page_location:url + landing, page_title:screen.title + " · Cereora", page_referrer:referrer};
     send("set", page);
     send("event", "page_view", {send_to:id, ...page});
     last = screen.path;
@@ -128,6 +183,15 @@ export function startAnalytics(catalogue) {
   }
 
   function choose(value) {
+    if (value === "later") {
+      // Suppress the prompt in this tab only. This is never an opt-in.
+      later = true;
+      try { window.sessionStorage.setItem(laterKey, "1"); } catch {}
+      return refresh();
+    }
+    if (value !== "yes" && value !== "no") return;
+    later = false;
+    try { window.sessionStorage.removeItem(laterKey); } catch {}
     try { localStorage.setItem(choiceKey, value); }
     catch {
       saveFailed = true;
@@ -138,11 +202,16 @@ export function startAnalytics(catalogue) {
 
   function refresh() {
     const state = consent();
+    // A guide may be restored from the back-forward cache after the visitor
+    // dismissed the prompt on a different page in the same tab.
+    if (!later) {
+      try { later = window.sessionStorage.getItem(laterKey) === "1"; } catch {}
+    }
     const settings = document.querySelector("[data-analytics-settings]");
     if (settings) {
       if (!settings.firstChild) {
         settings.innerHTML = `<h3>Google Analytics</h3>
-          <p>With your permission, Google Analytics uses cookies to count visits and report referring sites, device types and games opened. Cookies last up to 180 days after a visit. We exclude account details, answers, scores and payment information. Advertising features are off.</p>
+          <p>With your permission, Google Analytics uses cookies to count visits and report referring sites, campaigns, device types, guides and games opened. Cookies last up to 180 days after a visit. We exclude account details, answers, scores and payment information. Advertising features are off.</p>
           <label><input type="checkbox"> Allow Google Analytics on this browser</label>
           <small role="status" data-analytics-note></small>`;
       }
@@ -154,21 +223,42 @@ export function startAnalytics(catalogue) {
         box.disabled ? "Off because of your privacy settings." :
         box.checked ? "Analytics is on. You can turn it off here at any time." : "Analytics is off.";
     }
-    notice?.remove();
-    if (state === "ask" && publicScreen(location.hash, catalogue)?.path === "/") {
+    const screen = currentScreen();
+    const prompt = state === "ask" && navigator.onLine !== false && !later && screen && (guide || screen.path === "/" ||
+      (screen.path !== "/membership" && location.hash.replace(/^#\/?/, "") === screen.path.slice(1)));
+    if (!prompt) {
+      notice?.remove();
+      notice = null;
+    } else if (!notice) {
+      if (!guide && !document.querySelector('link[href="/assets/account/analytics-choice.css"]')) {
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = "/assets/account/analytics-choice.css";
+        document.head.append(css);
+      }
       notice = document.createElement("div");
       notice.setAttribute("role", "region");
       notice.className = "nf-analytics";
       notice.setAttribute("aria-label", "Analytics cookies");
-      notice.innerHTML = `<strong>Help improve Cereora?</strong>
-        <p>Allow Google Analytics cookies to measure visits and see which games people open? Change this anytime in <a href="#/account">Account</a>.</p>
+      notice.innerHTML = `<button type="button" class="nf-analytics-close" value="later" aria-label="Not now" title="Not now">×</button>
+        <p>Allow Google Analytics cookies to see how players find Cereora and which games they open? Change in <a href="/#/account">Account</a>.</p>
         <div><button type="button" value="no">Decline</button><button type="button" value="yes">Allow</button></div>`;
       for (const button of notice.querySelectorAll("button")) button.onclick = () => choose(button.value);
-      document.body.append(notice);
+      document.body.prepend(notice);
     }
+    if (notice) notice.setAttribute("data-placement", screen.path === "/" ? "home" : "entry");
     measure();
   }
 
+  if (guide) {
+    // Record the explicit Play action, never the link URL, label or event target.
+    document.querySelector("a.play")?.addEventListener("click", () => {
+      const screen = currentScreen();
+      if (!send || consent() !== "yes" || !screen || screen.path !== last || navigator.onLine === false) return;
+      const slug = screen.path.split("/")[2];
+      if (slug) send("event", "select_content", {send_to:id, content_type:"game", item_id:slug});
+    });
+  }
   document.addEventListener("change", event => {
     if (event.target.matches("[data-no-pulse]")) {
       if (event.target.checked) choose("no");
@@ -179,7 +269,8 @@ export function startAnalytics(catalogue) {
     if (!event.key || event.key === choiceKey || event.key === "nf.noPulse") refresh();
   });
   window.addEventListener("hashchange", refresh);
-  window.addEventListener("online", measure);
+  window.addEventListener("online", refresh);
+  window.addEventListener("offline", refresh);
   window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
   refresh();
 }

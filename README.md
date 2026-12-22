@@ -31,6 +31,8 @@ After an authorised deployment, check the public root paths as an anonymous visi
 
 ### Search Console after release
 
+Retain the Google site verification meta tag in the static homepage head. It verifies the HTTPS URL-prefix property without loading any Google scripts or depending on an analytics choice.
+
 1. Open [Google Search Console](https://search.google.com/search-console) with owner access to the verified `cereora.com` domain or `https://cereora.com/` URL-prefix property.
 2. Use URL Inspection and **Test live URL** on the sitemap, directory and a sample guide. Check successful fetches and the rendered content. Inspect the selected canonical after indexing.
 3. In **Sitemaps**, add `https://cereora.com/sitemap.xml`. Enter only `sitemap.xml` if the property prefix is already shown. Select **Submit** once and check the processing status. This is a discovery hint. Indexing and ranking are not guaranteed.
@@ -271,9 +273,13 @@ Counts are grouped by UTC day. Each browser reports an event at most once until 
 
 The arcade on `https://cereora.com` loads Google Tag Manager container `GTM-K8QGLF3R` only after the visitor opts in. Its published Google tag sends to GA4 stream `G-ND4KXPDJ6M`. Keep this as the only installer. Adding another Google tag to the page can duplicate visits.
 
-The home prompt and **Account → Privacy & data** control this browser's choice. Turning off usage counts also withdraws Google Analytics consent. Do Not Track, Global Privacy Control and unavailable browser storage take precedence. The existing first-party totals above remain separate.
+The homepage, public game entries and guides offer the same optional cookie choice. **Decline** persists, and **Not now** dismisses the prompt in this tab without consent. Visitors can change their choice in **Account → Privacy & data**. Turning off usage counts also withdraws Google Analytics consent. Do Not Track, Global Privacy Control and unavailable browser storage take precedence. The existing first-party totals above remain separate.
 
 The optional module loads the tag in an empty same-origin document, so the tag's automatic form and history listeners see no arcade forms or navigation. The app supplies public page names from its catalogue and strips referral paths and queries. Account, checkout, personal performance and result pages are excluded. Review any container change before publishing because the container runs with same-origin access.
+
+When a player accepts, guides send one page view for the canonical guide and a `select_content` event for the Play link using just the public game slug. A Play click is an intention to launch, not a completed round. The next game screen has its own page view. No activity before consent is replayed.
+
+For social links, use a complete campaign from the fixed lists in `assets/modules/site-analytics.js`. Examples include [the MINE! guide](https://cereora.com/games/mine/?utm_source=instagram&utm_medium=social&utm_campaign=mine_five_seconds) and [direct play](https://cereora.com/?utm_source=instagram&utm_medium=social&utm_campaign=mine_five_seconds#/mine). Put the query before the hash. Unknown, repeated or incomplete campaign fields are discarded. Referral paths, click IDs and extra parameters stay out of analytics. On the first consented view only, a player coming straight from a guide can retain the three approved labels when the browser supplies its same-site referrer. No pre-consent attribution is stored.
 
 To verify a release, start with a fresh browser profile. Check for no Google requests before choosing **Allow**, one page view on the home screen, then one on opening a game. Confirm the stream in Analytics Realtime. Withdraw consent in Account and check that the Cereora analytics cookies disappear and further navigation makes no Google requests.
 
