@@ -46,6 +46,7 @@ export function plansView(part) {
   return `<div class="nf-plans"><section class="nf-mast">
     <div class="pilot-kicker">${icon("star",14)} ${preview?"Open preview":test?"Stripe test mode":"Membership"}</div>
     <h1>${headline}</h1><p>${preview?`Train three versions of your digital double. All ${activeGames.length} games and Pro features are free during this preview. No payment or subscription required.`:a.full?"Your full arcade, the Celestial Vault and personalised plans are open.":"Train your rivals, unlock the full arcade and build a personal programme."}</p>
+    ${a.complimentary?`<p>Complimentary Pro ${a.complimentary.until===null?"has no expiry date":"ends "+esc(new Date(a.complimentary.until).toLocaleString())}. This grant has no charge and does not change any existing subscription.</p>`:""}
     ${test?"<p>Test payments only. No real charges.</p>":""}
     ${part==="success"&&!a.full?'<p role="status" data-check-confirmation>Checking your membership…</p>':part==="cancel"?'<p role="status">Checkout closed. Your plan is unchanged.</p>':""}
     <div class="row-actions">

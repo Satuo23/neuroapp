@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "ed35bcb59fd1ed93",
+  "version": "37d5319a926d7101",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -79,6 +79,8 @@ self.offlineFiles = {
     "manifest.webmanifest"
   ],
   "extras": [
+    "assets/account/admin.css",
+    "assets/account/admin.js",
     "assets/account/analytics-choice.css",
     "assets/account/recovery.css",
     "assets/account/recovery.js",

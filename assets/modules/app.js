@@ -1178,13 +1178,20 @@ function render() {
   else if (page === "universe") openUniverse(part);
   else if (page === "hangar") openHangar(part);
   else if (page === "membership") membership(part);
+  else if(page==="admin"&&accounts.user?.admin){
+    shell('<div data-admin>Loading…</div>',"Admin");
+    const box=root.querySelector("[data-admin]");
+    import("../account/admin.js").then(m=>{
+      if(box.isConnected)stopEvent=m.openAdmin(box,accounts,games);
+    }).catch(()=>box.textContent="Reconnect and reload to open the admin panel.");
+  }
   else if (page === "profile") profile(part);
   else if (page === "programme") programme();
   else if (page === "analytics") analytics();
   else if (page === "history") historyPage();
   else if (page === "assessment") assessmentPage();
   else if (page === "library") library();
-  else if (page === "account") {
+  else if (page === "account" || (page==="admin"&&!accounts.user)) {
     shell(accounts.view(esc)+accounts.privacy(),"Training account");accounts.connect(root);
   }
   else if (page === "settings") settingsPage();

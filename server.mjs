@@ -10,6 +10,7 @@ import {createDraw} from './draw.mjs';
 import * as skyspell from './assets/skyspell/rules.js';
 import {createRecovery,localDelivery} from './recovery.mjs';
 import {siteBilling} from './stripe-sandbox.mjs';
+import {createAdmin} from './admin.mjs';
 import {inPlan,isActiveGame,dailyRaces} from './assets/modules/entitlements.js';
 import {isIP} from 'node:net';
 import {DatabaseSync} from 'node:sqlite';
@@ -159,6 +160,24 @@ function transaction(action){
   try{action();db.exec('COMMIT');}catch(err){db.exec('ROLLBACK');throw err;}
 }
 const kdf=(pw,salt)=>hashPassword(pw,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
+const admin=createAdmin(db,billing,{
+  transaction,digest,adminId:process.env.NF_ADMIN_USER_ID,
+  cpanel:process.env.CEREORA_CPANEL,origin:origin.origin,
+  async verify(account,password){
+    if(typeof password!=='string'||!password||Buffer.byteLength(password)>256)
+      reject(400,'Enter your current password.');
+    if(authJobs>=4)reject(503,'Please try again shortly.');
+    const counter='admin-unlock:'+account.id;
+    throttle(counter,6);
+    authJobs++;
+    try{
+      const hash=await kdf(password,account.salt);
+      if(!timingSafeEqual(hash,account.hash))reject(403,'Check your current password.');
+      db.prepare('DELETE FROM attempts WHERE key=?').run(counter);
+      return hash;
+    }finally{authJobs--;}
+  }
+});
 async function privateAction(req,res,user,route,data){
   const reset=route==='reset-password';
   if(!reset && (!user||data.owner!==user.id))reject(401,'Sign in again.');
@@ -250,10 +269,20 @@ async function api(req,res,route,params){
   }
   if(route==='stripe/webhook'&&req.method==='POST'){await billing.webhook(req);return json(res,{received:true});}
   const user=db.prepare('SELECT u.id,u.name FROM logins l JOIN users u ON u.id=l.owner WHERE l.token=? AND l.expires>?').get(digest(cookie(req)),Date.now());
+  if(route.startsWith('admin/')){
+    if(req.method!=='POST')reject(405,'Unsupported method.');
+    if(!user)reject(401,'Sign in again.');
+    if(req.headers.host!==origin.host||!admin.isAdmin(user.id,user.name))reject(403,'Administrator access required.');
+    const data=await body(req,2048);
+    if(data.owner!==user.id)reject(403,'Administrator access required.');
+    return json(res,await admin.run(digest(cookie(req)),route.slice(6),data));
+  }
   if(route==='me' && req.method==='GET'){
+    if(admin.isAdmin(user?.id,user?.name)&&req.headers.host===origin.host)user.admin=true;
     // A returning tab only needs to know if its session changed.
-    if(params.get('identity')==='1')return json(res,{user:user||null});
-    const membership=billing.membership(user?.id);
+    if(params.get('identity')==='1')return json(res,{user:user||null,
+      ...user&&params.has('access')?{full:admin.membership(user.id).full}:{}});
+    const membership=admin.membership(user?.id);
     if(!user)return json(res,{user:null,membership,recovery:recovery.status()});
     const saved=db.prepare('SELECT key,body,revision FROM prefs WHERE owner=?').all(user.id);
     const prefs=Object.fromEntries(saved.map(p=>[p.key,JSON.parse(p.body)]));
@@ -309,13 +338,15 @@ async function api(req,res,route,params){
     }finally{authJobs--;}
   }
   if(!user||data.owner!==user.id)reject(401,'Sign in to the same account to save these changes.');
-  if(route==='membership')return json(res,billing.membership(user.id));
+  if(route==='membership')return json(res,admin.membership(user.id));
   if(route==='checkout'||route==='portal'){
+    if(route==='checkout'&&admin.membership(user.id).complimentary)
+      reject(409,'You already have complimentary Pro access. Refresh your membership.');
     throttle('billing:'+user.id,20);
     return json(res,await billing.payment(user.id,route,data.plan));
   }
   if(route==='launch'){
-    const {full}=billing.membership(user.id);
+    const {full}=admin.membership(user.id);
     const game=data.game;
     if(!Number.isInteger(game)||game<1||game>42)reject(400,'Choose a valid game.');
     if(!isActiveGame(game))reject(410,'This game has been retired.');

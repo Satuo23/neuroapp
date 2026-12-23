@@ -384,3 +384,77 @@ test('legacy receipt verifies a frozen inbox once and cannot supersede user-set 
   assert.equal(deliveries.length,2);
   assert.equal(lookups.length,3);
 });
+
+test('admin access requires the designated login, a current password and a short-lived session key',async t=>{
+  const env={NF_BILLING_MODE:'test',STRIPE_SECRET_KEY:'sk_test_fixture',STRIPE_PRICE_ID:'price_fixture',
+    STRIPE_WEBHOOK_SECRET:'whsec_fixture',NF_ADMIN_USER_ID:''};
+  const {origin,directory,start,stop}=await testServer(t,env);
+  const api=(route,cookie='',data,from=origin)=>fetch(origin+'/api/'+route,{
+    method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,
+    headers:{Cookie:cookie,Origin:from,'Content-Type':'application/json'}
+  });
+  const password='only-for-test-'+randomBytes(12).toString('hex');
+  async function sign(name,route='register'){
+    const res=await api(route,'',{name,password,admin:true});
+    assert.equal(res.status,200);
+    const cookie=res.headers.getSetCookie()[0].split(';')[0];
+    return {id:(await res.json()).user.id,cookie};
+  }
+  const admin=await sign('test.owner'),player=await sign('test.player');
+  const owner=admin.id, target=player.id;
+  const unlock={owner,password};
+  assert.equal((await api('admin/unlock',admin.cookie,unlock)).status,403);
+  assert.equal((await (await api('me',admin.cookie)).json()).user.admin,undefined);
+  await stop();
+  env.NF_ADMIN_USER_ID=owner;
+  await start();
+  const read=async c=>(await api('me',c)).json();
+  assert.equal((await read(admin.cookie)).user.admin,true);
+  assert.equal((await read(player.cookie)).user.admin,undefined);
+  assert.equal((await api('admin/players','',{})).status,401);
+  assert.equal((await api('admin/players',admin.cookie)).status,405);
+  assert.equal((await api('admin/unlock',player.cookie,unlock)).status,403);
+  assert.equal((await api('admin/unlock',admin.cookie,unlock,'https://elsewhere.example')).status,403);
+  assert.equal((await api('admin/unlock',admin.cookie,{owner,password:'wrong'})).status,403);
+  assert.equal((await api('admin/players',admin.cookie,{owner})).status,403);
+  const access=async()=>(await api('admin/unlock',admin.cookie,unlock)).json();
+  const {key,lifetime}=await access();
+  assert.equal(lifetime,600000);
+  assert.equal(typeof key,'string');
+  const call=(action,data={})=>api('admin/'+action,admin.cookie,{owner,key,...data});
+  const other=await sign('test.owner','login');
+  assert.equal((await api('admin/players',other.cookie,{owner,key})).status,403);
+  assert.equal((await api('admin/players',player.cookie,{owner,key})).status,403);
+  assert.equal((await call('players',{owner:target})).status,403);
+  const res=await call('players');
+  assert.equal(res.headers.get('cache-control'),'no-store');
+  const roster=await res.json();
+  assert.equal(roster.total,2);
+  assert.doesNotMatch(JSON.stringify(roster),/password|hash|salt|token|email|invoice|receipt|recovery/i);
+  const cmd={target,days:30,reason:'gift',version:null};
+  assert.equal((await api('admin/change',player.cookie,{owner,key,...cmd})).status,403);
+  const launch=()=>api('launch',player.cookie,{owner:target,game:23});
+  assert.equal((await launch()).status,403);
+  assert.equal((await call('change',cmd)).status,200);
+  assert.equal((await call('change',cmd)).status,409);
+  const plan=(await read(player.cookie)).membership;
+  assert.ok(plan.full&&plan.complimentary.until>Date.now()&&!plan.manage);
+  assert.equal((await launch()).status,200);
+  assert.equal((await api('checkout',player.cookie,{owner:target,plan:'monthly'})).status,409);
+  const {grant}=await (await call('player',{target})).json();
+  assert.equal((await call('change',{...cmd,days:'revoke',version:grant.version})).status,200);
+  assert.equal((await launch()).status,403);
+  assert.equal((await (await call('audit')).json()).total,2);
+  assert.equal((await call('lock')).status,200);
+  assert.equal((await call('players')).status,403);
+  const second=await access();
+  const db=new DatabaseSync(path.join(directory,'training.sqlite'));
+  t.after(()=>db.close());
+  assert.notEqual(db.prepare('SELECT fingerprint FROM admin_unlocks').get().fingerprint,second.key);
+  db.exec('UPDATE admin_unlocks SET expires=0');
+  assert.equal((await call('players',{key:second.key})).status,403);
+  const third=await access();
+  assert.equal((await api('logout',admin.cookie,{owner})).status,200);
+  assert.equal(db.prepare('SELECT count(*) n FROM admin_unlocks').get().n,0);
+  assert.equal((await call('audit',{key:third.key})).status,401);
+});
