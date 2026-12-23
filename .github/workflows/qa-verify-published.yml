@@ -1,0 +1,264 @@
+name: Verify Cereora sign-in and published release
+on:
+  push:
+    branches: [qa/verify-published-125e36313145]
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Candidate tests (not deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate exact commit
+        env:
+          TARGET: 125e3631314520cf4fb436a7b69dab53b71cdee4
+          BASE: 8ddbe1484e0c11ca5b4ded8993f7469ed9a3eab6
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]]
+          [[ -z "$BASE" || "$BASE" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: 125e3631314520cf4fb436a7b69dab53b71cdee4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Match cPanel candidate checks
+        env:
+          TARGET: 125e3631314520cf4fb436a7b69dab53b71cdee4
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          timeout 120s env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" LANG=C \
+            NF_BILLING_MODE=preview DATA_DIR="$scratch/test-data" bash -euc '
+              for f in server.mjs commerce.mjs mine.mjs rift.mjs sqlite-rooms.mjs scripts/cpanel-app.cjs; do
+                node --check "$f"
+              done
+              node scripts/update-offline.mjs --check
+              node --test --test-concurrency=1 --test-timeout=90000
+            '
+      - name: Candidate outcome
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          echo "Candidate tests: $RESULT. This job never deploys or verifies production." >> "$GITHUB_STEP_SUMMARY"
+  public:
+    name: Verify public deployment
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout verifier from workflow revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: verifier
+          persist-credentials: false
+      - name: Checkout target objects (do not execute target code here)
+        uses: actions/checkout@v4
+        with:
+          ref: 125e3631314520cf4fb436a7b69dab53b71cdee4
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - name: Run verifier regression tests
+        run: python3 -m unittest discover -s verifier/test -p 'test_verify_cereora.py' -v
+      - name: Generate expectations and poll production
+        env:
+          TARGET: 125e3631314520cf4fb436a7b69dab53b71cdee4
+          BASE: 8ddbe1484e0c11ca5b4ded8993f7469ed9a3eab6
+          SCOPE: release
+          MINUTES: 20
+        run: |
+          set -euo pipefail
+          args=(--repo candidate --commit "$TARGET" --scope "$SCOPE" --wait "$((MINUTES*60))" --report-dir verification-report)
+          if [[ -n "$BASE" ]]; then args+=(--base "$BASE"); fi
+          python3 verifier/scripts/verify-cereora.py "${args[@]}"
+      - name: Public result summary
+        if: always()
+        run: |
+          if [[ -f verification-report/result.json ]]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat verification-report/result.json >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'PUBLIC NOT VERIFIED — verifier did not complete.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cereora-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verification-report/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Verify the public account service as an anonymous visitor
+        run: |
+          python3 - <<'PY'
+          import http.client,json
+          for route in ("/api/me", "/api/me?identity=1"):
+              conn=http.client.HTTPSConnection("cereora.com",timeout=15)
+              conn.request("GET",route,headers={"Accept-Encoding":"identity"})
+              res=conn.getresponse()
+              assert res.status==200 and "no-store" in res.getheader("Cache-Control","")
+              assert res.getheader("X-Cereora-Release")=="125e36313145"
+              payload=json.loads(res.read(65536))
+              assert payload["user"] is None
+              if "?" in route: assert payload=={"user":None}
+              print(route, "guest response and release confirmed")
+              conn.close()
+          PY
+  browser:
+    name: Chrome sign-in with an isolated test database
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 125e3631314520cf4fb436a7b69dab53b71cdee4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test dropped requests, logout and mobile headers
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/signin"
+          "$RUNNER_TEMP/signin/bin/pip" install --quiet playwright==1.55.0
+          "$RUNNER_TEMP/signin/bin/python" - <<'PY'
+          """Loopback-only browser tests of the Cereora account flow. No player accounts are used."""
+          from pathlib import Path
+          import sys, tempfile, subprocess, os, shutil, random, socket, secrets
+          from playwright.sync_api import sync_playwright, TimeoutError as BrowserTimeout
+          
+          BASE = Path.cwd()
+          USER = 'pilot' + secrets.token_hex(3)
+          PASSWORD = secrets.token_hex(16)
+          failures = []
+          
+          def check(title, verdict, detail=""):
+              if not verdict:
+                  failures.append(title)
+              print('PASS' if verdict else 'FAIL', title, detail, flush=True)
+          
+          def main(tmp, repo):
+              with socket.socket() as s:
+                  s.bind(('127.0.0.1',0))
+                  port = s.getsockname()[1]
+              origin = 'http://127.0.0.1:'+str(port)
+              env = {'PATH':os.environ['PATH'],'HOME':str(tmp),'DATA_DIR':str(tmp / 'db'),
+                  'NF_BILLING_MODE':'preview','PUBLIC_ORIGIN':origin,'PORT':str(port),'BIND_HOST':'127.0.0.1'}
+              server = subprocess.Popen(['node','server.mjs'],cwd=repo,env=env,stdout=subprocess.PIPE,text=True)
+              try:
+                  assert 'running at' in server.stdout.readline()
+                  with sync_playwright() as pw:
+                      browser = pw.chromium.launch(channel='chrome',headless=True)
+                      def ctx_page():
+                          ctx=browser.new_context(service_workers="block")
+                          ctx.route('**/*',lambda route:route.continue_() if route.request.url.startswith(origin+'/') else route.abort())
+                          page=ctx.new_page()
+                          page.on('pageerror',lambda e:print('page error:',str(e)[:110],flush=True))
+                          page.set_default_timeout(10000)
+                          page.add_init_script("""(()=>{
+                              const fetch = window.fetch.bind(window);
+                              window.fetch = async (input, init) => {
+                                const path=new URL(input.url||input,location.href).pathname;
+                                const test=sessionStorage.flow;
+                                if(path==='/api/me' && test==='fail-me'){
+                                  sessionStorage.flow='used';
+                                  throw new TypeError('Failed to fetch');
+                                }
+                                if(path==='/api/login' && test==='fail-post'){
+                                  sessionStorage.flow='used';
+                                  throw new TypeError('Failed to fetch');
+                                }
+                                const reply=await fetch(input,init);
+                                if(path==='/api/login' && reply.ok){
+                                  if(test==='lost-login'){
+                                    await reply.text();
+                                    sessionStorage.flow='used';
+                                    throw new TypeError('Failed to fetch');
+                                  }
+                                  if(test==='next-me')sessionStorage.flow='fail-me';
+                                }
+                                return reply;
+                              };
+                          })()""")
+                          page.goto(origin+'/#/account')
+                          page.locator('[data-account-form]').wait_for()
+                          return ctx,page
+                      def fill(page,password=PASSWORD):
+                          page.locator('form[data-account-form] [name=username]').fill(USER)
+                          page.locator('form[data-account-form] [name=password]').fill(password)
+                          page.locator('form[data-account-form] [type=submit]').click()
+                      def header(page):
+                          return page.locator('.nf-sign').get_attribute('aria-label')
+                      def signed(page,expected=USER):
+                          try:
+                              page.wait_for_function("""expected=>location.hash==='#/home'&&document.querySelector('.nf-sign')?.getAttribute('aria-label')===expected&&!!document.querySelector('.arc-hub')""",arg=expected,timeout=10000)
+                              return True
+                          except BrowserTimeout:
+                              return False
+                      def server_user(ctx):
+                          u=ctx.request.get(origin+'/api/me').json()['user']
+                          return u['name'] if u else None
+                      def logout(page):
+                          page.locator('.nf-sign').click()
+                          page.locator('[data-logout]').click()
+                          return signed(page,'Sign in')
+                      ctx,p=ctx_page()
+                      p.locator('[data-auth-mode=register]').click()
+                      fill(p)
+                      p.get_by_role('button',name='Continue',exact=True).wait_for()
+                      check("Recovery code shown after signup",p.locator('.account-panel code').is_visible() and server_user(ctx)==USER)
+                      check("Header during signup recovery shows account",header(p)==USER,header(p))
+                      p.get_by_role('button',name='Continue',exact=True).click()
+                      check('After Continue, signed-in home',signed(p),header(p))
+                      p.evaluate('document.fonts.ready')
+                      for width in [320,360,390,425,1024,1400]:
+                          p.set_viewport_size({'width':width,'height':800})
+                          label=p.locator('.nf-sign span')
+                          within=p.locator('.nf-header').evaluate('(el)=>el.scrollWidth<=el.clientWidth + 1')
+                          check(f'Header at {width}px shows name without overflowing',label.is_visible() and within,f'visible={label.is_visible()} within={within}')
+                      check('Logout returns to guest home and clears cookie',logout(p) and server_user(ctx) is None)
+                      p.locator('.nf-sign').click()
+                      fill(p,'invalid-local-test-only')
+                      p.locator('[data-account-message]').filter(has_text='Incorrect username or password').wait_for()
+                      check('Incorrect password rejected',server_user(ctx) is None and p.locator('[data-account-form] button').is_enabled())
+                      fill(p)
+                      check('Existing user login succeeds and returns home',signed(p) and server_user(ctx)==USER)
+                      p.reload()
+                      check('Successful login survives reload',signed(p))
+                      ctx.close()
+                      for condition in ['next-me','lost-login','fail-post']:
+                          ctx,p=ctx_page()
+                          auth=[]
+                          p.on('request',lambda req:auth.append(req.url.split('/api/')[-1]) if '/api/' in req.url else None)
+                          p.evaluate('flow=>sessionStorage.flow=flow', condition)
+                          fill(p)
+                          if condition=='fail-post':
+                              p.wait_for_function("()=>document.querySelector('[data-account-message]')?.textContent&&document.querySelector('form[data-account-form] button:enabled')")
+                              msg=p.locator('[data-account-message]').inner_text()
+                              check('Network failure offers helpful feedback with form enabled', 'Failed to fetch' not in msg and server_user(ctx) is None,repr(msg))
+                              fill(p)
+                              check('Manual retry after network failure works',signed(p))
+                          else:
+                              ok=signed(p)
+                              check(condition+' fault injected',p.evaluate('sessionStorage.flow')=='used')
+                              check(condition+' signed-in home after transient failure',ok and server_user(ctx)==USER,f'header={header(p)} server={server_user(ctx)} requests={auth}')
+                              check(condition+' password sent only once',auth.count('login')==1)
+                          ctx.close()
+                      browser.close()
+              finally:
+                  server.terminate()
+                  server.wait(timeout=5)
+          with tempfile.TemporaryDirectory(prefix='signin-test-',dir='/tmp') as directory:
+              main(Path(directory),BASE)
+          print('Total failures:',len(failures))
+          sys.exit(bool(failures))
+          PY
