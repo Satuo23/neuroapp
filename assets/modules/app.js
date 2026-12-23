@@ -1570,7 +1570,8 @@ document.addEventListener("change", (e) => {
   }
 });
 window.addEventListener("hashchange", render);
-window.addEventListener("pageshow", (event) => { if (event.persisted) render(); });
+// Preserve the one-time recovery screen when returning from a password manager.
+window.addEventListener("pageshow", (event) => { if (event.persisted && !accounts.signingIn) render(); });
 window.addEventListener("pagehide", () => {
   engine?.stopSession();
   stopAudio();

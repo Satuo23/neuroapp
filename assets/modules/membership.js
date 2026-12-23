@@ -12,8 +12,8 @@ export const gameMark=id=>proGames.has(id)?mark:"";
 export function headerTools(home){
   const {mode,full}=access(),user=accounts.user;
   const pro=user && mode==="live" && full===true;
-  const name=esc(user?.name||"Sign in");
-  const account=`<a class="nf-sign" aria-label="${name}${pro?", Pro member":""}" href="#/account">${icon("user",16)}<span>${name}</span></a>`;
+  const name=esc(user?.name||(accounts.available===false?"Account":"Sign in"));
+  const account=`<a class="nf-sign" ${user?"data-signed-in ":""}aria-label="${name}${pro?", Pro member":""}" href="#/account">${icon("user",16)}<span>${name}</span></a>`;
   const offer=home&&!pro?`<a class="arc-offer" href="#/membership" aria-label="${mode==="preview"?"Preview":full?"Manage":"Explore"} Cereora Pro">${icon("star",16)}Pro</a>`:"";
   return `${offer}
     <button class="arc-install" data-install aria-label="Install app">${icon("download",16)}<span>Install app</span></button>

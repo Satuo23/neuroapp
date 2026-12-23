@@ -1,16 +1,42 @@
 globalThis.NeuroforgeAccounts = (() => {
   let membership,recovery={};
   const recoveryUI=()=>import("./account/recovery.js");
+  const canRefresh=()=>/^(#\/(home|account|membership(\/(annual|monthly))?)?)?$/.test(location.hash);
   let user=null, prefs={}, records=[], available=false, syncing, status="", lastWrite=0;
+  let signingIn=false, checking=false, cookieMissing=false;
   const memoryQueue=new Map();
   const queuePrefix=()=> "nf.pending."+user.id+".";
+  const interrupted="Couldn’t reach Cereora. Check your connection and try again.";
   async function request(route,data){
-    const response=await fetch("./api/"+route,{method:data?"POST":"GET",credentials:"same-origin",cache:"no-store",
-      headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(route==="checkout"?30000:10000)});
-    if(!response.headers.get("content-type")?.includes("application/json"))throw Error("Accounts require the Cereora server.");
-    const result=await response.json();
-    if(!response.ok)throw Error(result.error || "The server could not save this change.");
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),route==="checkout"?30000:10000);
+    let response,result;
+    try{
+      response=await fetch("./api/"+route,{method:data?"POST":"GET",credentials:"same-origin",cache:"no-store",
+        headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined,signal:controller.signal});
+      if(!response.headers.get("content-type")?.includes("application/json"))throw Error();
+      result=await response.json();
+      if(!result || typeof result!=="object")throw Error();
+    }catch{
+      throw Object.assign(Error(interrupted),{status:response?.status,temporary:!response||response.ok||response.status>=500});
+    }finally{clearTimeout(timer);}
+    if(!response.ok)throw Object.assign(Error(result.error || "The server could not save this change."),{status:response.status,temporary:response.status>=500});
     return result;
+  }
+  // Repeat a failed read once. Never replay credentials, purchases or other writes.
+  async function session(identityOnly=false){
+    for(let attempt=0;;attempt++){
+      try{
+        const state=await request(identityOnly?"me?identity=1":"me");
+        if(state.user!==null&&(!state.user?.id||!state.user.name||
+          (!identityOnly&&(!Array.isArray(state.sessions)||!state.prefs))))
+          throw Object.assign(Error(interrupted),{temporary:true});
+        return state;
+      }catch(error){
+        if(attempt||!error.temporary||navigator.onLine===false)throw error;
+        await new Promise(resolve=>setTimeout(resolve,350));
+      }
+    }
   }
   function pending(){
     const all=new Map(memoryQueue);
@@ -68,7 +94,7 @@ globalThis.NeuroforgeAccounts = (() => {
   const ready=(async()=>{
     if(!/^https?:$/.test(location.protocol))return;
     try{
-      const state=await request("me");
+      const state=await session();
       try{localStorage.setItem("nf.billing-mode",state.membership?.mode||"preview");}catch{}
       membership=state.membership;recovery=state.recovery||{};available=true;user=state.user;
       if(!user)return;
@@ -84,6 +110,12 @@ globalThis.NeuroforgeAccounts = (() => {
         const mode=localStorage.getItem("nf.billing-mode");
         if(mode && mode!=="preview")membership={mode,full:false,manage:false};
       }catch{}
+    }finally{
+      // The marker contains no identity or credentials. Only the server can confirm a login.
+      if(history.state?.nfSigningIn){
+        cookieMissing=available&&!user;
+        history.replaceState(null,"",user||location.hash.startsWith("#/membership/")?location.href:"#/account");
+      }
     }
   })();
   const read=(key,fallback)=>key==="sessions"?records:structuredClone(prefs[key]??fallback);
@@ -180,19 +212,28 @@ globalThis.NeuroforgeAccounts = (() => {
       <div class="row-actions"><button class="btn primary" data-auth-mode="login" aria-pressed="true">Sign in</button><button class="btn secondary" data-auth-mode="register" aria-pressed="false">Create account</button></div>
       <form method="post" data-account-form><label class="field">Username<input name="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_.\\-]{2,31}" required></label>
       <label class="field">Password<input type="password" name="password" autocomplete="current-password" required></label><small data-account-tip></small>
-      <button class="btn primary" type="submit">Sign in</button></form><p data-account-message role="status">${available?"":"The account service is unavailable. Guest training is available on this device."}</p>
+      <button class="btn primary" type="submit">Sign in</button></form><p data-account-message role="status">${cookieMissing?"Your browser didn’t keep the session. Allow cookies for Cereora and sign in again.":available?"":"We couldn’t check your account. Reconnect and check again, or play as a guest."}</p>
+      <button type="button" class="btn secondary" data-recheck ${available?"hidden":""}>Check account again</button>
       <div class="recovery-links"><button type="button" data-forgot>Forgot password?</button>
         ${checkout?"":'<a href="#/home">Continue as guest</a>'}</div></div>
       <div data-recover hidden></div></section>`;
   }
   function connect(root,checkout=false){
     const message=root.querySelector("[data-account-message]");
-    const reloadIdentity=()=>{try{localStorage.setItem("nf.identity-change",crypto.randomUUID());}catch{}if(!checkout)location.replace(location.pathname+location.search+"#/home");location.reload();};
+    const notifyTabs=()=>{try{localStorage.setItem("nf.identity-change",crypto.randomUUID());}catch{}};
+    const reloadIdentity=()=>{
+      if(!signingIn)notifyTabs();
+      // Reinitialise settings and pending writes together. Avoid a guest hashchange render.
+      history.replaceState(signingIn?{nfSigningIn:true}:null,"",checkout?location.href:"#/home");
+      location.reload();
+    };
     if(!checkout)connectPrivacy(root,reloadIdentity);
     const form=root.querySelector("[data-account-form]");
     if(form){
       let mode="login";
       const panel=form.closest(".account-panel"),forgot=panel.querySelector("[data-forgot]");
+      const recheck=panel.querySelector("[data-recheck]");
+      recheck.onclick=()=>location.reload();
       forgot.onclick=async()=>{
         try{
           const {recover}=await recoveryUI();
@@ -209,24 +250,69 @@ globalThis.NeuroforgeAccounts = (() => {
         form.querySelector("button").textContent=button.textContent;message.textContent="";
       });
       form.onsubmit=async event=>{
-        event.preventDefault();const button=form.querySelector("button");button.disabled=true;
+        event.preventDefault();
+        if(signingIn)return;
+        const name=form.username.value.trim().toLowerCase();
+        const busy=value=>{
+          signingIn=value;
+          for(const el of panel.querySelectorAll("button,input"))el.disabled=value;
+        };
+        busy(true);
+        message.textContent=mode==="login"?"Signing in…":"Creating account…";
+        let result;
         try{
-          const {code}=await request(mode,{name:form.username.value,password:form.password.value,setupRecovery:true});
-          form.password.value="";
-          if(code&&panel.isConnected){
-            try{
-              const {showCode}=await recoveryUI();
-              if(panel.isConnected)return showCode(panel,code,reloadIdentity);
-            }catch{
-              panel.replaceChildren();
-              const text=document.createElement("p"),done=document.createElement("button");
-              text.textContent="Save this one-time recovery code privately. "+code;
-              done.textContent="Continue";done.onclick=reloadIdentity;panel.append(text,done);return;
+          result=await request(mode,{name,password:form.password.value,setupRecovery:true});
+          if(!result.user?.id||result.user.name!==name)throw Object.assign(Error(interrupted),{temporary:true});
+        }catch(error){
+          // The browser may have accepted Set-Cookie before the response was interrupted.
+          if(error.temporary||error.status===409){
+            message.textContent="Checking your session…";
+            try{result=await session(true);}catch{result=null;}
+            if(!result?.user||result.user.name!==name){
+              recheck.hidden=false;
+              if(result?.user)error.message="Another account is signed in. Check your account before switching.";
             }
           }
-          reloadIdentity();
+          if(result?.user?.name!==name){
+            busy(false);
+            message.textContent=error.message;
+            return;
+          }
         }
-        catch(error){message.textContent=error.message;button.disabled=false;}
+        form.password.value="";
+        notifyTabs();
+        const {code}=result;
+        if(!panel.isConnected){
+          // A slow reply may arrive after the player has started a guest game.
+          if(canRefresh())location.reload();
+          else window.addEventListener("hashchange",()=>location.reload(),{once:true});
+          return;
+        }
+        if(code){
+          // Show the authenticated name while the one-time code is visible. Keep guest
+          // settings isolated until Continue or navigation loads the complete account.
+          const link=document.querySelector(".nf-sign");
+          if(link){
+            link.querySelector("span").textContent=name;
+            link.setAttribute("aria-label",name);
+            link.dataset.signedIn="";
+          }
+          window.addEventListener("hashchange",event=>{
+            event.stopImmediatePropagation();
+            location.reload();
+          },{once:true,capture:true});
+          try{
+            const {showCode}=await recoveryUI();
+            if(panel.isConnected)showCode(panel,code,reloadIdentity);
+            return;
+          }catch{
+            panel.replaceChildren();
+            const text=document.createElement("p"),done=document.createElement("button");
+            text.textContent="Save this one-time recovery code privately. "+code;
+            done.textContent="Continue";done.onclick=reloadIdentity;panel.append(text,done);return;
+          }
+        }
+        reloadIdentity();
       };
     }else{
       const protect=root.querySelector("[data-protect]");
@@ -255,8 +341,23 @@ globalThis.NeuroforgeAccounts = (() => {
       };
     }
   }
-  window.addEventListener("online",()=>void flush());
-  window.addEventListener("focus",()=>{if(user)void flush();});
+  async function resume(){
+    await ready;
+    if(signingIn||checking)return;
+    if(user)void flush();
+    if(!canRefresh())return;
+    checking=true;
+    try{
+      const state=await session(true);
+      if(signingIn||!canRefresh())return;
+      const typing=document.querySelector("[data-account-form] input:valid, [data-recover]:not([hidden])");
+      if(state.user?.id!==user?.id||(!available&&!typing))location.reload();
+    }catch{/* A failed recheck leaves the current session and local progress intact. */}
+    finally{checking=false;}
+  }
+  window.addEventListener("online",resume);
+  window.addEventListener("focus",resume);
+  window.addEventListener("pageshow",e=>{if(e.persisted)void resume();});
   window.addEventListener("storage",e=>{if(e.key==="nf.identity-change")location.reload();});
-  return {ready,request,privacy,get membership(){return membership;},get user(){return user;},read,write,view,connect,get status(){return status;}};
+  return {ready,request,privacy,get available(){return available;},get signingIn(){return signingIn;},get membership(){return membership;},get user(){return user;},read,write,view,connect,get status(){return status;}};
 })();

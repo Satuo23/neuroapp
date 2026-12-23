@@ -64,6 +64,10 @@ test('managed launcher requires an existing database and serves only the destina
   const account=await call('/api/me');
   assert.equal(account.status,200);
   assert.equal(account.headers['Cache-Control'],'no-store');
+  const identity=await call('/api/me?identity=1');
+  assert.equal(identity.headers['Cache-Control'],'no-store');
+  assert.equal(identity.headers['Content-Length'],Buffer.byteLength(identity.body));
+  assert.deepEqual(JSON.parse(identity.body),{user:null});
   assert.equal((await call('/cereora-runtime/api/me')).status,200);
 
   const policy='Content-Security-Policy';

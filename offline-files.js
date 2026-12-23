@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "518896db725f8656",
+  "version": "ed35bcb59fd1ed93",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -15,7 +15,6 @@ self.offlineFiles = {
     "assets/attention-season.css",
     "assets/base.css",
     "assets/campaign.css",
-    "assets/cargo-inspector.css",
     "assets/feedback.js",
     "assets/field-art.css",
     "assets/fleet.css",
@@ -120,6 +119,7 @@ self.offlineFiles = {
     "assets/arcade/radar.png",
     "assets/arcade/wave.png",
     "assets/cargo-dock.webp",
+    "assets/cargo-inspector.css",
     "assets/cargo-inspector.js",
     "assets/draw/arena.css",
     "assets/draw/car.js",

@@ -81,7 +81,11 @@ const hashPassword = promisify(scrypt);
 const digest = text=>createHash('sha256').update(text).digest('hex');
 const tokenName=secure?'__Host-nf_login':'nf_login';
 function reject(status,message){throw Object.assign(new Error(message),{status});}
-function json(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
+function json(res,data,status=200){
+  const body=JSON.stringify(data);
+  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});
+  res.end(body);
+}
 async function body(req,limit=2*1024*1024){
   if (req.headers.origin!==allowedOrigins.get(req.headers.host) || req.headers['content-type']?.split(';')[0]!=='application/json') reject(403,'Request origin or format was rejected.');
   const chunks=[];let length=0;
@@ -229,7 +233,7 @@ async function privateAction(req,res,user,route,data){
     }
   }finally{authJobs--;}
 }
-async function api(req,res,route){
+async function api(req,res,route,params){
   if(route==='pulse'){
     if(req.method!=='POST')reject(405,'Unsupported method.');
     const data=await body(req,64);
@@ -247,6 +251,8 @@ async function api(req,res,route){
   if(route==='stripe/webhook'&&req.method==='POST'){await billing.webhook(req);return json(res,{received:true});}
   const user=db.prepare('SELECT u.id,u.name FROM logins l JOIN users u ON u.id=l.owner WHERE l.token=? AND l.expires>?').get(digest(cookie(req)),Date.now());
   if(route==='me' && req.method==='GET'){
+    // A returning tab only needs to know if its session changed.
+    if(params.get('identity')==='1')return json(res,{user:user||null});
     const membership=billing.membership(user?.id);
     if(!user)return json(res,{user:null,membership,recovery:recovery.status()});
     const saved=db.prepare('SELECT key,body,revision FROM prefs WHERE owner=?').all(user.id);
@@ -387,7 +393,7 @@ dispatch = async function(req,res){
     const requestOrigin=allowedOrigins.get(req.headers.host);
     if(!requestOrigin)reject(400,'Unrecognised host.');
     const url=new URL(req.url,requestOrigin);
-    if(url.pathname.startsWith('/api/'))return await api(req,res,url.pathname.slice(5));
+    if(url.pathname.startsWith('/api/'))return await api(req,res,url.pathname.slice(5),url.searchParams);
     if(!['GET','HEAD'].includes(req.method))reject(405,'Unsupported method.');
     // A direct launch must also work under an older cache-first worker.
     // The distinct document and entry URL bypass its cached route table.

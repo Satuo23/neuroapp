@@ -96,6 +96,9 @@ test('the custom domain and the original Render address share accounts and enfor
   assert.doesNotMatch(login.cookie, /; Domain=/i);
   const me = await call(primary, 'me', undefined, undefined, login.cookie.split(';')[0]);
   assert.deepEqual(me.body.sessions, [record]);
+  const identity=await call(primary,'me?identity=1',undefined,undefined,login.cookie.split(';')[0]);
+  assert.deepEqual(identity.body,{user:login.body.user});
+  assert.deepEqual((await call(primary,'me?identity=1')).body,{user:null});
   assert.equal((await call(primary, 'login', credentials, 'https://' + legacy)).status, 403);
   assert.equal((await call(legacy, 'login', credentials, 'https://' + primary)).status, 403);
   assert.equal((await call(primary, 'login', credentials, 'http://' + primary)).status, 403);
