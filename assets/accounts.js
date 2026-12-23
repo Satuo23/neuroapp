@@ -27,7 +27,7 @@ globalThis.NeuroforgeAccounts = (() => {
   async function session(identityOnly=false){
     for(let attempt=0;;attempt++){
       try{
-        const state=await request(identityOnly?"me?identity=1":"me");
+        const state=await request(identityOnly?"me?identity=1"+(user?"&access=1":""):"me");
         if(state.user!==null&&(!state.user?.id||!state.user.name||
           (!identityOnly&&(!Array.isArray(state.sessions)||!state.prefs))))
           throw Object.assign(Error(interrupted),{temporary:true});
@@ -207,7 +207,7 @@ globalThis.NeuroforgeAccounts = (() => {
   }
   function view(esc,checkout=false){
     if(user)return `<section class="panel article account-panel"><h1>${esc(user.name)}</h1><p data-sync-status role="status">${esc(status)}</p>
-      <div class="row-actions"><button class="btn secondary" data-sync>Sync now</button><button class="btn secondary" data-import>Import guest progress from this device</button><button class="btn outline" data-logout>Sign out</button></div><p data-account-message role="status"></p><div data-protect></div></section>`;
+      <div class="row-actions">${user.admin?'<a class="btn primary" href="#/admin">Admin panel</a>':""}<button class="btn secondary" data-sync>Sync now</button><button class="btn secondary" data-import>Import guest progress from this device</button><button class="btn outline" data-logout>Sign out</button></div><p data-account-message role="status"></p><div data-protect></div></section>`;
     return `<section class="panel article account-panel"><div data-sign-in>${checkout?'<h2>Training account</h2><p>Sign in or create an account to link Pro to your progress.</p>':'<h1>Your training account</h1><p>Save your records and pick up training on another device.</p>'}
       <div class="row-actions"><button class="btn primary" data-auth-mode="login" aria-pressed="true">Sign in</button><button class="btn secondary" data-auth-mode="register" aria-pressed="false">Create account</button></div>
       <form method="post" data-account-form><label class="field">Username<input name="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_.\\-]{2,31}" required></label>
@@ -351,7 +351,7 @@ globalThis.NeuroforgeAccounts = (() => {
       const state=await session(true);
       if(signingIn||!canRefresh())return;
       const typing=document.querySelector("[data-account-form] input:valid, [data-recover]:not([hidden])");
-      if(state.user?.id!==user?.id||(!available&&!typing))location.reload();
+      if(state.user?.id!==user?.id||(!available&&!typing)||(state.full!=null&&state.full!==membership?.full))location.reload();
     }catch{/* A failed recheck leaves the current session and local progress intact. */}
     finally{checking=false;}
   }

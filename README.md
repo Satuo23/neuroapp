@@ -162,6 +162,16 @@ Race through the same runes. Follow the arrows and skip crossed-out symbols. Eac
 
 The server judges online inputs by arrival time, so network latency can affect a close race. For the most even timing, share one screen. Rooms use a separate SQLite file on the production host and memory in the default local configuration. A tab can reclaim its seat after a refresh using session storage. After 12 seconds without contact the server pauses play. It closes the room after 35 seconds without contact, eight minutes of inactivity, an explicit exit or a server restart. Duel scores stay separate from training history and personal records.
 
+## Owner panel
+
+On the managed Cereora production host, a fingerprint pins the panel to one verified account UUID and username. Other hosts have no owner by default. To override the owner, set `NF_ADMIN_USER_ID` in the private server environment to the immutable UUID of one verified account and restart all application workers. Set the variable to `off` and restart to disable access. Removing the override restores the production pin. Keep identifiers and credentials out of source control. A new account with a reused username cannot inherit access.
+
+Sign in on the primary site and choose **Account → Admin panel** (`/#/admin`). Confirm the current account password. The panel locks after ten minutes, on exit or when you choose **Lock**. Sign out when leaving a shared device.
+
+- **Players** searches all registered accounts. Filter by activity or access and sort by last play, username or session count. The active count covers the past seven days. Chart dates use UTC. Statistics cover saved sessions, excluding unsynced guest activity. Accuracy uses scored answers outside practice.
+- **Complimentary Pro** gives a player 7, 30, 90 or 365 days of access, or access with no expiry. Review the username, duration and reason before confirming. Changing the duration starts a new period immediately. Revoke a grant to end complimentary access. Players can refresh to see the change. The server checks access again at launch.
+- **History** records grants, changes and revocations. Deleted accounts lose their name in this history. The panel does not expose credentials, billing details, written responses or raw trials. Grants never create or edit Stripe subscriptions. A player with paid access or a managed subscription cannot receive a new grant.
+
 ## Production on VentraIP
 
 [Open Cereora](https://cereora.com/). cPanel runs Node.js 24 through the managed application at `/cereora-runtime`. The domain rules send the homepage, game links, assets and API to that application. Keep other applications under their own paths. The application only opens an existing training database in a private directory outside the document root.
