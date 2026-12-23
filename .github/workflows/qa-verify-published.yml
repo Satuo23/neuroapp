@@ -97,22 +97,6 @@ jobs:
           path: verification-report/
           if-no-files-found: warn
           retention-days: 14
-      - name: Verify the public account service as an anonymous visitor
-        run: |
-          python3 - <<'PY'
-          import http.client,json
-          for route in ("/api/me", "/api/me?identity=1"):
-              conn=http.client.HTTPSConnection("cereora.com",timeout=15)
-              conn.request("GET",route,headers={"Accept-Encoding":"identity"})
-              res=conn.getresponse()
-              assert res.status==200 and "no-store" in res.getheader("Cache-Control","")
-              assert res.getheader("X-Cereora-Release")=="125e36313145"
-              payload=json.loads(res.read(65536))
-              assert payload["user"] is None
-              if "?" in route: assert payload=={"user":None}
-              print(route, "guest response and release confirmed")
-              conn.close()
-          PY
   browser:
     name: Chrome sign-in with an isolated test database
     runs-on: ubuntu-latest
@@ -261,4 +245,38 @@ jobs:
               main(Path(directory),BASE)
           print('Total failures:',len(failures))
           sys.exit(bool(failures))
+          PY
+  guest:
+    name: Verify anonymous account responses over HTTPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm release headers and guest state
+        run: |
+          python3 -u - <<'PY'
+          import json,subprocess,tempfile,pathlib
+          expected="125e36313145"
+          results=[]
+          with tempfile.TemporaryDirectory() as d:
+              header,body=pathlib.Path(d)/'headers',pathlib.Path(d)/'body'
+              for proto in ('--http2','--http1.1'):
+                  for route in ("/api/me", "/api/me?identity=1"):
+                      response=subprocess.run(['curl',proto,'--max-time','20','-sS','-A','Cereora-Release-Check/2.0',
+                          '-H','Accept-Encoding: identity','-D',str(header),'-o',str(body),
+                          '-w','%{http_code} HTTP/%{http_version}',"https://cereora.com"+route],capture_output=True,text=True)
+                      if response.returncode:
+                          print(route,proto,'curl exit',response.returncode,response.stderr[:160])
+                          results.append(False)
+                          continue
+                      h={l.split(':',1)[0].lower():l.split(':',1)[1].strip() for l in header.read_text().splitlines() if ':' in l}
+                      version=h.get('x-cereora-release')
+                      cache=h.get('cache-control','')
+                      print(route,response.stdout,'release',version,'cache',cache,'type',h.get('content-type'),'size',body.stat().st_size)
+                      ok=response.stdout.startswith('200 ') and version==expected and 'no-store' in cache.lower()
+                      if ok:
+                          payload=json.loads(body.read_bytes())
+                          ok=payload.get('user','missing') is None and (payload=={'user':None} if '?' in route else 'membership' in payload)
+                      results.append(ok)
+          assert all(results)
+          print("All anonymous session checks passed.")
           PY
