@@ -1,5 +1,5 @@
 self.offlineFiles = {
-  "version": "37d5319a926d7101",
+  "version": "6908c9d2450da2f8",
   "core": [
     "assets/accounts.js",
     "assets/arcade.css",
@@ -408,7 +408,9 @@ self.offlineFiles = {
     "assets/other/model.js",
     "assets/other/plans.css",
     "assets/other/portrait.webp",
+    "assets/other/search.js",
     "assets/other/showcase.webp",
+    "assets/other/signal.js",
     "assets/other/software.js",
     "assets/other/state.js",
     "assets/other/stripe-publishable.txt",
@@ -423,7 +425,11 @@ self.offlineFiles = {
     "assets/parallax/view.js",
     "assets/planet/award.css",
     "assets/planet/award.js",
+    "assets/planet/beacon.js",
+    "assets/planet/chart.js",
     "assets/planet/cities.js",
+    "assets/planet/contact.css",
+    "assets/planet/map.css",
     "assets/planet/model.js",
     "assets/planet/relief.webp",
     "assets/planet/scene.js",

@@ -1,0 +1,23 @@
+#main .echo-contact{
+  display:flex;gap:13px;align-items:center;position:relative;isolation:isolate;overflow:hidden;
+  margin:0 0 13px;padding:10px clamp(13px,2vw,28px);color:#f2f9ff;border-radius:15px;
+  text-decoration:none;border:1px solid #496785;
+  background:linear-gradient(100deg,#101d33 12%,#111b31ee 42%,#1727427a),url("./sky.webp") center 54% / cover
+}
+#main .echo-contact:before,#main .echo-contact:after{
+  content:"";position:absolute;z-index:-1;border-radius:50%;right:6%;top:-62%;
+  width:34%;height:127%;transform:rotate(-13deg);border:1px solid #95e1f788;box-shadow:0 0 14px #9be9ff26
+}
+#main .echo-contact:after{top:24%;right:-2%;transform:rotate(17deg);border-color:#f0c880a8}
+.echo-contact img{flex:none;border-radius:50%;box-shadow:0 0 18px #80cdf64a}
+.echo-contact span{display:grid;gap:2px}
+.echo-contact b{font:620 16px/1.25 var(--sans);letter-spacing:-.02em}
+.echo-contact small{color:#a6f4f3;font:500 11px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+.echo-contact svg{margin-left:auto;flex:none}
+#main .echo-contact:hover{border-color:#b2fafa}
+@media(max-width:500px){
+  .echo-contact small{font-size:10px;letter-spacing:.02em}
+  .echo-contact b{font-size:14px}
+  .echo-contact img{width:36px;height:36px}
+  #main .echo-contact{gap:9px}
+}

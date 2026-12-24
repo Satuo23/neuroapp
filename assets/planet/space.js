@@ -9,6 +9,70 @@ function orbitPoint(t,r,slope,tilt){
     a*Math.sin(slope)+b*tilt*Math.cos(slope),b*Math.sqrt(1-tilt*tilt));
 }
 
+// Two small sky billboards behind the terrain. The moon's rugged surface
+// reuses the relief atlas and follows the planet's day/night light source.
+function makeSky(scene,relief){
+  const uniforms={rock:{value:relief},star:{value:new T.Vector3()},phase:{value:0},
+    moon:{value:new T.Vector4()},dawn:{value:new T.Vector4()}};
+  const quad=new T.BufferGeometry();
+  const plane=z=>[-1,-1,z,1,-1,z,1,1,z,-1,1,z];
+  quad.setAttribute("position",new T.Float32BufferAttribute([...plane(1),...plane(0)],3));
+  quad.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
+  const mat=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      uniform vec4 moon,dawn;
+      varying vec2 p;
+      varying float satellite;
+      void main(){
+        p=position.xy;
+        satellite=position.z;
+        vec4 box=mix(dawn,moon,satellite);
+        gl_Position=vec4(box.xy+box.zw*p,.999,1.);
+      }`,
+    fragmentShader:`
+      uniform vec3 star;
+      uniform float phase;
+      uniform sampler2D rock;
+      varying vec2 p;
+      varying float satellite;
+      void main(){
+        float r=length(p);
+        if(r>1.)discard;
+        if(satellite>.5){
+          vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));
+          vec2 uv=vec2(.37+phase,.48)+p*.152;
+          float ridge=texture2D(rock,uv).r-texture2D(rock,uv+vec2(.006,.003)).r;
+          float albedo=.7+.31*texture2D(rock,uv*3.).r+.58*ridge;
+          float light=smoothstep(-.012,.95,dot(n,normalize(vec3(star.xy,-.29))));
+          vec3 lit=vec3(.94,.87,.79)*albedo*sqrt(light);
+          vec3 rim=vec3(.45,.65,1.)*pow(r,10.)*(.28+.5*light);
+          gl_FragColor=vec4(vec3(.035,.066,.136)+lit+rim,1.-smoothstep(.92,1.,r));
+        }else{
+          float core=exp(-r*19.),halo=exp(-r*4.);
+          float streak=exp(-abs(p.y)*130.)*exp(-abs(p.x)*3.8);
+          vec3 warm=mix(vec3(.98,.49,.27),vec3(1.,.96,.84),min(1.,3.*core+streak));
+          float strength=smoothstep(-.53,.2,star.z)*(1.-smoothstep(.7,1.,r));
+          gl_FragColor=vec4(warm,strength*min(1.,.75*halo+core+streak));
+        }
+      }`
+  });
+  const sky=new T.Mesh(quad,mat);
+  sky.frustumCulled=false;sky.renderOrder=-10;
+  scene.add(sky);
+  return {
+    update(w,h,cy,radius,sun,time,lon){
+      const unit=Math.min(w,h)*.396;
+      const set=(box,x,y,r)=>box.value.set(2*x/w,1-2*y/h,2*r/w,2*r/h);
+      set(uniforms.moon,unit*(-.93+.07*Math.sin(lon*.01745+time*.029)),h*.15,unit*.134);
+      const dx=Math.min(1,Math.max(-1,sun.x*2))*Math.min(unit*.91,radius*.84);
+      set(uniforms.dawn,dx,cy-Math.sqrt(radius*radius-dx*dx)-unit*.015,unit*.65);
+      uniforms.star.value.copy(sun);
+      uniforms.phase.value=time*.002;
+    },
+    dispose(){quad.dispose();mat.dispose()}
+  };
+}
+
 function relay(color){
   const root=new T.Group();
   function part(x,y,z,width,height,depth,paint){
@@ -40,6 +104,7 @@ export function makeSpace(canvas,{terrain,weather,relief,regions,loadout,levels,
     return t;
   });
   const surface=makeSurface(T,{terrain:textures[0],weather:textures[1],relief:textures[2]});
+  const sky=makeSky(scene,textures[2]);
   let cities=makeCities(T,regions);
   let tiers=regions.map(r=>r.level);
   scene.add(globe);globe.add(surface.group,cities.group);
@@ -67,7 +132,7 @@ export function makeSpace(canvas,{terrain,weather,relief,regions,loadout,levels,
   });
   scene.add(fleet);
   let width=0,height=0;
-  function render({w,h,radius,lon,lat,distance,sun:source,time,motion,selected,arrival,orbitTime}){
+  function render({w,h,cx=w/2,cy=h/2,radius,lon,lat,distance,sun:source,time,motion,selected,arrival,orbitTime}){
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(1390000/(w*h)));
     const widthPx=Math.round(w*dpr),heightPx=Math.round(h*dpr);
     if(widthPx!==width||heightPx!==height){
@@ -75,11 +140,15 @@ export function makeSpace(canvas,{terrain,weather,relief,regions,loadout,levels,
     }
     camera.aspect=w/h;
     camera.fov=2*Math.atan(h/(2*radius*Math.sqrt(distance*distance-1)))*180/Math.PI;
-    camera.position.z=distance;camera.updateProjectionMatrix();
+    camera.position.z=distance;
+    camera.setViewOffset(w,h,w/2-cx,h/2-cy,w,h);
     globe.rotation.set(lat*Math.PI/180,-Math.PI/2-lon*Math.PI/180,0,"XYZ");
     sun.copy(source);sunLight.position.copy(sun);
-    surface.update({time,sun,levels:tiers,motion});
+    sky.update(w,h,cy,radius,sun,time,lon);
+    surface.update({time,sun,levels:tiers,motion,approach:Math.max(0,(2.4-distance)/1.1)});
     cities.update({time,selected,motion,arrival});
+    // The ship's orbit is above the city camera. It would cross the lens.
+    fleet.visible=distance>1.66;
     const t=orbitTime,spot=track(t);
     ship.position.copy(spot);
     ship.lookAt(track(t+.04));ship.rotateZ(-.37+.2*Math.sin(t));
@@ -105,7 +174,7 @@ export function makeSpace(canvas,{terrain,weather,relief,regions,loadout,levels,
     tiers=latest;
   }
   return {render,setRegions,dispose(){
-    cities.dispose();surface.dispose();textures.forEach(t=>t.dispose());
+    cities.dispose();surface.dispose();sky.dispose();textures.forEach(t=>t.dispose());
     fleet.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
     renderer.dispose();renderer.forceContextLoss?.();
   }};

@@ -15,6 +15,7 @@ import {tapes,memoryKey} from "../omega/catalog.js";
 const omegaSave=()=>({at:0,cleared:0,best:[0,0,0,0,0],run:null});
 export const newSave = {
   ...Object.fromEntries(tapes.filter(([id])=>id!==25).map(([id])=>[memoryKey(id),omegaSave])),
+  signal:()=>({at:0,step:0,seed:0,city:0,marks:0,home:0,best:0}),
   other:()=>({at:0,wins:[0,0,0],best:[0,0,0],traces:[],steps:[0,0,0],path:0,ending:0,generations:0,since:0,archive:[]}),
   alien:()=>({at:0,cleared:0,changes:[0,0,0,0,0],run:null}),
   mimic:()=>({at:0,cleared:0,best:[0,0,0,0,0],recent:[],run:null}),
@@ -41,6 +42,12 @@ export function validAdventure(key,v){
       typeof r.id==="string"&&/^omega-[a-z0-9-]{1,60}$/.test(r.id)&&bounded(r.seed,4294967295)&&bounded(r.ms,86400000)&&
       Array.isArray(r.log)&&r.log.length<10&&r.log.every(t=>t&&Object.keys(t).length===5&&typeof t.correct==="boolean"&&
         (t.rt===null||bounded(t.rt,3600000))&&txt(t.tag,64)&&txt(t.choice,100)&&txt(t.detail,400));
+  }
+  if(key==="signal"){
+    return bounded(v.step,7)&&bounded(v.seed,4294967295)&&bounded(v.city,5)&&bounded(v.marks,63)&&
+      bounded(v.best,5)&&bounded(v.home,2)&&
+      (v.step===7?!!v.home&&!!(v.marks&(1<<v.city)):!v.home)&&
+      (v.step<6||v.best>=3);
   }
   if(key==="other"){
     const counts=(a,max)=>Array.isArray(a)&&a.length===3&&a.every(n=>bounded(n,max));

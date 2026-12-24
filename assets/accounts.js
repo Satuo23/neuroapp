@@ -152,7 +152,7 @@ globalThis.NeuroforgeAccounts = (() => {
         </form></details>`:'<details><summary>Clear guest data</summary><p>Remove guest history and preferences from this browser.</p><button class="btn outline" data-clear-local>Clear guest training</button></details>'}
       </section>`;
   }
-  const guestKeys=["firstFlight","other","omega9","omega15","omega27","omega10","omega13","omega23","mimic","alien","mine","heist","prix","gauntlet","circuit","revenge","transmission","sessions","settings","plan","savedGames","assessment","vocabulary","acceptedWords"];
+  const guestKeys=["firstFlight","signal","other","omega9","omega15","omega27","omega10","omega13","omega23","mimic","alien","mine","heist","prix","gauntlet","circuit","revenge","transmission","sessions","settings","plan","savedGames","assessment","vocabulary","acceptedWords"];
   function connectPrivacy(root,reloadIdentity){
     const box=root.querySelector("[data-no-pulse]");
     if(box){

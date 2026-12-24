@@ -135,6 +135,7 @@ test('accounts keep independent records and preferences across retries and resta
   const pref = (first, value) => post('preference', {owner, key: 'plan', value, revision: String(first).padStart(16, '0')+'-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
   const cosmetics = value => post('preference', {owner, key:'settings', value, revision:'0000000000000001-34aa88de-da6b-4c1a-8902-facae24b9320'}, cookie);
   const books={mine:{...newSave.mine(),games:2,wins:1,gold:true,totals:[5,0,0,0,0,0]},
+    signal:{...newSave.signal(),step:7,city:2,seed:73,marks:4,home:1,best:3},
     heist:{...newSave.heist(),xp:800,site:5,style:2,collection:1342,runs:8,wins:3,recent:["finished-1"]},
     prix:{...newSave.prix(),scores:[2160,0,0,0,0],wins:[1,1,1,1,1]},
     gauntlet:{...newSave.gauntlet(),cleared:6,perfect:47,survival:32},circuit:{...newSave.circuit(),races:6,cups:5},revenge:{...newSave.revenge(),wins:3},
@@ -169,6 +170,7 @@ test('accounts keep independent records and preferences across retries and resta
   const restored = await me(cookie);
   assert.deepEqual(restored.sessions, [session]);
   assert.deepEqual(restored.prefs.settings, selected);
+  assert.deepEqual(restored.prefs.signal,books.signal);
   assert.deepEqual(restored.prefs.plan, [16, 24]);
   assert.equal((await post('logout', {owner}, cookie)).status, 200);
   assert.equal((await me(cookie)).user, null);

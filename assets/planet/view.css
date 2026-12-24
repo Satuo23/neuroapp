@@ -1,3 +1,4 @@
+@import "./contact.css";
 body:not(.in-session) #app .mainwrap>main:has(.np-world){
   max-width:1450px;width:100%;padding:0 clamp(14px,4.7vw,68px) 110px;margin:auto
 }
@@ -182,4 +183,37 @@ body:not(.in-session) #app .mainwrap>main:has(.np-world){
   .np-canvas{mask-image:linear-gradient(180deg,transparent,#000 10%,#000 88%,transparent)}
   .np-story{top:14px;left:50%;width:94%;min-width:0;font-size:13px}
   .np-title:has(~ .np-story:not([hidden])){visibility:hidden}
+}
+
+.np-world .np-actions button[data-action-np=hint]{
+  color:#bcf4fe;background:#091a31;border:1px solid #486183;padding:0 14px
+}
+.np-search :is(.np-evolution,.np-orbit,.np-about,[data-action-np=tour]){display:none}
+.np-search .np-title{top:6%}
+.np-search .np-detail{bottom:7%}
+.np-search .np-regions b{color:#d5e3f4}
+.np-marked b:before{content:"✦ ";color:#ffda90}
+.np-resident:before{
+ content:"";position:absolute;pointer-events:none;inset:3px;border:1px solid #ffcb77;
+ border-radius:50%;background:#0b1b2f url("../other/portrait.webp") center/cover;z-index:2;
+ box-shadow:0 0 12px #fff6b67a,0 0 35px #83b8ffb5
+}
+.np-near .np-resident[aria-pressed=true]:before{transform:translateX(49px);box-shadow:0 0 4px #fff6b6,0 0 19px #83b8ff}
+.np-detail .np-meet{display:flex;align-items:center;gap:7px;color:#ffdb99;font-weight:580;min-height:40px;margin-top:8px}
+@container planet (max-width:690px){
+ .np-search .np-title,.np-search .np-detail{top:auto;bottom:auto}
+ .np-search .np-view{height:clamp(208px,69cqw,360px)}
+ .np-search .np-regions button{flex-direction:column;flex-wrap:nowrap}
+ .np-search .np-regions span{order:0}
+ .np-search .np-regions b{font-size:11px}
+}
+
+.np-collected:not(.np-resident) i:before{
+ content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid #ffe19c;
+ box-shadow:0 0 9px #ffbd5f99,inset 0 0 6px #ffc76399
+}
+.np-near .np-collected[aria-pressed=true]:not(.np-resident) span:before{content:"✦ ";color:#ffd48a}
+@container planet (min-width:691px) and (max-width:830px){
+ .np-detail:has(.np-meet){bottom:3.5%}
+ .np-title:has(~ .np-detail .np-meet){top:5%}
 }

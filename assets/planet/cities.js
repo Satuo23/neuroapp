@@ -108,15 +108,42 @@ export function makeCities(T,regions){
       quad(world([x1-dx,y1-dy,z]),world([x2-dx,y2-dy,z]),
         world([x2+dx,y2+dy,z]),world([x1+dx,y1+dy,z]),paint);
     }
-    const range=20+l*14, height=34+l*10;
+    const range=l?20+l*14:32, height=34+l*10;
     p.range=range;
-    // The survey beacon is the only structure at an empty site.
+    // Unsettled ground gets a floating survey hologram. The buildings
+    // and traffic remain tied to the player's actual training history.
     lane(t=>world(polar(range,t*tau,14)),48,p,p,.0065,.73,true);
     if(!l){
-      ring(0,0,14,11,4,ice);
-      prism(0,0,13,5,7,6,col,.48);
-      bloom(world([0,0,21]),col,.074,id,1.3);
+      ring(0,0,13,21,6,dark,48);
+      ring(0,0,13.4,18,1.4,ice,48);
+      for(let j=0;j<6;j++){
+        const a=tau*(j/6+id/24),[x,y]=polar(26,a);
+        ring(0,0,13.3,29,3,col,10,a+.06,tau/9);
+        bloom(world([x,y,14]),ice,.013,id,.8);
+      }
+      // A faceted marker suspended between two scanning hoops.
+      prism(0,0,15,.4,10,6,col,18);
+      prism(0,0,25,7.2,11,6,ice,0);
+      for(let j=0;j<2;j++){
+        const a=id*.55+j*tau/4;
+        lane(t=>world(polar(14*cos(t*tau),a,25+14*sin(t*tau))),36,p,p,.0026,.95,true);
+      }
+      bloom(world([0,0,25]),col,.057,id,.86);
       continue;
+    }
+    // Elevated rings carry trains in opposite directions. Separate entry
+    // ramps connect each station to the existing, persistent street grid.
+    const rail=range+8;
+    prism(0,0,0,range-4,9,40,glass,1.05);
+    ring(0,0,6,range-1,4,light(col,.65),40);
+    ring(0,0,16,rail+2,4,dark,64);
+    lane(t=>world(polar(rail,t*tau,16.4)),64,p,p,.003,1.25,true);
+    if(l>=3)lane(t=>world(polar(rail-4,-t*tau,16.4)),64,p,p,.003,1,true);
+    for(let j=0;j<6;j++){
+      const angle=tau*j/6+.18*id,[x,y]=polar(rail,angle);
+      prism(x,y,0,4,16,6,glass,.48,angle,true);
+      ring(0,0,16.5,rail+3,6,ice,6,angle-.041,.082);
+      road(x,y,(range-2)*cos(angle),(range-2)*sin(angle),16.5,.9,col);
     }
     // Concentric neighbourhoods use a repeatable seed. Levelling up adds
     // new blocks outside the established streets without moving the old ones.
@@ -225,13 +252,17 @@ export function makeCities(T,regions){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
+      uniform float clock;
       varying vec3 pigment;
       varying vec2 uvGrid;
       void main(){
         vec2 window=abs(fract(uvGrid*vec2(3.,1.))-.5);
-        float detail=1.-smoothstep(.36,1.7,fwidth(uvGrid.y));
+        float detail=1.-smoothstep(.34,1.16,fwidth(uvGrid.y));
         float glass=(1.-smoothstep(.14,.31,max(window.x,window.y)))*detail;
-        gl_FragColor=vec4(pigment+vec3(.57,.46,.31)*glass,1.);
+        float floorId=floor(uvGrid.y)+floor(uvGrid.x*3.)*9.;
+        float occupied=smoothstep(-.62,.35,sin(floorId*4.73+pigment.b*19.+clock*.34));
+        vec3 lights=mix(vec3(.46,.71,.92),vec3(1.,.76,.44),step(.5,fract(floorId*.37)));
+        gl_FragColor=vec4(pigment+lights*glass*(.16+.79*occupied),1.);
       }`
   },0);
   mesh({position:[ribbons,3],direction:[directions,3],edge:[edges,4],route:[routes,3],hue:[hues,3]},{
@@ -249,7 +280,9 @@ export function makeCities(T,regions){
         centre.xy+=normal/max(.000001,length(normal))*edge.z*edge.y;
         gl_Position=projectionMatrix*centre;
         float activeRoute=1.-step(.1,min(abs(focusId-route.x),abs(focusId-route.y)));
-        ribbon=vec4(edge.xy,(edge.w+.24*activeRoute)*mix(.52,1.,smoothstep(.55,1.8,-centre.z)),route.z);
+        float local=1.-step(.1,abs(route.x-route.y));
+        float intensity=mix(.32+.48*local,1.,smoothstep(.55,1.8,-centre.z));
+        ribbon=vec4(edge.x*(1.+local*2.),edge.y,(edge.w+.24*activeRoute)*intensity,route.z);
         glow=hue;
       }`,
     fragmentShader:`

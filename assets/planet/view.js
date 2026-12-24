@@ -5,6 +5,8 @@ import {worlds,currentTrail} from "../modules/universe.js";
 import {deriveHangar} from "../hangar/progression.js";
 import {planetModel} from "./model.js";
 import {scene} from "./scene.js";
+import {checkpoint,commit,scan} from "../other/signal.js";
+import {searchPanel,direction,contact} from "./beacon.js";
 import {score} from "../modules/sound.js";
 
 const symbols={
@@ -38,13 +40,14 @@ function panel(zone,archived){
     </div>
     <small>${sessionText(count)} · <span>${intro}</span></small>`;
 }
-function markup(model,state,ship){
+function markup(model,state,ship,search,trail){
   const {zones}=state;
   const count=model.visits.length;
-  return `<div class="np-world">
+  return `<div class="np-world${search?" np-search":""}">
     <header class="np-header"><h1>Universe</h1>
-      <a href="#/universe/map" class="np-map">${ico("map",18)} Star map ${ico("arrow",16)}</a>
+      ${search?`<a class="np-map" href="#/universe">${ico("back",17)} Leave search</a>`:`<a href="#/universe/map" class="np-map">${ico("map",18)} Star map ${ico("arrow",16)}</a>`}
     </header>
+    ${search?"":contact(trail)}
     <div class="np-stage">
       <div class="np-view">
         <div class="np-loading" role="status">Entering orbit…</div>
@@ -84,7 +87,7 @@ function markup(model,state,ship){
       </div>
     </section>
     <div class="np-orbit">
-      <a href="#/other" style="grid-column:1/-1">${ico("map",28)}<span><small>The Omega Paradox · Stage 2</small>The Other You</span>${ico("chev",16)}</a>
+      <a href="#/other" style="grid-column:1/-1">${ico("network",28)}<span><small>The Omega Paradox · Echo chamber</small>The Other You</span>${ico("chev",16)}</a>
       <a href="#/hangar/ships"><img src="./assets/hangar/hull-${ship}.webp" alt=""><span><small>In orbit</small>${ships[ship].name}</span>${ico("chev",16)}</a>
       <a href="#/universe/map">${ico("map",28)}<span><small>Star map missions</small>${model.satellites.length} / 6 satellites</span>${ico("chev",16)}</a>
     </div>
@@ -95,32 +98,45 @@ function markup(model,state,ship){
     </details>
   </div>`;
 }
-export function openPlanet({root,signal,player,f,arrival,render}){
+export function openPlanet({root,signal,player,f,arrival,part,toast,render}){
+  let quest=checkpoint(),feedback="";
+  const search=part==="search"&&(quest.step===1||quest.step===2);
+  const visiting=part==="visit"&&quest.home===1;
+  const found=()=>search&&quest.step===2;
   const model=planetModel(player), n=model.visits.length;
   const gear=loadout(f,settings),trail=currentTrail(player);
   const reduced=settings.motion||matchMedia("(prefers-reduced-motion: reduce)").matches;
   let state=model.snapshot();
-  const arriving=/^[0-5]$/.test(arrival)&&state.zones[+arrival].count>0;
-  let selected=arriving?+arrival:model.latest,tourTimer,replayTimer,viewer;
-  render(markup(model,state,gear.ship));
+  const arriving=visiting||found()||/^[0-5]$/.test(arrival)&&state.zones[+arrival].count>0;
+  let selected=visiting||found()?quest.city:arriving?+arrival:model.latest,tourTimer,replayTimer,viewer;
+  render(markup(model,state,gear.ship,search,quest));
   const view=root.querySelector(".np-world"),$=q=>view.querySelector(q);
   const button=k=>$('[data-action-np="'+k+'"]');
   const slider=$("[data-timeline]"),present=$("[data-present]");
   const announce=s=>$(".np-reading").textContent=s;
   const tabs=[...view.querySelectorAll("[data-region]")];
   const pins=[...view.querySelectorAll("[data-pin]")];
-  score(selected);
+  if(!search)score(selected);
   const date=new Intl.DateTimeFormat("en-AU",{dateStyle:"medium",timeZone:"UTC"});
   function refresh(){
     const zone=state.zones[selected];
     view.style.setProperty("--tint",zone.color);
-    $(".np-detail").innerHTML=panel(zone,state.step<n);
-    $("[data-summary]").textContent=state.lit+" of 6 regions lit · "+sessionText(state.step);
+    const here=state.step===n&&quest.home===1&&quest.city===selected;
+    $(".np-detail").innerHTML=search?searchPanel(quest,zone,feedback):panel(zone,state.step<n)+
+      (here?'<a href="#/other/signal" class="np-meet">'+ico("user",16)+' Meet your double</a>':"");
+    $("[data-summary]").textContent=search?(found()?"Signal found":"Find your double"):state.lit+" of 6 regions lit · "+sessionText(state.step);
     for(const r of state.zones){
       const tab=tabs[r.i],pin=pins[r.i];
       tab.setAttribute("aria-pressed",String(r.i===selected));
-      tab.setAttribute("aria-label",r.name+", "+r.skill+", level "+r.level);
-      tab.querySelector("b").textContent=r.level+"/4";
+      const home=(found()||quest.home===1)&&quest.city===r.i&&state.step===n;
+      const lit=!!(quest.marks&(1<<r.i))&&state.step===n;
+      const mark=home?", your double":lit?", beacon lit":"";
+      tab.classList.toggle("np-marked",lit||home);
+      pin.classList.toggle("np-resident",home);
+      pin.classList.toggle("np-collected",lit);
+      pin.setAttribute("aria-label","Fly to "+r.name+", "+r.skill+mark);
+      tab.setAttribute("aria-label",r.name+", "+r.skill+", level "+r.level+mark);
+      tab.querySelector("b").textContent=search?r.name:r.level+"/4";
       pin.classList.toggle("np-lit",r.count>0);
       pin.setAttribute("aria-pressed",String(r.i===selected));
     }
@@ -142,12 +158,13 @@ export function openPlanet({root,signal,player,f,arrival,render}){
   }
   refresh();
   function choose(i,close=false,pulse=false){
+    if(i!==selected)feedback="";
     selected=i;refresh();
     viewer.centre(i,close,pulse);
   }
   viewer=scene(view,{signal,reduced,regions:state.zones,loadout:gear,levels:deriveHangar(player).levels,
     satellites:model.satellites,trail:worlds[trail]?.[4],selected,arriving,choose,
-    onMap:()=>location.hash="/universe/map",announce});
+    onMap:()=>location.hash=found()?"/universe/signal":"/universe/map",announce});
   function stopTour(){
     clearInterval(tourTimer);tourTimer=null;
     button("tour").setAttribute("aria-pressed","false");
@@ -197,9 +214,24 @@ export function openPlanet({root,signal,player,f,arrival,render}){
     stopTour();
     if(action==="replay")return replay();
     stopReplay();
+    if(search&&(action==="scan"||action==="hint")&&quest.step===1){
+      const dest=state.zones[quest.city];
+      if(action==="hint")feedback="Look for "+dest.skill+" in "+dest.name+".";
+      else{
+        quest=scan(quest,selected);
+        if(found()){
+          if(!commit(quest))toast("Storage unavailable. Continue in this tab.");
+          feedback=dest.skill+" · Signal traced to the star map";
+        }else feedback=direction(state.zones[selected],dest);
+        viewer.centre(selected,found(),found());
+      }
+      refresh();
+      $(".np-actions :first-child").focus({preventScroll:true});
+      return;
+    }
     if(region!==undefined||pin!==undefined){
       choose(+(region??pin),pin!==undefined||+region===selected);
-      if(region!==undefined&&$(".np-stage").getBoundingClientRect().top<-64)
+      if(!search&&region!==undefined&&$(".np-stage").getBoundingClientRect().top<-64)
         $(".np-stage").scrollIntoView({behavior:reduced?"instant":"smooth",block:"start"});
     }else if(action==="focus")viewer.centre(selected,true);
     else if(action==="now"||el===present)step(n);

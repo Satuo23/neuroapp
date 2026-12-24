@@ -16,7 +16,7 @@ const vertex = `
 `;
 const common = `
   uniform vec3 star;
-  uniform float drift;
+  uniform float drift, approach;
   uniform sampler2D clouds;
   varying vec3 vObject, vWorld, vEye, vEast;
   varying vec2 vUv;
@@ -30,6 +30,7 @@ const common = `
 const land = common + `
   uniform sampler2D atlas, features;
   uniform vec4 districts[6];
+  uniform vec3 objectSun;
   uniform vec2 texel;
   void main(){
     vec3 N = normalize(vWorld), V = normalize(vEye);
@@ -56,6 +57,13 @@ const land = common + `
     vec2 shift = basis * vec2(.00155,.0031)/max(.24,incidence);
     float shadow = texture2D(clouds,cloudUV()+shift).r;
     vec3 albedo = texture2D(atlas,vUv).rgb;
+    // Use a second scale of the relief atlas at low altitude, where the
+    // continent texture alone would stretch across many screen pixels.
+    if(approach>0.){
+      float crags=texture2D(features,vUv*11.).r;
+      float surf=texture2D(clouds,vUv*19.+drift).r;
+      albedo*=1.+approach*mix(.19*(crags-.35),.075*(surf-.28),ocean);
+    }
     vec3 lit = albedo * (.54 + .64*sqrt(light)) * (1.-.54*shadow);
     lit *= mix(vec3(1.24,.86,.79),vec3(1.,1.,1.02),smoothstep(.0,.43,incidence));
     float glitter = (.35*pow(cosine,45.) + .57*pow(cosine,350.))*ocean;
@@ -70,7 +78,7 @@ const land = common + `
 
     // The nearest districts are 36 degrees apart. A 32-degree falloff
     // avoids spilling light onto the next uninhabited city's centre.
-    float activity = 0.;
+    float activity = 0., occlusion=0.;
     vec3 objectN = normalize(vObject);
     for(int i=0;i<6;i++){
       vec4 district = districts[i];
@@ -79,6 +87,10 @@ const land = common + `
       // Keep the brightest street clusters from washing out the buildings.
       litArea*=1.-.45*smoothstep(.974,.998,nearby);
       activity=max(activity,district.w*litArea);
+      float width=.031+.056*district.w*district.w;
+      vec3 centre=normalize(district.xyz-objectSun*.014);
+      float shade=smoothstep(1.-width*width,1.-width*width*.31,dot(centre,objectN));
+      occlusion=max(occlusion,shade);
     }
     float darkness = 1.-smoothstep(-.22,.21,incidence);
     float glow = max(0.,texture2D(features,vUv,2.3).g-.04);
@@ -87,6 +99,8 @@ const land = common + `
     colour += (vec3(1.38,.79,.26)*street + vec3(.73,.30,.09)*glow)*power;
     colour += vec3(.32,.5,.54)*smoothstep(.64,.96,street)*power;
     colour += atmosphere(daylight)*pow(edge,8.)*(.34+.21*daylight);
+    colour*=1.-approach*occlusion*.64;
+    colour=mix(colour,vec3(.12,.22,.44)+daylight*vec3(.22,.38,.34),approach*(.18+.39*edge));
     gl_FragColor = vec4(colour,1.);
   }
 `;
@@ -109,7 +123,7 @@ const sky = common + `
     float stormLight = flash*smoothstep(.995,1.,dot(normalize(vObject),storm))*(1.-.83*lit);
     cloud += stormLight*vec3(.72,.67,1.);
     alpha += density*.65*stormLight;
-    gl_FragColor=vec4(cloud,sat(alpha));
+    gl_FragColor=vec4(cloud,sat(alpha)*(1.-.39*approach));
   }
 `;
 const polar = common + `
@@ -162,6 +176,7 @@ export function makeSurface(T,{terrain,weather,relief}){
     texel:{value:new T.Vector2(1/(relief.image?.width||2048),1/(relief.image?.height||1024))},
     atlas:{value:terrain},features:{value:relief},clouds:{value:weather},
     drift:{value:0},seconds:{value:0},storm:{value:vector(-15,5)},flash:{value:0},
+    objectSun:{value:new T.Vector3()},approach:{value:0},
     districts:{value:districts}
   };
   for(const map of [terrain,weather,relief]){
@@ -195,8 +210,14 @@ export function makeSurface(T,{terrain,weather,relief}){
   shell('Atmosphere',1.15,haze,{side:T.BackSide});
   shell('Cloud layer',1.008,sky);
   shell('Aurora',1.018,polar,{blending:T.AdditiveBlending},curtains);
-  function update({time=0,sun,levels=[],motion=true}){
-    if(sun)uniforms.star.value.copy(sun).normalize();
+  const inverse=new T.Quaternion();
+  function update({time=0,sun,levels=[],motion=true,approach=0}){
+    uniforms.approach.value=approach;
+    if(sun){
+      uniforms.star.value.copy(sun).normalize();
+      inverse.copy(group.parent?.quaternion||group.quaternion).invert();
+      uniforms.objectSun.value.copy(sun).applyQuaternion(inverse);
+    }
     for(let i=0;i<districts.length;i++){
       const tier=Math.max(0,Math.min(4,levels[i]||0));
       districts[i].w=Math.sqrt(tier*.25);

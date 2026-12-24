@@ -7,11 +7,11 @@ const texture=async name=>{
   await img.decode();
   return img;
 };
-export function project(lon,lat,centre,tilt,distance,radius,cx,cy){
+export function project(lon,lat,centre,tilt,distance,radius,cx,cy,altitude=0){
   const a=(lon-centre)*rad,b=lat*rad,t=tilt*rad;
   const x=Math.sin(a)*Math.cos(b),y=Math.sin(b),z=Math.cos(a)*Math.cos(b);
   const depth=z*Math.cos(t)+y*Math.sin(t);
-  const factor=radius*Math.sqrt(distance*distance-1)/(distance-depth);
+  const factor=radius*Math.sqrt(distance*distance-1)/(distance/(1+altitude)-depth);
   return {x:cx+factor*x,y:cy-factor*(Math.cos(t)*y-Math.sin(t)*z),visible:depth>1/distance+.01};
 }
 const sunlight=(time,light)=>{
@@ -37,12 +37,18 @@ export function scene(root,options){
   }
   function draw(){
     if(!w||!h)return;
-    // Approach the surface when inspecting a city. Narrowing the field
-    // of view alone would leave us looking straight down at its roofs.
-    const distance=4-2.48*clamp((zoom-1.13)/1.39,0,1);
-    const cx=w/2,cy=h/2,radius=Math.min(w*.394,h*.396)*zoom;
+    // Tilt over the horizon on approach. Shift the lens by the projected
+    // offset of the target so the same place stays under the controls.
+    const approach=clamp((zoom-1.13)/1.6,0,1);
+    const near=approach*approach*(3-2*approach);
+    const distance=4-2.7*near, pitch=Math.min(lat+89,17.5*near);
+    const tilt=lat-pitch, radius=Math.min(w*.394,h*.396)*zoom;
+    const offset=radius*Math.sqrt(distance*distance-1)*Math.sin(pitch*rad)/(distance-Math.cos(pitch*rad));
+    const cx=w/2,cy=h*(.5+.095*near)+offset;
     frame.classList.toggle("np-near",zoom>1.7);
-    const markers=regions.map(r=>project(r.lon,r.lat,lon,lat,distance,radius,cx,cy));
+    // In close view the callout follows the spire rather than obscuring it.
+    const markers=regions.map((r,i)=>project(r.lon,r.lat,lon,tilt,distance,radius,cx,cy,
+      selected===i?near*(.034+r.level*.010):0));
     const orbitTime=2.39+time*.158;
     const oz=1.26*.898*Math.sin(orbitTime),ox=1.26*Math.cos(orbitTime),oy=-.5544*Math.sin(orbitTime);
     const p=radius*Math.sqrt(distance*distance-1)/(distance-oz);
@@ -50,7 +56,7 @@ export function scene(root,options){
       size:p*.36,visible:oz>1/distance||Math.hypot(ox,oy)*p>radius};
     const burst=arrival>=0?clamp((time-arrival)/3,0,1):0;
     if(burst>=1)arrival=-1;
-    const state={time,interacting:!!pointers.size,motion:!paused,w,h,cx,cy,radius,lon,lat,markers,distance,orbitTime,orbiter,
+    const state={time,interacting:!!pointers.size,motion:!paused,w,h,cx,cy,radius,lon,lat:tilt,markers,distance,orbitTime,orbiter,
       sun:sunlight(time,light),selected,arrival:burst};
     renderer.render(state);
     const occupied=[];
@@ -94,7 +100,7 @@ export function scene(root,options){
     selected=i;
     const r=regions[i];
     focus=close;
-    target={lon:r.lon+(close?5:0),lat:r.lat-(close?5.5:0),zoom:close?2.52:1.10};
+    target={lon:r.lon,lat:r.lat,zoom:close?2.73:1.10};
     idle=time+12;
     if(celebrate&&!paused)arrival=time;
     start();

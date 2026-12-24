@@ -222,6 +222,16 @@ The Render Blueprint is historical. Do not provision a fresh copy for the live d
 - **Training History → Export CSV** downloads trial measurements. The **Install app** button uses the supported browser’s install prompt or displays device instructions.
 - Choose **Forgot password?** at sign-in, including during checkout, or visit `/#/account/recover`. Save the single-use backup code offered at registration or first sign-in without one. In **Training account**, confirm your current password to replace the code or set up a recovery email. When local mail is available, verify the address in the same browser within 15 minutes. An email reset code also expires after 15 minutes. Older Pro players without a verified recovery email can choose **Use a Pro receipt** at `/#/account/receipt`. Enter your username and the receipt or invoice number from your latest paid subscription invoice. An eligible match sends a code to the inbox on the invoice. Use `/#/account/code` to enter a code directly. Successful resets invalidate outstanding codes and sign out every device. Sign in again to resume your saved progress and membership. **Privacy & data** includes export and account deletion.
 
+## Lost Signal · The Other You
+
+Choose **Find your double** in The Other You or Universe, or open `/#/other/signal`. A new player can start immediately. A returning player’s latest eligible training session and selected timeline influence the route. New sessions leave an active route unchanged.
+
+1. On Aurelia, match the clue to a skill, select that region and scan it. An incorrect scan gives a compass direction. **Hint** names the region.
+2. Choose three worlds on the star map. Match the first constellation, rotate the next one by 180° and reflect the last one left to right. Start with the largest star. You can follow the pattern by the accessible position labels.
+3. Pick a gate your double did not predict. Escape three times in five turns, then choose a home in the city or in orbit. Ask **Where are you?** in Talk to locate the double again. New searches leave a beacon in each city you visit.
+
+The gate opponent looks for repeated transitions within the current round, then favours the most frequent gate and uses the route to break ties. The game saves the departure, city scan, each star, round result and home choice in the separate `signal` adventure. Leaving a gate round restarts its five turns. This game never awards training sessions, XP, mission progress or Pro access.
+
 ## Universe and the six campaigns
 
 **Universe** opens the living planet Aurelia at `/#/universe`. Drag or use the arrow keys to rotate, pinch or use + and − to zoom, press Home to reset and Space to pause. Select a region, then tap its beacon to inspect the city. Tour visits all six regions. The lighting control switches between a cycle, daylight and night.
@@ -230,7 +240,7 @@ Each of the 40 active games powers one region. Helios grows with attention train
 
 Select the delivery on a result to visit the city it powered. **Planet history** replays city growth and lets you inspect any session without writing to your history or changing rewards. The ship and earned satellites show your current equipment and missions. The planet loads on demand, includes a software renderer for devices without WebGL and supports the saved offline library.
 
-Choose **Star map** or visit `/#/universe/map` to reach the original six destinations. Existing numbered map links still work. Choose an objective to open a game. Finish three objectives to put a satellite in orbit and unlock that world's trail. Change or remove the trail on the same panel. Choose **My planet** to return to Aurelia.
+Choose **Star map** or visit `/#/universe/map` to reach the original six destinations. Existing numbered map links still work. Choose an objective to open a game. Finish three objectives to put a satellite in orbit and unlock that world's trail. Change or remove the trail on the same panel. Choose **My planet** to return to Aurelia. Arrow keys move between worlds. **Next stop** suggests an unfinished mission you can advance today. The basic offline chart keeps the missions available before the full artwork downloads.
 
 | Destination | Trail | Mission |
 | --- | --- | --- |

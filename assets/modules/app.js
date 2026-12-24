@@ -1091,17 +1091,31 @@ function loadEventStyles(){
   });
 }
 function starMap(part,offline=false){
-  const player=career(history());
+  const player=career(history()),search=part==="signal";
+  const ctrl=new AbortController();
+  stopEvent=()=>ctrl.abort();
+  const style=loadGameStyle("planet/map.css");
   shell(universeView(player,part),"Universe","universe");
+  const map=root.querySelector(".sky-wrap");
   connectUniverse(root,player,toast);
-  score(Number(root.querySelector('[data-orbit][aria-pressed="true"]')?.dataset.orbit)||0);
-  root.querySelector(".sky-wrap>header").insertAdjacentHTML("afterend",shortLink(0,fleet(player)));
-  root.querySelector(".sky-wrap").insertAdjacentHTML("beforeend",eventRow());
-  root.querySelector(".sky-library").outerHTML='<a class="sky-library" href="#/universe">'+icon("orbit",17)+' My planet</a>';
+  if(!search)score(Number(map.querySelector('[data-orbit][aria-pressed="true"]')?.dataset.orbit)||0);
+  if(!search){
+    map.querySelector("header").insertAdjacentHTML("afterend",shortLink(0,fleet(player)));
+    map.insertAdjacentHTML("beforeend",eventRow());
+  }else map.querySelector(".sky-frame").inert=true;
+  map.querySelector(".sky-library").outerHTML='<a class="sky-library" href="#/universe">'+icon("orbit",17)+' My planet</a>';
   if(offline)toast("Reconnect to load the planet. The star map is available.");
+  // Keep the six standard missions usable with just the offline shell.
+  Promise.all([import("../planet/chart.js"),style]).then(([mod])=>{
+    if(!ctrl.signal.aborted)mod.connectChart(map,search,toast);
+  }).catch(()=>{
+    if(ctrl.signal.aborted)return;
+    map.querySelector(".sky-frame").inert=false;
+    if(search)toast("Reconnect to resume the search. Your checkpoint is saved.");
+  });
 }
 async function openUniverse(part){
-  if(part && part!=="arrival")return starMap(part);
+  if(part&&!["arrival","search","visit"].includes(part))return starMap(part);
   const controller=new AbortController(), signal=controller.signal;
   stopEvent=()=>controller.abort();
   const arrival=part==="arrival"?route.split("/")[2]:null;
@@ -1110,7 +1124,7 @@ async function openUniverse(part){
     const [mod]=await Promise.all([import("../planet/view.js"),loadGameStyle("planet/view.css")]);
     if(signal.aborted)return;
     const player=career(history()), f=fleet(player);
-    mod.openPlanet({root,signal,player,f,arrival,toast,render:html=>shell(html,"Universe","universe")});
+    mod.openPlanet({root,signal,player,f,arrival,part,toast,render:html=>shell(html,"Universe","universe")});
   }catch{
     if(signal.aborted)return;
     controller.abort();starMap(undefined,true);

@@ -63,7 +63,9 @@ function sculpt(canvas){
   }
   c.putImageData(data,0,0);
 }
-const cortex=[[-46,-122],[0,-139],[46,-122],[-70,-78],[-25,-83],[25,-83],[70,-78]];
+// Clockwise around the skull, then the centre, as in the WebGL view.
+const cortex=[[0,-139],[49,-121],[60,-78],[0,-69],[-60,-78],[-49,-121],[0,-103]];
+const links=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6]];
 function network(){
   const rnd=dice(9411);
   return cortex.map(([cx,cy],id)=>{
@@ -85,6 +87,7 @@ function network(){
 
 export function create(canvas,{reduced=false,onError}={}){
   const ctx=canvas.getContext("2d"),head=document.createElement("canvas"),base=document.createElement("canvas");
+  const lobes=document.createElement("canvas");
   if(!ctx){onError?.();return {render(){},dispose(){}}}
   sculpt(head);
   const rnd=dice(98510),net=network();
@@ -93,7 +96,7 @@ export function create(canvas,{reduced=false,onError}={}){
     const r=8+114*rnd()**.88;
     return [r,(i%4)*PI/2+r*.056+(rnd()+rnd()-1)*.94,(rnd()+rnd()-1)*19,rnd()];
   });
-  let c=ctx,w,h,s,disposed=false,t,colour,tilt,focus,energies,zoom=0,stamp=-1;
+  let c=ctx,w,h,s,disposed=false,t,colour,tilt,focus,energies,zoom=0,transmit=0,stamp=-1,still="";
   function ramp(g,list){
     list.forEach((v,i)=>g.addColorStop(i/(list.length-1),v));return g;
   }
@@ -164,7 +167,8 @@ export function create(canvas,{reduced=false,onError}={}){
     c=ctx;
   }
   function brainCase(){
-    c=head.getContext("2d");c.save();c.scale(2,2);c.translate(110,180);
+    lobes.width=head.width;lobes.height=head.height;
+    c=lobes.getContext("2d");c.save();c.scale(2,2);c.translate(110,180);
     mirror(side=>{
       const fill=side===1?"#41a4ff":"#9863fa";
       // Separate hemispheres with short diverging grooves. Keep the
@@ -233,7 +237,7 @@ export function create(canvas,{reduced=false,onError}={}){
     const centers=[];
     net.forEach(({threads,points},j)=>{
       const power=energies[j]??.5,selected=focus===j;
-      const tint=selected?colour:j%3===1?"#c696ff":j%3?ice:"#709aff";
+      const tint=selected?gold:j%3===1?"#c696ff":j%3?ice:"#709aff";
       const [x,y]=cortex[j];
       const beat=.75+.25*sin(2*t+j);
       const strength=selected?1:1-.47*zoom;
@@ -257,17 +261,24 @@ export function create(canvas,{reduced=false,onError}={}){
         ring(...center,18,18,null,tint+"72",.78);
       }
     });
-    c.globalAlpha=.75;
-    for(const [a,b] of [[0,1],[1,2],[2,6],[6,5],[5,4],[4,3],[3,0],[0,4],[1,4],[1,5],[2,5]]){
+    for(const [a,b] of links){
+      const lit=a===focus||b===focus;
+      c.globalAlpha=lit?.96:.41;
       const [x,y]=centers[a],[u,v]=centers[b],f=(t*.42+a*.83+b*.67)%1;
-      stroke([centers[a],centers[b]],colour+"9f",.85);
+      stroke([centers[a],centers[b]],lit?gold:colour,.85);
       spark(x+(u-x)*f,y+(v-y)*f,1.24,white);
     }
     c.restore();
   }
-  function mask(dx,dy,talk){
-    c.drawImage(head,-110,-180,220,320);
+  function mask(dx,dy,talk,duel,pulse){
+    c.save();
+    c.globalAlpha=1-zoom;
+    if(zoom<.99)c.drawImage(head,-110,-180,220,320);
+    c.restore();
+    c.drawImage(lobes,-110,-180,220,320);
     mind();
+    if(zoom>.99)return;
+    c.save();c.globalAlpha=1-zoom;
     mirror(side=>{
       const tint=side<0?violet:ice;
       const edge=beam(0,-180,0,134,tint+"50",white,tint+"6c",tint);
@@ -291,41 +302,73 @@ export function create(canvas,{reduced=false,onError}={}){
       ring(103,24,11,29,"#0c1a40",tint,1.25);
       ring(104,24,7,20,null,tint,1.18);
       spark(104,24,3,colour);
-      path("M14 -9 Q51 -33 78 -11 Q47 -24 14 -3Z","#081736","#93ceff",.9);
+      const lift=duel?5:talk?-3:0;
+      path(`M14 ${-9+lift} Q51 -33 78 -11 Q47 -24 14 ${-3+lift}Z`,"#081736","#93ceff",.9);
       path("M12 10 Q42 -20 79 1 Q58 23 12 10Z","#070819");
       const blink=reduced?1:1-.973*pow(max(0,sin(t*1.47-1.5)),190);
-      c.save();c.translate(45,4);c.scale(1,blink);
+      c.save();c.translate(45,4);c.scale(1,blink*(duel?.83:1));
       const socket=new Path2D("M-28 4 Q-6 -16 27 -3 Q9 13 -28 4Z");
-      c.fillStyle=beam(0,-7,0,11,tint,white,tint);c.fill(socket);c.clip(socket);
-      c.translate(dx*side,dy);
-      ring(0,0,9.8,9.8,sun(-2,-2,10,white,colour,"#14456d","#040614"));
-      ring(0,0,4.5,4.5,white,colour,1);
+      c.fillStyle=beam(0,-7,0,11,"#07122a","#538fae","#091f49");c.fill(socket);c.clip(socket);
+      c.translate(dx*side,dy-2*transmit);
+      const iris=duel||transmit>.5?gold:ice;
+      ring(0,0,10,10,sun(-2,-2,11,white,iris,"#184061","#040614"),iris,1);
+      ring(0,0,4.9,4.9,"#030719",iris,.78);
+      ring(-3*side,-2.2,1.8,1.8,white);
       c.restore();
       c.save();c.globalCompositeOperation="lighter";
-      glow(43,4,35,colour,.48*blink);
+      glow(43,4,35,iris,.23*blink);
       c.restore();
       path("M5 26 Q4 45 18 48 L13 54",null,tint+"ac",.63);
       path("M4 56 Q8 50 16 53 Q12 53 4 56","#06132b");
     });
-    const opening=talk?2+2*sin(t*15):.6;
-    path("M-30 80 Q-9 71 0 76 Q10 71 30 80 Q0 94 -30 80",beam(0,75,0,90,"#16174a","#915caa","#4daed2","#192850"));
-    path(`M-30 80 Q0 ${79-opening} 30 80 Q0 ${82+opening} -30 80`,"#080f25");
+    const opening=talk?2+2*sin(t*15):.6,lip=duel?81:77-4*pulse;
+    path(`M-30 ${lip} Q-9 71 0 76 Q10 71 30 ${lip} Q0 94 -30 ${lip}`,beam(0,75,0,90,"#16174a","#ba83b9","#a48bee","#192850"));
+    path(`M-30 ${lip} Q0 ${80-opening} 30 ${lip} Q0 ${84+opening} -30 ${lip}`,"#080f25");
     path("M-12 87 Q0 89 12 87",null,ice+"85",.84);
-    spark(0,-23,2.15,colour);
+    path("M0 -35L7 -23L0 -11L-7 -23Z","#bd761448",gold,1.24);
+    spark(0,-23,2.15,gold);
     if(talk)glow(0,82,23,colour,.07*opening);
+    c.restore();
   }
-  function render({time=0,x=0,y=0,mode="idle",region=0,weights=[],accent=ice,pulse=0}){
+  function beacons(marks){
+    c.save();
+    c.globalCompositeOperation="lighter";c.globalAlpha=transmit;
+    ring(0,0,216,216,null,gold+"76",.95);
+    for(let i=0;i<6;i++){
+      const side=i<3?-1:1,a=.46-(i%3)*.594,lit=marks&(1<<i),hue=lit?gold:ice;
+      const x=side*216*cos(a),y=-216*sin(a),midX=x*.5+side*48,midY=(y-23)*.5-110;
+      c.beginPath();c.moveTo(0,-23);c.quadraticCurveTo(midX,midY,x,y);
+      style(null,hue+"81",.95);
+      const k=(t*.34+.19*i)%1,v=1-k;
+      spark(2*k*v*midX+k*k*x,-23*v*v+2*k*v*midY+k*k*y,2,hue);
+      ring(x,y,11,11,lit?gold+"50":null,hue,1.56);
+      if(lit)ring(x,y,14,14,null,gold+"b5",.9);
+      spark(x,y,lit?5:2.6,hue);
+    }
+    c.restore();
+  }
+  function render({time=0,x=0,y=0,mode="idle",region=0,weights=[],accent=ice,pulse=0,marks=0}={}){
     if(disposed)return;
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
     const pixel=min(2,window.devicePixelRatio||1,sqrt(1390000/(rect.width*rect.height)));
     w=max(1,Math.round(rect.width*pixel));h=max(1,Math.round(rect.height*pixel));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-    else if(time>stamp&&time-stamp<.032)return;
-    const dt=bound(time-stamp,0,.18);stamp=time;t=reduced?0:time;
-    const brain=mode==="brain",target=brain?1:0;
-    zoom=reduced?target:zoom+(target-zoom)*(1-exp(-7*dt));
-    s=min(w/453,h/675)*(1-zoom)+min(w/286,h/222)*zoom;
+    else if(!reduced&&time>stamp&&time-stamp<.032)return;
+    if(reduced){
+      const key=[w,h,mode,region,marks,accent,...weights].join("/");
+      if(still===key)return;
+      still=key;
+    }
+    const dt=bound(time-stamp,0,.18);
+    const ease=reduced||stamp<0?1:1-exp(-7*dt);
+    stamp=time;t=reduced?0:time;
+    const brain=mode==="brain",duel=mode==="duel"||mode==="trial";
+    zoom+=(Number(brain)-zoom)*ease;
+    transmit+=(Number(mode==="signal")-transmit)*ease;
+    if(reduced)pulse=0;
+    const compact=bound((w/h-1)*2);
+    s=min(w/(453+55*transmit),h/(675-72*compact))*(1-zoom)+min(w/286,h/222)*zoom;
     energies=weights||[];
     focus=brain?region:mode==="ascend"||mode==="fusion"?floor(t*1.7)%7:-1;
     colour=/^#[a-f0-9]{6}$/i.test(accent)?accent:ice;
@@ -341,8 +384,8 @@ export function create(canvas,{reduced=false,onError}={}){
       c.fillStyle=q>.94?gold:white;c.fillRect((u-.5)*w/s+18*q*tilt,(v-.5)*h/s+4*sin(a+t*.3),k,k);
     }
     c.restore();
-    c.translate(0,-123+zoom*219);
-    c.save();c.translate(0,-20);c.rotate(.045*t);
+    c.translate(0,-123+zoom*225+26*compact*(1-zoom));
+    c.save();c.translate(0,-20-82*zoom);c.scale(1-.21*zoom,1-.5*zoom);c.rotate(.045*t);
     c.globalCompositeOperation="lighter";
     for(let i=0;i<4;i++)ring(0,0,145+i*13,145+i*13,null,i===1?gold+"93":i%2?colour+"39":violet+"49");
     for(let i=0;i<7;i++)ring(0,0,158,158,null,gold+"09",2+i*3);
@@ -352,7 +395,7 @@ export function create(canvas,{reduced=false,onError}={}){
       if(j%20===0)spark(0,-158,1.85,gold);
       c.rotate(T/120);
     }
-    if(mode==="duel"||mode==="trial"){
+    if(duel){
       const hue=mode==="duel"?"#ff709c":colour;
       c.rotate(t*(mode==="duel"?.32:-.17));
       for(let i=0;i<6;i++){
@@ -364,11 +407,14 @@ export function create(canvas,{reduced=false,onError}={}){
       }
     }
     c.restore();
-    c.drawImage(base,-285,-224,570,730);
-    galaxy(pulse);
+    if(zoom<.99){
+      c.drawImage(base,-285,-224,570,730);
+      galaxy(pulse);
+    }
     c.save();
     c.translate(27*tilt,3*sin(1.12*t)+(reduced?0:3*y));c.rotate(tilt*.22);
-    mask(reduced?0:x*5+sin(t),reduced?0:y*2,mode==="talk"&&!reduced);
+    mask(reduced?0:x*5+sin(t),reduced?0:y*2,mode==="talk"&&!reduced,duel,pulse);
+    if(transmit>.01)beacons(marks);
     c.restore();
     if(mode==="ascend"||mode==="fusion"){
       c.globalCompositeOperation="lighter";
@@ -381,5 +427,5 @@ export function create(canvas,{reduced=false,onError}={}){
     c.restore();
     c.fillStyle=beam(0,h*.78,0,h,"#04071400","#0407143b","#040714e9");c.fillRect(0,h*.78,w,h*.22);
   }
-  return {render,dispose(){disposed=true;base.width=base.height=head.width=head.height=0}};
+  return {render,dispose(){disposed=true;base.width=base.height=head.width=head.height=lobes.width=lobes.height=0}};
 }

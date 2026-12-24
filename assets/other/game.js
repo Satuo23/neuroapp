@@ -5,6 +5,7 @@ import {memoryKey,tapes} from "../omega/catalog.js";
 import {profileFor,simulate,reply} from "./model.js";
 import {choose,restore,trained,complete,ready,games,editTimeline} from "./state.js";
 import {access} from "../modules/membership.js";
+import {portal,search,whereabouts} from "./search.js";
 import {create as software} from "./software.js";
 const {adventure}=state.newSave.other?state:await import("../modules/frontier-state.js?launch=other");
 const pct=n=>n==null?"—":Math.round(n*100)+"%";
@@ -27,7 +28,7 @@ export async function enter(root,signal,route,style){
   const count=tapes.filter(([id])=>adventure(read,memoryKey(id)).cleared===5).length;
   const sessions=history();
   let save=adventure(read,"other"),mode="idle",region=0,pulse=0,x=0,y=0,accent=colours[save.path],profile;
-  let frame=0,last=0,time=0,renderer,soft=false,view,screen,ctx,conversation=[],speak=false;
+  let marks=0,frame=0,last=0,time=0,renderer,soft=false,view,screen,ctx,conversation=[],speak=false;
   const on=(t,key,fn)=>t.addEventListener(key,fn,{signal});
   const recent=()=>save.ending===3?sessions.filter(s=>Date.parse(s.date)>save.since):sessions;
   const refresh=()=>{
@@ -45,7 +46,7 @@ export async function enter(root,signal,route,style){
   root.innerHTML=`<main class="oy-shell" tabindex="-1">
    <header class="oy-bar"><a href="#/omega">${icon("back",16)} Omega</a>
    <strong>${icon("network",20)} The Other You</strong><div>
-   ${btn("home",icon("grid",17),"oy-icon",'aria-label="Stage 2 home" hidden')}
+   ${btn("home",icon("grid",17),"oy-icon",'aria-label="Echo chamber" hidden')}
    ${btn("info",icon("info",17),"oy-icon",'aria-label="About your double"')}</div></header>
    <div class="oy-world"><div class="oy-art"><canvas aria-hidden="true"></canvas>
    <div class="oy-id"></div></div><section class="oy-panel" aria-label="The Other You"></section></div>
@@ -76,7 +77,7 @@ export async function enter(root,signal,route,style){
     frame=requestAnimationFrame(draw);
     if(!renderer||document.hidden||dialog.open||t-last<(reduced?115:soft?39:28))return;
     const dt=Math.min(80,t-last)*.001;time+=dt;last=t;
-    try{renderer.render({time,mode,x,y,region,weights:profile.weights,accent,pulse:reduced?0:pulse})}
+    try{renderer.render({time,mode,marks,x,y,region,weights:profile.weights,accent,pulse:reduced?0:pulse})}
     catch{if(!soft)fallback();else{renderer.dispose();renderer=null}}
     pulse*=Math.exp(-2.7*dt);
   }
@@ -87,6 +88,7 @@ export async function enter(root,signal,route,style){
     y=Math.max(-1,Math.min(1,2*(e.clientY-b.top)/b.height-1));
   });
   function scene(v){
+    if(v.marks!==undefined)marks=v.marks;
     if(typeof v.pulse==="number")pulse=v.pulse;
     if(v.accent){accent=v.accent;el.style.setProperty("--accent",accent)}
   }
@@ -104,11 +106,13 @@ export async function enter(root,signal,route,style){
   }
   const stats=p=>line("Accuracy",pct(p.accuracy))+line("Response",p.timed||p.simulated?Math.round(p.rt)+" ms":"No timed calls");
   const back=()=>btn("home","Back to the chamber","oy-text");
+  const trail=search({show,scene,profile:active,recent,save:()=>save,panel,warn:()=>$(".oy-warning").hidden=false});
   function home(){
     const label=ready(save,count)?"The eighth memory":count+"/7 memories · "+save.wins.filter(Boolean).length+"/3 wins";
-    show("home",tag("The Omega Paradox  /  Stage 02")+
+    show("home",tag("The Omega Paradox  /  Echo chamber")+
       '<h1>The Other <em>You</em></h1>'+
       '<p>'+(profile.n?esc(profile.style)+" · "+profile.n+" scored decision"+(profile.n===1?"":"s")+". "+(profile.uncertain?"Early estimate. Play to refine it.":"Your double changes as you play."):"Meet a starter double. Finish a duel or training game to give it your playing style.")+'</p>'+
+      portal()+
       '<div class="oy-menu">'+[["brain","Living brain","atom","7 regions"],["paths","Timelines","network",save.path?paths[save.path-1]:access().full?"3 futures":"Try Instinct"],["talk","Talk","waves","Ask your echo"]].map(([k,t,g,l])=>btn(k,icon(g,21)+"<strong>"+t+"</strong><small>"+l+"</small>","oy-tile")).join("")+'</div>'+
       '<div class="oy-games">'+games.map((g,i)=>btn(g,icon(glyphs[i],22)+'<span><strong>'+titles[i]+'</strong><small>'+["Face your past self","Pilot together","Sora’s identity test"][i]+'</small></span>'+(save.wins[i]?"<b>✓ "+save.wins[i]+"</b>":"")+icon("chev",17),"oy-game")).join("")+'</div>'+
       btn("memory",icon(ready(save,count)?"star":"lock",16)+" "+label,"oy-go"));
@@ -153,13 +157,13 @@ export async function enter(root,signal,route,style){
   const localVoice=()=>window.speechSynthesis?.getVoices().find(v=>v.localService&&v.lang.startsWith("en"));
   function talk(text){
     if(text){
-      const answer=String(reply(text,profile,recent()));
+      const answer=/^where (are you|is my double)\??$/i.test(text)?whereabouts():String(reply(text,profile,recent()));
       conversation.push([text,answer]);conversation=conversation.slice(-12);
     }
     show("talk",tag("Echo channel  /  Local dialogue")+
       '<h2>Talk to your double</h2><div class="oy-chat" aria-live="polite">'+
       (conversation.length?conversation.map(([q,a])=>'<b>'+esc(q)+'</b><p>'+esc(a)+'</p>').join(""):'<p>'+esc(profile.insights[0]||"Let’s play a duel. I’ll learn from the decisions you make.")+'</p>')+'</div>'+
-      '<div class="oy-options">'+["My style","My weak spots","Last game","Training advice"].map(q=>btn("ask",q,"")).join("")+'</div>'+
+      '<div class="oy-options">'+["Where are you?","My style","My weak spots","Last game","Training advice"].map(q=>btn("ask",q,"")).join("")+'</div>'+
       '<form><input aria-label="Message your echo" maxlength="240" placeholder="Ask about your play…" required><button type="submit" aria-label="Send">'+icon("arrow",18)+'</button></form>'+
       '<small>Replies use game statistics and built-in dialogue. Your messages stay in this tab.</small>'+
       (localVoice()?btn("voice",speak?"Voice on":"Voice off","oy-alt"):"")+back(),"talk");
@@ -182,6 +186,10 @@ export async function enter(root,signal,route,style){
     dialog.showModal();
   }
   function info(){
+    if(screen==="signal"){
+      dialog.innerHTML="<h2>Lost Signal</h2><p>Find your double on Aurelia, decode three star patterns, then choose gates your double won’t predict. You can resume at any stop. Leaving a gate round restarts its five turns.</p>"+btn("close","Continue");
+      dialog.showModal();return;
+    }
     const play=games.includes(screen);
     if(play)view.abort();
     dialog.innerHTML=play?"<h2>Paused</h2><p>This challenge will restart. Completed challenges are saved.</p>"+go(screen,"Restart challenge")+btn("home","Back to chamber"):
@@ -219,6 +227,7 @@ export async function enter(root,signal,route,style){
     if(games.includes(k)){play(k).catch(err=>{console.error(err);if(!signal.aborted&&screen===k)show("error","<p>Reconnect to load this challenge.</p>"+back())});return}
     switch(k){
       case "home":home();break;
+      case "signal":trail.handle(b);break;
       case "close":dialog.close();break;
       case "info":info();break;
       case "brain":brain();break;
@@ -243,6 +252,6 @@ export async function enter(root,signal,route,style){
   on(document,"visibilitychange",()=>{if(document.hidden&&games.includes(screen)&&!dialog.open)info()});
   on(window,"keydown",e=>{if(e.key==="Escape"&&!dialog.open){e.preventDefault();if(games.includes(screen))info();else home()}});
   signal.addEventListener("abort",()=>{view?.abort();cancelAnimationFrame(frame);renderer?.dispose();ctx?.close().catch(()=>{});if(speak)window.speechSynthesis?.cancel();if(dialog.open)dialog.close()},{once:true});
-  if(route==="other/timelines")timelines();else home();
+  if(route==="other/timelines")timelines();else if(route==="other/signal")trail.open();else home();
   frame=requestAnimationFrame(draw);
 }

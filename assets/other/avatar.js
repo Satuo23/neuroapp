@@ -6,7 +6,7 @@ const G=(x,y=0)=>exp(-x*x-y*y);
 // Height, half-width, forward plane, rear plane. Monotonic latitude rings
 // follow the skull, mandibular angle and chin, then the gorget and shoulders.
 const head=[
-  [-.045,.012,.368,.35],[.002,.275,.568,.12],[.116,.441,.68,-.26],[.25,.597,.678,-.535],
+  [-.045,.012,.368,.35],[.002,.232,.568,.12],[.116,.409,.68,-.26],[.25,.555,.678,-.535],
   [.46,.678,.68,-.766],[.705,.744,.704,-.87],[.884,.742,.72,-.91],
   [1.085,.754,.749,-.932],[1.31,.79,.741,-.914],[1.56,.76,.668,-.84],
   [1.775,.671,.548,-.72],[1.94,.507,.377,-.572],[2.037,.289,.171,-.384],[2.085,.003,-.094,-.1]
@@ -26,7 +26,7 @@ function sample(arr,y){
 }
 function profile(x,y){
   const u=abs(x),a=u-.31,eye=y-.913-.099*a;
-  const line=y-.309-.013*G((u-.051)/.04)+.014*G(u/.034)-.016*G((u-.234)/.062);
+  const line=y-.309-.006*G((u-.065)/.055)+.004*G(u/.036)-.03*G((u-.232)/.093);
   // Orbits, orbital ridges, temples and cheekbones
   return -.106*G(a/.258,eye/.143)+.07*G(a/.138,eye/.084)
     +.059*G(a/.231,(eye-.126+.81*a*a)/.065)
@@ -41,9 +41,9 @@ function profile(x,y){
     -.029*G(u/.034,(y-.425)/.052)
     // Upper and lower lip, labial fold, chin
     +.052*G(u/.292,(y-.331)/.166)
-    +.068*G(u/.168,(line-.032)/.032)
+    +.052*G(u/.178,(line-.032)/.035)
     -.018*G(u/.182,line/.01)
-    +.064*G(u/.159,(line+.041)/.039)
+    +.052*G(u/.159,(line+.041)/.042)
     -.035*G(u/.132,(y-.21)/.033)
     +.065*G(u/.202,(y-.131)/.083);
 }
@@ -78,7 +78,8 @@ function geometry(xyz,indices,extra){
   return g;
 }
 const shared=`
-  uniform float t,tx,blink,brain,talk,duel,fusion,pulse,ascend,pixel,region;
+  uniform float t,signal,marks,blink,brain,talk,duel,fusion,pulse,ascend,pixel,region;
+  uniform vec2 node;
   uniform float weight[7];
   uniform vec2 gaze;
   uniform vec3 accent;
@@ -88,6 +89,7 @@ const shared=`
   const vec3 sun=vec3(1.,.64,.21);
   float sq(float x){return x*x;}
   float sat(float x){return clamp(x,0.,1.);}
+  float collected(float i){return mod(floor(marks/exp2(floor(i+.5))+.001),2.);}
   float glow(float x,float w){return 1./(1.+sq(x/w));}
   float line(float x,float w){return 1.-smoothstep(0.,w+fwidth(x)*.87,abs(x));}
   float bell(vec2 p){return exp(-dot(p,p));}
@@ -119,15 +121,15 @@ const skinF=shared+`
   vec3 eye(vec2 q,float side){
     vec2 z=q-.023*vec2(gaze.x*side,gaze.y);
     float d=length(z),a=atan(z.y,z.x+.00001);
-    float pupil=.025+.002*sin(2.*t);
-    float spokes=.78+.22*cos(a*45.+2.*sin(a*9.)+36.*d);
-    vec3 color=mix(frost,sun,.31+duel*.67);
-    vec3 base=mix(vec3(.027,.07,.16),color,.44*glow(z.y,.042));
-    vec3 ring=mix(color,vec3(1.),.26+.69*glow(d-.037,.027))*spokes;
-    base=mix(base,ring,smoothstep(pupil-.003,pupil+.002,d)*(1.-smoothstep(.066,.076,d)));
-    base+=sun*.79*glow(d-pupil,.0032)+color*1.1*glow(d-.069,.0035);
-    base*=.11+.89*smoothstep(pupil-.01,pupil,d);
-    base+=vec3(1.)*1.7*glow(length(z-vec2(-.019*side,.015)),.0084);
+    float pupil=.034+.002*sin(2.*t)-.006*duel;
+    float spokes=.66+.27*cos(a*34.+2.*sin(a*9.)+36.*d);
+    vec3 color=mix(frost,sun,.13+.85*duel+.64*signal);
+    vec3 base=mix(vec3(.075,.12,.21),color,.34*glow(z.y,.062));
+    vec3 ring=color*spokes*(.71-.33*sin(a))+.35*sun*glow(d-pupil,.012);
+    base=mix(base,ring,1.-smoothstep(.065,.083,d));
+    base+=sun*.68*glow(d-pupil,.0032)+color*.96*glow(d-.075,.0035);
+    base*=.08+.92*smoothstep(pupil-.004,pupil,d);
+    base+=vec3(1.)*1.7*glow(length(z-vec2(-.022*side,.017)),.011);
     base+=frost*.47*glow(z.y-.032+.92*q.x*q.x,.005);
     return base;
   }
@@ -139,9 +141,9 @@ const skinF=shared+`
     float fill=sat(dot(N,normalize(vec3(.93,.34,.11))));
     float shine=pow(sat(dot(N,normalize(vec3(.81,.26,.65)))),16.);
     float phase=sin(2.2*t-9.*y+3.*p.x);
-    vec3 key=mix(vec3(.34,.75,1.),accent,.22);
-    vec3 bounce=mix(vec3(.74,.42,1.),sun,ascend*.74+fusion*.28);
-    vec3 c=vec3(.016,.023,.094)+key*(.42*diff+.23*spec)+bounce*(.34*fill+.34*shine);
+    vec3 key=mix(vec3(.34,.75,1.),accent,.27);
+    vec3 bounce=mix(vec3(.84,.41,.94),sun,ascend*.74+fusion*.28+signal*.84);
+    vec3 c=vec3(.023,.035,.098)+key*(.52*diff+.35*spec)+bounce*(.38*fill+.4*shine);
     c+=mix(frost,lilac,smoothstep(-.46,.46,p.x))*edge*.93;
     c+=indigo*(.073+.12*sat(-N.y));
     float opacity=1.;
@@ -149,31 +151,32 @@ const skinF=shared+`
     float track=x+.042*sin(5.*y)+.15*(1.-view);
     float nodes=pow(sat(cells),24.);
     float wire=sat(cos(46.*track-5.*y));
-    c+=key*(.3*nodes+.1*pow(wire,8.))*(.68+.32*phase);
+    c+=key*(.16*nodes+.046*pow(wire,8.))*(.68+.32*phase);
     #ifdef FACE
       // Palette cuts around each of the paired orbits.
       float a=x-.31,b=y-.913-.099*a;
-      float eyeY=b+.56*a*a;
+      float eyeY=b+.25*a*a;
       float u=a/.182;
       float aperture=pow(max(0.,1.-u*u),.79);
-      float lid=(.065-.058*blink+.007*duel)*aperture;
+      float lid=(.063-.061*blink-.011*duel)*aperture;
       float l=eyeY+.009*blink;
       float socket=bell(vec2(a/.202,b/.086));
-      float brow=b-.135+1.18*a*a;
+      float brow=b-.135+1.18*a*a-.051*a-.2*duel*a;
       c*=1.-.82*socket;
       c*=1.-.84*glow(brow,.024)*(1.-smoothstep(.172,.258,abs(a)));
       c+=key*(.35*line(brow+.025,.006)+.26*glow(brow-.034,.031))*(1.-smoothstep(.15,.274,abs(a)));
-      c+=mix(frost,sun,duel*.77)*(.39+.19*sin(1.1*t))*bell(vec2(a/.192,b/.073));
-      c+=key*.82*line(abs(l)-lid,.006)*aperture;
+      c+=mix(frost,sun,duel*.77)*(.22+.09*sin(1.1*t))*bell(vec2(a/.192,b/.073));
+      c*=1.-.92*glow(l-lid-.004,.014)*aperture;
+      c+=key*.55*line(l+lid,.005)*aperture;
       if(abs(l)<lid)c=eye(vec2(a,b),sign(p.x));
       float nose=y-.498-.123*x;
       c*=1.-.85*bell(vec2((x-.097)/.044,nose/.014));
       c+=key*.29*glow(x,.022)*glow(y-.655,.141);
-      float mouth=y-.309-.013*exp(-sq((x-.051)/.04))+.014*exp(-sq(x/.034))-.016*exp(-sq((x-.234)/.062));
-      float lips=1.-smoothstep(.13,.235,x);
-      c=mix(c,lilac*.45,.39*lips*glow(mouth,.056));
+      float mouth=y-.309-.006*exp(-sq((x-.065)/.055))+.004*exp(-sq(x/.036))-(.03+.02*talk+.04*max(0.,pulse)-.04*duel)*exp(-sq((x-.232)/.093));
+      float lips=1.-smoothstep(.164,.247,x);
+      c=mix(c,vec3(.55,.21,.51),.59*lips*glow(mouth,.057));
       c*=1.-.91*lips*line(mouth,.014+.009*talk);
-      c+=key*.56*glow(mouth+.031,.008)*lips;
+      c+=key*.49*glow(mouth+.037,.012)*lips;
       c+=frost*talk*glow(mouth,.026)*lips*.89;
       float temple=smoothstep(.33,.62,x);
       float flow=y-.695-.27*(x-.28)-.049*sin(9.*x);
@@ -181,12 +184,17 @@ const skinF=shared+`
       c+=sun*line(flow-.052,.005)*temple;
       c+=frost*temple*pow(sat(cos(58.*flow)),7.)*.19;
       float cheek=x-.205-.66*(y-.116);
-      c+=frost*glow(cheek,.007)*glow(y-.47,.26);
-      c+=bounce*glow(cheek-.064,.008)*glow(y-.45,.29);
+      c+=frost*.70*glow(cheek,.005)*glow(y-.47,.26);
+      c+=bounce*.67*glow(cheek-.064,.006)*glow(y-.45,.29);
+      c+=sun*line(cheek-.034,.003)*smoothstep(.3,.8,cos(68.*y))*glow(y-.5,.19);
       float seam=abs(y-1.192-.32*sq(x)-.018*cos(x*15.));
       c+=key*(.78*glow(seam,.007)+.29*glow(seam,.032));
+      float gem=x+.66*abs(y-1.132);
+      c+=sun*(.92*glow(gem-.057,.006)+1.25*glow(gem,.029))*(.64+.36*signal);
+      c+=vec3(1.)*glow(gem,.012);
+      c+=sun*glow(x,.004)*glow(y-1.03,.066);
       float glass=smoothstep(1.134,1.376,y-.28*x*x);
-      opacity=mix(.984,.078+.55*edge,glass)*(1.-brain*.87);
+      opacity=mix(.984,.078+.55*edge,glass)*(1.-brain*.98);
       c+=pow(sat(cos(147.*y)),17.)*key*.058;
     #else
       float bib=-y-.839-.51*x+.24*x*x;
@@ -199,9 +207,13 @@ const skinF=shared+`
       c+=sun*glow(seam-.025,.006)*(.27+.21*cos(68.*x));
       c+=indigo*(.2+.21*filigree)*glow(bib,.085);
       c+=frost*glow(bib,.012)*.64;
-      c+=key*pow(sat(cos(75.*bib)),7.)*.22;
+      c+=key*pow(sat(cos(75.*bib)),7.)*.12;
       float neck=1.-smoothstep(.65,1.3,-y);
       opacity=(.21+.56*edge+.51*neck+.18*wire)*(1.-smoothstep(1.84,2.73,-y));
+      float heart=length(vec2(p.x,y+1.35-.14*p.x)*vec2(.74,1.75));
+      c+=sun*.52*glow(heart-.61,.009)+bounce*.65*glow(heart-.65,.006);
+      opacity*=.28+.72*smoothstep(.24,.64,heart);
+      opacity*=1.-brain;
     #endif
     gl_FragColor=vec4(tint(c),opacity);
   }`;
@@ -230,22 +242,62 @@ const cortexF=shared+`
     vec2 q=vec2(p.x,p.y-1.59);
     float spin=mod(floor(atan(q.x,q.y+.00001)*.95493+.5)+6.,6.);
     float id=length(q*vec2(.77,1.))<.136?6.:spin;
-    float k=weight[int(id)],hot=1.-step(.5,abs(id-region));
+    float k=weight[int(id)],hot=bell((q-node)*vec2(5.,5.8));
     float ridge=abs(dot(normalize(n),normalize(v)));
     float wave=sin(q.x*16.+q.y*28.-3.*t);
     float s=sin(q.x*35.+3.6*sin(q.y*20.+2.*sin(q.x*9.)));
-    vec3 light=mix(lilac,frost,sat(.55+.42*sin(2.2*id)));
-    light=mix(light,mix(sun,accent,.38),hot*(.49+.45*brain));
-    float gain=.49+.33*k+.3*hot+.14*wave;
+    vec3 light=mix(lilac,frost,.50+.48*sin(q.x*6.+q.y*9.));
+    light=mix(light,sun,hot*(.49+.49*brain));
+    float gain=.63+.25*k+.24*hot+.095*wave;
     vec3 c=light*(.12+.65*ridge*ridge+.33*glow(s,.16))*gain;
     c+=light*glow(ridge,.17)*.7;
     c+=sun*pow(sat(hash(floor(q*151.))),29.);
-    c*=1.-.54*brain*(1.-hot);
+    c*=1.-.34*brain*(1.-hot);
     c+=hot*brain*(.24+.82*glow(s,.084))*light;
     gl_FragColor=vec4(tint(c),1.);
   }`;
+// The same seven points are used for the cortical light, the optical
+// fibres and the software renderer. Coordinates are relative to the brain.
+const sites=[[0,.266],[.38,.161],[.432,-.132],[0,-.25],[-.432,-.132],[-.38,.161],[0,0]];
+const links=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6]];
+function projection(){
+  const nodes=[],dots=[],edges=[],wires=[];
+  const site=i=>[sites[i][0],1.59+sites[i][1],.82-.54*sites[i][0]**2];
+  for(let i=0;i<7;i++){
+    nodes.push(...site(i));dots.push(.19,i,0,3);
+  }
+  for(const [i,j] of links){
+    edges.push(...site(i),...site(j));wires.push(i,0,j,1,i,1,j,1);
+  }
+  // A fan of six curved transmissions leaves the diamond on the brow
+  // and converges on beacons outside the silhouette in signal mode.
+  const radius=1.65,origin=.92;
+  for(let i=0;i<=180;i++){
+    const a=TAU*i/180;
+    const point=[radius*cos(a),origin+radius*sin(a),.35];
+    if(i){edges.push(...point);wires.push(0,i/180,0,3)}
+    if(i<180){edges.push(...point);wires.push(0,i/180,0,3)}
+  }
+  for(const sign of [-1,1])for(let lane=0;lane<3;lane++){
+    const a=.46-lane*.594,id=lane+(sign<0?0:3);
+    for(let strand=-1;strand<=1;strand++){
+      let last;
+      for(let i=0;i<=48;i++){
+        const q=i/48,s=sin(PI*q),k=q+strand*.032*s;
+        const point=[sign*(radius*cos(a)*k+.18*s),1.132+q*(radius*sin(a)+origin-1.132)+s*(.30+.066*strand),.79+.1*s-.44*q*q];
+        if(last){
+          edges.push(...last,...point);
+          wires.push(id,q-1/48,strand,2,id,q,strand,2);
+        }
+        if(!strand&&i===48){nodes.push(...point);dots.push(.26,id,0,4)}
+        last=point;
+      }
+    }
+  }
+  return [geometry(nodes,null,dots),geometry(edges,null,wires)];
+}
 const fieldV=`
-  uniform float t,pixel,brain,fusion,ascend;
+  uniform float t,pixel,brain,fusion,ascend,region;
   attribute vec4 info;
   varying vec4 v;
   void main(){
@@ -257,7 +309,8 @@ const fieldV=`
     }
     vec4 mv=modelViewMatrix*vec4(p,1.);
     gl_Position=projectionMatrix*mv;
-    gl_PointSize=clamp(pixel*info.x/(-mv.z),1.,87.);
+    float activeSite=info.w==3.&&info.y==region?1.:0.;
+    gl_PointSize=clamp(pixel*info.x*(1.+.56*activeSite)/(-mv.z),info.w==4.?17.:1.,128.);
     v=vec4(info.y,info.z,.7+.28*cos(t*2.+info.z),info.w);
   }`;
 const fieldF=shared+`
@@ -269,7 +322,18 @@ const fieldF=shared+`
     if(v.w<.5)col=mix(col,sun,smoothstep(.7,.97,v.x));
     if(v.w>1.5)col=mix(col,accent,.41);
     float a=v.z*(1.-smoothstep(.02,1.,f))/(.038+f);
-    gl_FragColor=vec4(col*.125*a,1.);
+    float fade=v.w>1.5?1.-.95*brain:1.;
+    if(v.w>2.5){
+      bool beacon=v.w>3.5;
+      float lit=beacon?collected(v.x):1.-step(.5,abs(v.x-region));
+      float power=beacon?signal:(.52+weight[int(v.x)]*.38)*(.62+.38*brain);
+      float d=sqrt(f),rim=.65+.05*sin(2.8*t);
+      vec3 hue=mix(frost,sun,lit);
+      vec3 star=hue*(glow(d,.18)+(beacon?.8:lit*.92)*glow(d-rim,.039));
+      star+=vec3(1.)*(glow(d,.109)*1.33+.72*glow(q.x,.029)*glow(q.y,.37)+.72*glow(q.y,.029)*glow(q.x,.37));
+      if(beacon)star+=sun*lit*(1.46*glow(d,.35)+.87*glow(d-.84,.04));
+      gl_FragColor=vec4(star*power*(1.-smoothstep(.78,1.,d)),1.);
+    }else gl_FragColor=vec4(col*.125*a*fade,1.);
   }`;
 function particles(){
   const xyz=[],attr=[],lines=[],linfo=[];
@@ -315,14 +379,29 @@ function particles(){
 }
 const linesV=`
   attribute vec4 info;
-  varying vec2 a;
-  void main(){a=info.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+  varying vec4 a;
+  void main(){a=info;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const linesF=shared+`
-  varying vec2 a;
+  varying vec4 a;
   void main(){
+    float flow=pow(sat(cos(6.283*a.y-2.15*t+a.x*.93)),18.);
+    if(a.w>2.5){
+      gl_FragColor=vec4(sun*signal*(.33+.64*flow),1.);
+      return;
+    }
+    if(a.w>1.5){
+      float power=(.52+.9*flow)*(1.-abs(a.z)*.68);
+      gl_FragColor=vec4(mix(frost,sun,collected(a.x))*signal*power,1.);
+      return;
+    }
+    if(a.w>.5){
+      float lit=1.-step(.5,min(abs(a.x-region),abs(a.z-region)));
+      gl_FragColor=vec4(mix(frost,sun,lit)*(.11+.54*lit+.52*flow)*(.37+.63*brain),1.);
+      return;
+    }
     float surge=pow(sat(cos(a.x*7.1+.34*a.y-2.36*t)),12.);
     vec3 col=mix(frost,accent,.51+.45*sin(a.x*2.2));
-    gl_FragColor=vec4(col*(.094+.58*surge),1.);
+    gl_FragColor=vec4(col*(.094+.58*surge)*(1.-.95*brain),1.);
   }`;
 const coreV=`
  varying vec2 q;
@@ -339,7 +418,7 @@ const coreF=shared+`
     c+=vec3(1.,.95,.76)*glow(r,.067)*1.75;
     c+=mix(sun,frost,.5)*(glow(q.y,.006)*glow(q.x,.422)+glow(q.x,.005)*glow(q.y,.245));
     c*=1.-smoothstep(.95,1.42,r);
-    gl_FragColor=vec4(c*(.91+.11*sin(t*2.)+.48*fusion),1.);
+    gl_FragColor=vec4(c*(.91+.11*sin(t*2.)+.48*fusion+.38*signal+.32*abs(pulse)),1.);
   }`;
 const skyV=`
   varying vec2 q;
@@ -353,10 +432,12 @@ const skyF=shared+`
     vec3 hue=mix(indigo,frost,.52+.48*cos(a+t*.13));
     vec3 c=vec3(.016,.027,.078);
     float rays=.3+.12*sin(10.*a+sin(r*8.+t*.36))+.043*sin(45.*a+2.*sin(t+r*7.));
-    c+=hue*rays*glow(r-.88,.52);
+    c+=hue*rays*glow(r-.88,.52)*.72;
     c+=sun*glow(r-rad,.002)*.68+hue*glow(r-rad,.043)*.23;
     c+=sun*(.34*line(r-rad-.036,.002)+.52*line(cos(78.*a+t*.36),.07)*line(r-rad-.018,.016));
     c+=accent*glow(r-rad-.161,.003)*smoothstep(.16,.68,sin(7.*a+t*.3))*.38;
+    c+=sun*signal*.17*glow(r-1.72,.061);
+    c+=mix(frost,sun,signal)*.38*glow(r-(rad+.12+.76*(1.-abs(pulse))),.032)*abs(pulse);
     c+=indigo*.16*glow(d.x+.26*sin(d.y*3.+t*.3),1.18);
     gl_FragColor=vec4(c,1.);
   }`;
@@ -370,8 +451,9 @@ export function create(canvas,{reduced=false,onError}={}){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,30),root=new T.Group();
   camera.position.z=8;scene.add(root);
   const u={gaze:{value:new T.Vector2()},accent:{value:new T.Color()},weight:{value:new Float32Array(7)}};
-  const flags=["brain","talk","duel","fusion","ascend"];
-  for(const name of ["t","tx","pulse","blink","pixel","region",...flags])u[name]={value:0};
+  u.node={value:new T.Vector2()};
+  const flags=["brain","talk","duel","fusion","ascend","signal"];
+  for(const name of ["t","pulse","blink","pixel","region","marks",...flags])u[name]={value:0};
   function material(vertexShader,fragmentShader,options={}){
     return new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,...options});
   }
@@ -384,21 +466,30 @@ export function create(canvas,{reduced=false,onError}={}){
   const [field,fibres]=particles();
   const stars=new T.Points(field,material(fieldV,fieldF,additive));
   const network=new T.LineSegments(fibres,material(linesV,linesF,additive));
+  const [sitesGeo,linksGeo]=projection();
+  const nodes=new T.Points(sitesGeo,stars.material);
+  const links=new T.LineSegments(linksGeo,network.material);
   const core=new T.Mesh(new T.PlaneGeometry(3.36,3.36),material(coreV,coreF,additive));
   core.position.set(0,-1.48,.11);
   // Depth is written by the cortex, mantle, then head, in that order. This
   // lets the transparent skull and chest catch and refract the light below.
   stars.renderOrder=1;core.renderOrder=2;bust.renderOrder=3;
   headMesh.renderOrder=4;network.renderOrder=5;
-  root.add(headMesh,bust,mind,stars,network,core);
-  let disposed=false,w=0,h=0,last=null,paint="";
+  links.renderOrder=6;nodes.renderOrder=7;
+  root.add(headMesh,bust,mind,stars,network,core,links,nodes);
+  let disposed=false,w=0,h=0,last=null,paint="",still="";
   function lost(){if(!disposed)onError?.()}
   canvas.addEventListener("webglcontextlost",lost);
-  function render({time=0,x=0,y=0,mode="idle",region=0,weights=[],accent="#74eaff",pulse=0}={}){
+  function render({time=0,x=0,y=0,mode="idle",region=0,weights=[],accent="#74eaff",pulse=0,marks=0}={}){
     if(disposed||!canvas.clientWidth||!canvas.clientHeight)return;
     const width=canvas.clientWidth,height=canvas.clientHeight;
     const ratio=min(2,globalThis.devicePixelRatio||1,sqrt(990000/(width*height)));
     const rw=max(1,Math.round(width*ratio)),rh=max(1,Math.round(height*ratio));
+    if(reduced){
+      const key=[rw,rh,mode,region,marks,accent,...weights].join("/");
+      if(still===key)return;
+      still=key;
+    }
     if(w!==rw||h!==rh){
       renderer.setSize(w=rw,h=rh,false);
       camera.aspect=width/height;
@@ -415,22 +506,25 @@ export function create(canvas,{reduced=false,onError}={}){
     const brain=u.brain.value,duel=u.duel.value;
     const focus=max(0,min(6,Math.round(region)||0));
     for(let j=0;j<7;j++)u.weight.value[j]=sat(weights[j]??.25);
-    u.t.value=t;u.pulse.value=pulse;
+    u.t.value=t;u.pulse.value=reduced?0:pulse;
+    u.marks.value=marks&63;
     u.region.value=(mode==="fusion"||mode==="ascend")?Math.floor(t*1.55)%7:focus;
+    u.node.value.set(...sites[u.region.value]);
     u.blink.value=pow(max(0,cos((t-2.29)*TAU/5.4)),514.);
     const look=u.gaze.value;
     look.x+=((reduced?0:x*.86+.1*sin(.83*t))-look.x)*alpha;
-    look.y+=((reduced?0:-y*.8+.1*sin(.97*t))-look.y)*alpha;
-    const span0=max(2.333,1.685/camera.aspect);
+    look.y+=((reduced?0:-y*.8+.1*sin(.97*t)+.32*u.signal.value)-look.y)*alpha;
+    const compact=sat((camera.aspect-1.)*2);
+    const span0=max(2.333-.19*compact,(1.685+.23*u.signal.value)/camera.aspect);
     const span1=max(.713,.966/camera.aspect);
     const span=span0*(1-brain)+span1*brain;
     camera.fov=2*Math.atan(span/8)*180/PI;
     camera.updateProjectionMatrix();
     u.pixel.value=h*camera.projectionMatrix.elements[5]*.5;
-    camera.position.y=-.054+1.612*brain;
+    camera.position.y=-.054+1.612*brain+.17*compact*(1.-brain);
     root.rotation.set(
-      (-.019-.068*look.y+.017*sin(t*.7))*(1.-brain)-.03*brain,
-      .047*sin(t*.61)+.118*look.x,
+      (-.019-.068*look.y+.017*sin(t*.7)-.053*u.signal.value+.069*duel)*(1.-brain)-.03*brain,
+      (.091*sin(t*.61)+.176*look.x)*(1.-.46*brain),
       .017*sin(t*.47)*(1-brain)
     );
     root.position.y=.018*sin(1.31*t)*(1.-brain);

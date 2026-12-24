@@ -53,25 +53,25 @@ export function makeSoftware(canvas,{terrain,weather,relief,regions,shipImage,sa
   let lights=settlementMap(regions);
   let pixels,size=0,uv,normals,view,stamp=-Infinity;
   let prevLat,prevDist,prevLon,prevSun,prevTime,prevMotion,disposed=false;
-  let activeSize=416,extent=1;
+  let activeSize=416,extent=1,offset=0;
   const indexed=regions.map(({lon,lat})=>{
     const a=lon*rad,b=lat*rad;
     return [Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)];
   });
 
-  function geometry(n,lat,d,visibleExtent){
+  function geometry(n,lat,d,visibleExtent,shift){
     if(size!==n){
       size=buffer.width=buffer.height=n;
       pixels=dc.createImageData(n,n);
       uv=new Float32Array(n*n*2);
       normals=new Float32Array(n*n*3);
       view=new Float32Array(n*n);
-    }else if(lat===prevLat&&d===prevDist&&extent===visibleExtent)return;
-    else if(extent!==visibleExtent){pixels.data.fill(0);view.fill(0)}
-    prevLat=lat;prevDist=d;extent=visibleExtent;
+    }else if(lat===prevLat&&d===prevDist&&extent===visibleExtent&&offset===shift)return;
+    else if(extent!==visibleExtent||offset!==shift){pixels.data.fill(0);view.fill(0)}
+    prevLat=lat;prevDist=d;extent=visibleExtent;offset=shift;
     const cl=Math.cos(lat*rad),sl=Math.sin(lat*rad),f=Math.sqrt(d*d-1);
     for(let y=0;y<n;y++){
-      const py=(1-(y+.5)*2/n)*extent;
+      const py=(1-(y+.5)*2/n)*extent+offset;
       for(let x=0;x<n;x++){
         const px=((x+.5)*2/n-1)*extent,k=y*n+x,r2=px*px+py*py;
         if(r2>1)continue;
@@ -85,18 +85,19 @@ export function makeSoftware(canvas,{terrain,weather,relief,regions,shipImage,sa
       }
     }
   }
-  function surface({w,h,radius,distance:d=4,lon,lat,sun,motion,time,interacting}){
+  function surface({w,h,cy,radius,distance:d=4,lon,lat,sun,motion,time,interacting}){
     const now=performance.now();
     // A fixed grid for motion avoids allocating on each pinch or drag frame.
     // At high zoom spend that pixel budget on the visible part of the sphere.
     const n=motion||interacting?activeSize:Math.min(704,Math.ceil(radius*3.5/16)*16);
     const visibleExtent=Math.min(1,.51*Math.max(w,h)/radius);
-    const same=n===size&&extent===visibleExtent&&prevLon===lon&&prevLat===lat&&prevDist===d&&prevMotion===motion&&
+    const crop=Math.min(1-visibleExtent,Math.max(0,(cy-h*.5)/radius));
+    const same=n===size&&extent===visibleExtent&&offset===crop&&prevLon===lon&&prevLat===lat&&prevDist===d&&prevMotion===motion&&
       prevSun?.x===sun.x&&prevSun?.y===sun.y&&prevSun?.z===sun.z;
     if(same&&(!motion||Math.abs(time-prevTime)<.25))return;
     if(motion&&size&&prevMotion&&now-stamp<39&&Math.abs(lon-prevLon)<.45&&Math.abs(lat-prevLat)<.45&&visibleExtent<=extent)return;
     stamp=now;prevTime=time;prevMotion=motion;prevLon=lon;prevSun={x:sun.x,y:sun.y,z:sun.z};
-    geometry(n,lat,d,visibleExtent);
+    geometry(n,lat,d,visibleExtent,crop);
     const dst=pixels.data, shift=tw*((lon/360%1+1)%1),wind=(time*.62)%tw;
     const close=radius>tw/7;
     const sx=sun.x,sy=sun.y,sz=sun.z;
@@ -197,6 +198,50 @@ export function makeSoftware(canvas,{terrain,weather,relief,regions,shipImage,sa
       }
     }
     c.restore();
+    if(d<2.2)points.forEach(([x,y,z],i)=>{
+      if(z<=1/d+.01)return;
+      const s=scale/(d-z), px=cx+x*s,py=cy-y*s;
+      if(px<-.18*s||px>2*cx+.18*s||py<-.18*s)return;
+      // Project a local tangent disc. Buildings stand along its radial
+      // axis, with the same centre and summit as the WebGL version.
+      const height=h=>h*d*Math.hypot(x,y)/(d-z*(1+h*.001));
+      const tilt=(d*z-1)/(d-z);
+      const {level,color}=regions[i],r=level?28+14*level:32;
+      c.save();c.translate(px,py);c.rotate(Math.atan2(x,y));c.scale(.001*s,.001*s);
+      c.globalAlpha=clamp((2.2-d)*2);
+      c.translate(0,-height(13));c.lineWidth=1.6;
+      function ring(radius,paint){
+        c.strokeStyle=paint;c.beginPath();c.ellipse(0,0,radius,radius*tilt,0,0,tau);c.stroke();
+      }
+      c.beginPath();c.ellipse(0,0,r-3,(r-3)*tilt,0,0,tau);
+      c.fillStyle="#112740";c.fill();
+      ring(r,color);ring(r-7,color+"ad");
+      const a=time*.74+i;
+      halo(c,r*Math.cos(a),tilt*r*Math.sin(a),6,color);
+      if(level){
+        for(let band=0;band<level;band++){
+          const n=12+band*6,belt=26+14*band;
+          ring(belt+7,color+"8c");
+          for(let j=0;j<n;j++){
+            const a=tau*j/n+band*.29,bx=belt*Math.cos(a),by=belt*tilt*Math.sin(a);
+            const h=height(7+(19-3*band)*Math.sin(j*19+i+band)**2);
+            c.fillStyle="#456782";c.fillRect(bx-3,by-h,6,h);
+            c.fillStyle=color;c.fillRect(bx-3,by-h,6,1.6);
+            for(let k=3;k<h;k+=3)c.fillRect(bx-2,by-h+k,1.5,1.2);
+          }
+        }
+      }
+      const top=height(34+10*level)-height(13);
+      c.beginPath();c.moveTo(0,-top);c.lineTo(10,-top*.37);
+      c.lineTo(0,0);c.lineTo(-10,-top*.37);c.closePath();
+      c.fillStyle=color;c.fill();
+      c.beginPath();c.moveTo(0,-top);c.lineTo(0,0);c.lineTo(-10,-top*.37);
+      c.fillStyle="#142649";c.fill();
+      for(let j=1;j<=level;j++){
+        c.translate(0,-top/(level+1));ring(17-j*2,color);
+      }
+      c.restore();
+    });
   }
 
   function fleet({cx,cy,radius,distance=4,orbitTime,time,orbiter}){
@@ -266,14 +311,24 @@ export function makeSoftware(canvas,{terrain,weather,relief,regions,shipImage,sa
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
     c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,w,h);
     surface(p);
+    const unit=Math.min(w,h)*.396;
+    const mx=cx+unit*(-.93+.07*Math.sin(p.lon*rad+p.time*.029)),my=h*.15,mr=unit*.134;
+    const lunar=c.createRadialGradient(mx-mr*p.sun.x*.49,my+mr*.23,mr*.26,mx,my,mr);
+    lunar.addColorStop(0,"#09122b");lunar.addColorStop(.55,"#192341");lunar.addColorStop(1,"#c8d8ee");
+    c.beginPath();c.arc(mx,my,mr,0,tau);c.fillStyle=lunar;c.fill();
+    const dx=clampSigned(p.sun.x*2)*Math.min(unit*.91,r*.84);
+    c.globalAlpha=clamp((p.sun.z+.53)/.73)*.86;
+    halo(c,cx+dx,cy-Math.sqrt(r*r-dx*dx)-unit*.015,unit*.42,"#ffb47a");
+    c.globalAlpha=1;
     const atmosphere=c.createRadialGradient(cx,cy,r*.986,cx,cy,r*1.27);
     atmosphere.addColorStop(0,"#a3ffff");atmosphere.addColorStop(.045,"#5ddfffed");
     atmosphere.addColorStop(.094,"#3186ffb5");atmosphere.addColorStop(.24,"#255efb4b");
     atmosphere.addColorStop(.54,"#1b65fd15");atmosphere.addColorStop(1,"#1843ee00");
     c.fillStyle=atmosphere;c.fillRect(cx-1.27*r,cy-1.27*r,2.54*r,2.54*r);
     const half=r*extent;
-    c.drawImage(buffer,cx-half,cy-half,2*half,2*half);
-    network(p);fleet(p);
+    c.drawImage(buffer,cx-half,cy-half-offset*r,2*half,2*half);
+    network(p);
+    if(p.distance>1.66)fleet(p);
   }
   function setRegions(zones){
     if(zones.some((r,i)=>r.level!==regions[i].level)){
